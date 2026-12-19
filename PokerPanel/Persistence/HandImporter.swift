@@ -34,7 +34,8 @@ struct ImportReport: Sendable, Equatable {
     }
 }
 
-struct SessionSummary: Sendable, Equatable {
+struct SessionSummary: Sendable, Equatable, Identifiable {
+    var id: Date { start }
     let start: Date
     let end: Date
     let handCount: Int
@@ -54,12 +55,21 @@ actor HandImporter {
 
     // MARK: Importação
 
-    func importFiles(at urls: [URL], parser: GGParser = GGParser()) throws -> ImportReport {
-        var report = ImportReport()
-        for url in Self.expandTextFiles(urls) {
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
+    /// - Parameter progress: chamado depois de cada arquivo com (processados, total). Roda no executor do actor.
+    func importFiles(
+        at urls: [URL],
+        parser: GGParser = GGParser(),
+        progress: (@Sendable (Int, Int) -> Void)? = nil
+    ) throws -> ImportReport {
+        // Sandbox: o escopo vem nas URLs escolhidas (arquivo ou pasta). Para pasta, o acesso
+        // precisa ficar aberto enquanto enumeramos e lemos os filhos.
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
 
+        var report = ImportReport()
+        let files = Self.expandTextFiles(urls)
+        for (index, url) in files.enumerated() {
+            defer { progress?(index + 1, files.count) }
             report.files += 1
             guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
                 report.unreadableFiles.append(url.lastPathComponent)
@@ -143,8 +153,11 @@ actor HandImporter {
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return [] }
             guard isDirectory.boolValue else { return url.pathExtension.lowercased() == "txt" ? [url] : [] }
-            let items = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
-            return items.filter { $0.pathExtension.lowercased() == "txt" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+            let enumerator = FileManager.default.enumerator(
+                at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            )
+            let items = (enumerator?.allObjects as? [URL]) ?? []
+            return items.filter { $0.pathExtension.lowercased() == "txt" }.sorted { $0.path < $1.path }
         }
     }
 
@@ -187,6 +200,25 @@ actor HandImporter {
 
     func handsWithWarningsCount() throws -> Int {
         try modelContext.fetchCount(FetchDescriptor<HandRecord>(predicate: #Predicate { $0.hasWarnings == true }))
+    }
+
+    /// Sessões que começam no período, mais recentes primeiro.
+    func sessions(in range: ClosedRange<Date>) throws -> [SessionSummary] {
+        let start = range.lowerBound, end = range.upperBound
+        let descriptor = FetchDescriptor<SessionRecord>(
+            predicate: #Predicate { $0.start >= start && $0.start <= end },
+            sortBy: [SortDescriptor(\.start, order: .reverse)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            SessionSummary(start: $0.start, end: $0.end, handCount: $0.handCount, netCents: $0.netCents, tables: $0.tables)
+        }
+    }
+
+    /// Meses com sessões, para o filtro de período.
+    func availableMonths() throws -> [ReportPeriod] {
+        var descriptor = FetchDescriptor<SessionRecord>()
+        descriptor.propertiesToFetch = [\.start]
+        return ReportPeriod.months(in: try modelContext.fetch(descriptor).map(\.start))
     }
 
     func sessions() throws -> [SessionSummary] {
