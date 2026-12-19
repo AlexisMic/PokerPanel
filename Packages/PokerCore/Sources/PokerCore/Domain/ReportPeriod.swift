@@ -3,6 +3,7 @@ import Foundation
 /// Filtro de período do dashboard. As datas das mãos já estão no fuso escolhido no parser.
 public enum ReportPeriod: Hashable, Sendable, Identifiable {
     case all
+    case today
     case last7Days
     case last30Days
     case thisMonth
@@ -12,6 +13,7 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
     public var id: String {
         switch self {
         case .all: "all"
+        case .today: "today"
         case .last7Days: "7d"
         case .last30Days: "30d"
         case .thisMonth: "month"
@@ -25,6 +27,8 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
         switch self {
         case .all:
             return Date.distantPast...Date.distantFuture
+        case .today:
+            return Self.interval(of: .day, containing: now, calendar: calendar)
         case .last7Days:
             return calendar.date(byAdding: .day, value: -7, to: now)!...now
         case .last30Days:

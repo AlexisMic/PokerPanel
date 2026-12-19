@@ -35,4 +35,25 @@ struct ReportPeriodTests {
                                          calendar: Self.calendar)
         #expect(months.map(\.id) == ["2026-12", "2026-07", "2023-01"])
     }
+
+    @Test func hojeVaiDaMeiaNoiteAteAMeiaNoite() {
+        let now = Self.date(2026, 12, 19, 22)
+        let today = ReportPeriod.today.range(now: now, calendar: Self.calendar)
+        #expect(today.contains(Self.date(2026, 12, 19, 0)))
+        #expect(today.contains(Self.date(2026, 12, 19, 23)))
+        #expect(!today.contains(Self.date(2026, 12, 18, 23)))
+        #expect(!today.contains(Self.date(2026, 12, 20, 0)))
+    }
+
+    @Test func timestampBrutoNoFusoDado() throws {
+        let lisbon = try #require(TimeZone(identifier: "Europe/Lisbon"))
+        let saoPaulo = try #require(TimeZone(identifier: "America/Sao_Paulo"))
+        let inLisbon = try #require(GGParser.date(fromTimestamp: "2026/12/19 12:42:52", timeZone: lisbon))
+        let inSaoPaulo = try #require(GGParser.date(fromTimestamp: "2026/12/19 12:42:52", timeZone: saoPaulo))
+        #expect(inSaoPaulo.timeIntervalSince(inLisbon) == 3 * 3600)
+        #expect(GGParser.date(fromTimestamp: "lixo", timeZone: lisbon) == nil)
+
+        let hand = try #require(Fixtures.parser.parse(try Fixtures.text("sessions/GG20261219-1140 - NLHBlue30 - 0.05 - 0.1 - 6max.txt")).hands.first)
+        #expect(GGParser.date(fromTimestamp: hand.rawTimestamp, timeZone: Fixtures.parser.options.timeZone) == hand.playedAt)
+    }
 }

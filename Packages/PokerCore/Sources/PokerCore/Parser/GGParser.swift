@@ -15,6 +15,18 @@ public struct GGParser: Sendable {
 
     public init(options: Options = .default) { self.options = options }
 
+    /// Converte o timestamp bruto do cabeçalho (`2026/12/19 12:42:52`) para `Date` no fuso dado.
+    /// Usado para reprocessar `playedAt` quando o fuso do app muda, sem reparsear a mão inteira.
+    public static func date(fromTimestamp timestamp: String, timeZone: TimeZone) -> Date? {
+        let parts = timestamp.split(whereSeparator: { $0 == "/" || $0 == " " || $0 == ":" }).compactMap { Int($0) }
+        guard parts.count == 6 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(from: DateComponents(
+            year: parts[0], month: parts[1], day: parts[2], hour: parts[3], minute: parts[4], second: parts[5]
+        ))
+    }
+
     /// Parseia um arquivo inteiro. Mãos aceitas saem ordenadas por data e hand ID.
     public func parse(_ text: String) -> ParseOutput {
         var hands: [ParsedHand] = []
