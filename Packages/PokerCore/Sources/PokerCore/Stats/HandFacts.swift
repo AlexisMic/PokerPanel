@@ -2,7 +2,7 @@
 /// persistido junto da mão e somado depois. Suba `version` sempre que uma definição mudar,
 /// para o app recalcular a partir do texto bruto.
 public enum HandFacts {
-    public static let version = 1
+    public static let version = 2
 
     public static func extract(from hand: ParsedHand, hero: String = ParsedHand.heroName) -> StatCounts {
         var c = StatCounts()
@@ -27,6 +27,16 @@ public enum HandFacts {
         c.add("net_bb", netBB)
         if let position { c.add("net_bb_pos|\(position.rawValue)", netBB) }
         c.add("net_usd", Double(net.value) / 100)
+
+        // All-in EV (v2): resultado ajustado = EV nas mãos de all-in antes do river, real nas demais.
+        let allIn = AllInEV.compute(for: hand, hero: hero)
+        let evNet = allIn?.evNet ?? net
+        c.add("ev_net_bb", Double(evNet.value) / Double(hand.bigBlind.value))
+        c.add("ev_net_usd", Double(evNet.value) / 100)
+        if let allIn {
+            c.increment("allin_hands")
+            c.add("allin_luck_bb", Double(allIn.luck.value) / Double(hand.bigBlind.value))
+        }
         if postflop.sawFlop {
             let potType = preflop.raiseCount <= 1 ? "SRP" : preflop.raiseCount == 2 ? "3bet" : "4bet+"
             c.increment("flop_hands_\(potType)")

@@ -3,13 +3,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard, positions, sessions
+    case dashboard, positions, hands, sessions
     var id: Self { self }
 
     var title: String {
         switch self {
         case .dashboard: "Dashboard"
         case .positions: "Por posição"
+        case .hands: "Mãos"
         case .sessions: "Sessões"
         }
     }
@@ -18,6 +19,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: "gauge.with.dots.needle.33percent"
         case .positions: "circle.grid.3x3"
+        case .hands: "suit.spade"
         case .sessions: "list.bullet.rectangle"
         }
     }
@@ -49,6 +51,7 @@ struct RootView: View {
                     switch selection ?? .dashboard {
                     case .dashboard: DashboardView()
                     case .positions: PositionsView()
+                    case .hands: HandsView()
                     case .sessions: SessionsView()
                     }
                 }
@@ -86,6 +89,17 @@ struct RootView: View {
                     .strokeBorder(.tint, style: StrokeStyle(lineWidth: 3, dash: [8]))
                     .padding(8)
                     .allowsHitTesting(false)
+            }
+        }
+        .overlay {
+            if let count = model.recalculating {
+                VStack(spacing: 8) {
+                    ProgressView()
+                    Text("Atualizando estatísticas de \(Format.integer(count)) mãos…")
+                    Text("Acontece uma vez quando uma definição de stat muda.").font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
         }
         .overlay(alignment: .bottom) {

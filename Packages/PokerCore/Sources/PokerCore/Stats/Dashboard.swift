@@ -79,11 +79,16 @@ public struct DashboardSnapshot: Hashable, Sendable {
     public let netUSD: Double
     public let netBB: Double
     public let rakeUSD: Double
+    /// Resultado ajustado por all-in EV.
+    public let evNetUSD: Double
+    public let evNetBB: Double
+    public let allInHands: Int
     public let readings: [StatReading]
     /// Na ordem UTG → BB; posições sem mãos ficam de fora.
     public let positions: [PositionResult]
 
     public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
+    public var evBBPer100: Double? { hands > 0 ? evNetBB / Double(hands) * 100 : nil }
     /// Gap VPIP − PFR em pontos percentuais (red flag acima de 6).
     public var vpipPfrGap: Double? {
         guard let vpip = reading(Stat.vpip)?.value, let pfr = reading(Stat.pfr)?.value else { return nil }
@@ -97,6 +102,9 @@ public struct DashboardSnapshot: Hashable, Sendable {
         netUSD = counts.sum("net_usd")
         netBB = counts.sum("net_bb")
         rakeUSD = counts.sum("rake_paid_usd")
+        evNetUSD = counts.sum("ev_net_usd")
+        evNetBB = counts.sum("ev_net_bb")
+        allInHands = counts["allin_hands"]
         readings = stats.map {
             StatReading(stat: $0, value: $0.value(in: counts), sample: $0.sampleSize(in: counts), benchmark: benchmarks[$0.id])
         }
@@ -117,4 +125,34 @@ public struct DashboardSnapshot: Hashable, Sendable {
     }
 
     public func reading(_ stat: Stat) -> StatReading? { readings.first { $0.id == stat.id } }
+}
+
+/// Pontos das curvas de resultado real e ajustado por EV, acumuladas por mão.
+public struct ResultCurve: Hashable, Sendable {
+    public struct Point: Hashable, Sendable, Identifiable {
+        public let hand: Int
+        public let netBB: Double
+        public let evNetBB: Double
+        public var id: Int { hand }
+    }
+
+    public let points: [Point]
+
+    /// - Parameters:
+    ///   - perHand: (net bb, EV net bb) de cada mão em ordem cronológica.
+    ///   - maxPoints: reduz a curva para no máximo esse número de pontos (mantém o último).
+    public init(perHand: [(net: Double, ev: Double)], maxPoints: Int = 600) {
+        guard !perHand.isEmpty else { points = []; return }
+        let step = max(1, Int((Double(perHand.count) / Double(maxPoints)).rounded(.up)))
+        var result: [Point] = [Point(hand: 0, netBB: 0, evNetBB: 0)]
+        var net = 0.0, ev = 0.0
+        for (index, value) in perHand.enumerated() {
+            net += value.net
+            ev += value.ev
+            if (index + 1) % step == 0 || index == perHand.count - 1 {
+                result.append(Point(hand: index + 1, netBB: net, evNetBB: ev))
+            }
+        }
+        points = result
+    }
 }

@@ -23,6 +23,14 @@ final class AppModel {
         didSet { if period != oldValue { Task { await refresh() } } }
     }
     private(set) var snapshot = DashboardSnapshot.empty
+    private(set) var curve = ResultCurve(perHand: [])
+    var handFilter = HandFilter() {
+        didSet { if handFilter != oldValue { Task { await loadHands() } } }
+    }
+    private(set) var handRows: [HandRow] = []
+    private(set) var handTotal = 0
+    /// Mãos sendo recalculadas depois de uma mudança de versão dos facts.
+    private(set) var recalculating: Int?
     private(set) var sessions: [SessionSummary] = []
     private(set) var months: [ReportPeriod] = []
     private(set) var totalHands = 0
@@ -59,7 +67,12 @@ final class AppModel {
                 _ = try await importer.applyTimeZone(current)
                 UserDefaults.standard.set(current.identifier, forKey: Self.timeZoneKey)
             }
-            _ = try await importer.recalculateFactsIfNeeded()
+            let stale = try await importer.staleFactsCount()
+            if stale > 0 {
+                recalculating = stale
+                defer { recalculating = nil }
+                _ = try await importer.recalculateFactsIfNeeded()
+            }
         } catch {
             errorMessage = "Falha ao recalcular estatísticas: \(error.localizedDescription)"
         }
@@ -91,18 +104,43 @@ final class AppModel {
         defer { if current == generation { isLoading = false } }
         do {
             let importer = await sharedImporter()
-            let counts = try await importer.statCounts(from: range.lowerBound, to: range.upperBound)
+            let dashboard = try await importer.dashboard(in: range)
             let sessions = try await importer.sessions(in: range)
             let months = try await importer.availableMonths()
             let total = try await importer.handCount()
             guard current == generation else { return }
-            snapshot = DashboardSnapshot(counts: counts)
+            snapshot = DashboardSnapshot(counts: dashboard.counts)
+            curve = dashboard.curve
             self.sessions = sessions
             self.months = months
             totalHands = total
         } catch {
             errorMessage = "Falha ao carregar dados: \(error.localizedDescription)"
         }
+        await loadHands()
+    }
+
+    private var handsGeneration = 0
+
+    func loadHands() async {
+        handsGeneration += 1
+        let current = handsGeneration
+        let range = period.range()
+        let filter = handFilter
+        do {
+            let result = try await sharedImporter().hands(in: range, filter: filter)
+            guard current == handsGeneration else { return }
+            handRows = result.rows
+            handTotal = result.total
+        } catch {
+            errorMessage = "Falha ao carregar mãos: \(error.localizedDescription)"
+        }
+    }
+
+    /// Replayer e texto bruto da mão.
+    func replay(for id: String) async -> (replay: HandReplay, rawText: String)? {
+        guard let hand = try? await sharedImporter().parsedHand(id: id) else { return nil }
+        return (HandReplay(hand: hand), hand.rawText)
     }
 }
 

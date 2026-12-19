@@ -4,8 +4,8 @@ import PokerCore
 // Uso: ggtool parse [--strict] [--verbose] <arquivo ou pasta>...
 let arguments = Array(CommandLine.arguments.dropFirst())
 let command = arguments.first ?? ""
-guard ["parse", "stats", "facts"].contains(command) else {
-    print("uso: ggtool parse|stats|facts [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
+guard ["parse", "stats", "facts", "ev"].contains(command) else {
+    print("uso: ggtool parse|stats|facts|ev [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
     exit(2)
 }
 let monthFilter = arguments.first { $0.hasPrefix("--month=") }.map { String($0.dropFirst("--month=".count)) }
@@ -29,6 +29,8 @@ var heroNet = Cents.zero
 var heroNetBB = 0.0
 var heroHands = 0
 var stats = StatCounts()
+var evHands = 0, evMismatches = 0, replayMismatches = 0
+var evSum = Cents.zero, evActual = Cents.zero
 let started = Date()
 
 for file in paths.flatMap(textFiles(at:)) {
@@ -52,6 +54,36 @@ for file in paths.flatMap(textFiles(at:)) {
             }
         }
         if command == "stats" { stats.merge(HandFacts.extract(from: hand)) }
+        if command == "ev" {
+            // Replayer: stacks finais = inicial − investido + coletado.
+            if let last = HandReplay(hand: hand).steps.last {
+                for player in last.players {
+                    let start = hand.seats.first { $0.player == player.name }?.startingStack ?? .zero
+                    if player.stack != start - (hand.invested[player.name] ?? .zero) + (hand.collected[player.name] ?? .zero) {
+                        replayMismatches += 1
+                        print("REPLAY NÃO FECHA \(hand.handID) \(player.name)")
+                    }
+                }
+            }
+            // All-in EV do Hero e conferência de soma zero entre todos os jogadores vivos.
+            if let ev = AllInEV.compute(for: hand) {
+                evHands += 1
+                evSum = evSum + ev.evNet
+                evActual = evActual + ev.actualNet
+                let folded = Set(hand.streets.flatMap(\.actions).filter { $0.kind == .fold }.map(\.player))
+                var total = Int64(0)
+                for seat in hand.seats where seat.isDealtIn {
+                    if folded.contains(seat.player) { total -= hand.invested[seat.player]?.value ?? 0; continue }
+                    guard let other = AllInEV.compute(for: hand, hero: seat.player) else { total = .min; break }
+                    total += (other.evNet - (hand.timeBank[seat.player] ?? .zero)).value
+                }
+                if total == .min || abs(total + hand.pot.totalFees.value) > Int64(hand.tableSize) {
+                    evMismatches += 1
+                    print("EV NÃO FECHA \(hand.handID): \(total) vs taxas \(hand.pot.totalFees)")
+                }
+                if verbose { print("\(hand.handID) \(ev.street) eq=\(String(format: "%.3f", ev.heroEquity)) ev=\(ev.evNet) real=\(ev.actualNet)") }
+            }
+        }
         if command == "facts" {
             // Uma linha por mão com os contadores do Hero (para depurar definições de stats).
             let facts = HandFacts.extract(from: hand)
@@ -82,4 +114,7 @@ let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")
 print("Hero: \(heroHands) mãos  resultado \(heroNet)  \(String(format: "%.1f", heroNetBB)) bb  \(String(format: "%.2f", heroHands > 0 ? heroNetBB / Double(heroHands) * 100 : 0)) bb/100")
 print(String(format: "tempo: %.2f s", elapsed))
+if command == "ev" {
+    print("all-in EV: \(evHands) mãos  EV \(evSum)  real \(evActual)  sorte \(evActual - evSum)  não fecham: \(evMismatches)  replay não fecha: \(replayMismatches)")
+}
 if strict && withWarnings > 0 { exit(1) }

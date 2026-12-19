@@ -51,4 +51,22 @@ struct DashboardTests {
     func vereditoDoVPIP(value: Double, expected: Benchmark.Verdict) throws {
         #expect(try #require(Benchmark.nl10[Stat.vpip.id]).verdict(for: value) == expected)
     }
+
+    @Test func evNasMaosDeAllIn() {
+        let snapshot = DashboardSnapshot(counts: Self.counts)
+        #expect(snapshot.allInHands >= 1)
+        // Fora das mãos de all-in, EV = real; a diferença total é a soma da sorte.
+        #expect(abs((snapshot.netBB - snapshot.evNetBB) - Self.counts.sum("allin_luck_bb")) < 1e-6)
+    }
+
+    @Test func curvaAcumuladaEReduzida() throws {
+        let perHand = (0..<1_000).map { i in (net: i.isMultiple(of: 2) ? 1.0 : -0.5, ev: 0.2) }
+        let curve = ResultCurve(perHand: perHand, maxPoints: 100)
+        #expect(curve.points.count <= 101)
+        let last = try #require(curve.points.last)
+        #expect(last.hand == 1_000)
+        #expect(abs(last.netBB - 250) < 1e-9)
+        #expect(abs(last.evNetBB - 200) < 1e-9)
+        #expect(ResultCurve(perHand: []).points.isEmpty)
+    }
 }
