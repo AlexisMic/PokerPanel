@@ -127,4 +127,52 @@ struct PersistenceTests {
         #expect(!report.warningSamples.isEmpty)
         #expect(try await importer.handsWithWarningsCount() == 18)
     }
+
+    @Test func importsNestedFolderAndReportsProgress() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "pokerpanel-\(UUID().uuidString)")
+        let nested = root.appending(path: "2026/12")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in AppFixtures.sessionFiles {
+            try FileManager.default.copyItem(at: try AppFixtures.url(name), to: nested.appending(path: "\(name).txt"))
+        }
+        try Data("não é histórico".utf8).write(to: root.appending(path: "notas.md"))
+
+        let calls = ProgressRecorder()
+        let importer = try await AppFixtures.makeImporter()
+        let report = try await importer.importFiles(at: [root], parser: AppFixtures.parser) { done, total in
+            calls.record(done, total)
+        }
+        #expect(report.files == 3)
+        #expect(report.inserted == 258)
+        #expect(calls.values == [[1, 3], [2, 3], [3, 3]])
+    }
+
+    @Test func sessionsAndMonthsForDashboard() async throws {
+        let importer = try await AppFixtures.makeImporter()
+        for name in AppFixtures.sessionFiles { _ = try await importer.importText(try AppFixtures.text(name), parser: AppFixtures.parser) }
+        let all = try await importer.sessions(in: ReportPeriod.all.range())
+        #expect(all.count == 3)
+        #expect(all.map(\.start) == all.map(\.start).sorted(by: >))
+        let december = try await importer.sessions(in: ReportPeriod.month(year: 2026, month: 12).range())
+        #expect(december.count == 3)
+        #expect(try await importer.sessions(in: ReportPeriod.month(year: 2026, month: 11).range()).isEmpty)
+        #expect(try await importer.availableMonths().map(\.id) == ["2026-12"])
+
+        let snapshot = DashboardSnapshot(counts: try await importer.statCounts())
+        #expect(snapshot.hands == 258)
+        #expect(snapshot.positions.map(\.hands).reduce(0, +) == 258)
+    }
+}
+
+/// Coleta chamadas de progresso vindas do executor do importer.
+final class ProgressRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [[Int]] = []
+
+    func record(_ done: Int, _ total: Int) {
+        lock.withLock { storage.append([done, total]) }
+    }
+
+    var values: [[Int]] { lock.withLock { storage } }
 }

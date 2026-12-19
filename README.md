@@ -14,7 +14,7 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 - [x] M1: domínio + parser (44.139 mãos reais sem avisos)
 - [x] M2: stats (contadores batem com o summary JSON antigo)
 - [x] M3: persistência e importação (SwiftData)
-- [ ] M4: UI de importação e dashboard
+- [x] M4: UI de importação (arquivos, pastas e arrastar), dashboard com faixas NL10 e resultado por posição
 
 ## Testes
 
