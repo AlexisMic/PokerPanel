@@ -3,10 +3,12 @@ import PokerCore
 
 // Uso: ggtool parse [--strict] [--verbose] <arquivo ou pasta>...
 let arguments = Array(CommandLine.arguments.dropFirst())
-guard arguments.first == "parse" else {
-    print("uso: ggtool parse [--strict] [--verbose] <arquivo ou pasta>...")
+let command = arguments.first ?? ""
+guard ["parse", "stats", "facts"].contains(command) else {
+    print("uso: ggtool parse|stats|facts [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
     exit(2)
 }
+let monthFilter = arguments.first { $0.hasPrefix("--month=") }.map { String($0.dropFirst("--month=".count)) }
 let strict = arguments.contains("--strict")
 let verbose = arguments.contains("--verbose")
 let paths = arguments.dropFirst().filter { !$0.hasPrefix("--") }
@@ -26,6 +28,7 @@ var total = 0, duplicates = 0, rejected = 0, withWarnings = 0
 var heroNet = Cents.zero
 var heroNetBB = 0.0
 var heroHands = 0
+var stats = StatCounts()
 let started = Date()
 
 for file in paths.flatMap(textFiles(at:)) {
@@ -39,6 +42,7 @@ for file in paths.flatMap(textFiles(at:)) {
         print("REJEITADA \(reject.handID ?? "?"): \(reject.reason)")
     }
     for hand in output.hands {
+        if let monthFilter, !hand.rawTimestamp.replacingOccurrences(of: "/", with: "-").hasPrefix(monthFilter) { continue }
         total += 1
         guard seen.insert(hand.handID).inserted else { duplicates += 1; continue }
         if !hand.warnings.isEmpty {
@@ -46,6 +50,13 @@ for file in paths.flatMap(textFiles(at:)) {
             if verbose || strict {
                 for warning in hand.warnings { print("\(hand.handID) [\(file.lastPathComponent)] \(warning)") }
             }
+        }
+        if command == "stats" { stats.merge(HandFacts.extract(from: hand)) }
+        if command == "facts" {
+            // Uma linha por mão com os contadores do Hero (para depurar definições de stats).
+            let facts = HandFacts.extract(from: hand)
+            let keys = facts.counts.keys.filter { !$0.hasPrefix("hands") }.sorted().joined(separator: " ")
+            print("\(hand.handID) \(hand.heroPosition?.rawValue ?? "-") \(keys)")
         }
         if hand.hero != nil {
             heroHands += 1
@@ -55,6 +66,18 @@ for file in paths.flatMap(textFiles(at:)) {
     }
 }
 
+if command == "stats" {
+    // Mesmo formato do `counts` do poker_summary_counts.json.
+    var object: [String: Any] = stats.counts
+    for (key, value) in stats.sums { object[key] = (value * 1000).rounded() / 1000 }
+    let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .prettyPrinted])
+    print(String(decoding: data, as: UTF8.self))
+    print("")
+    for stat in Stat.v0 {
+        let value = stat.value(in: stats).map { stat.kind == .percentage ? String(format: "%.1f%%", $0 * 100) : String(format: "%.2f", $0) } ?? "-"
+        print("\(stat.name): \(value)  (n=\(stat.sampleSize(in: stats)))")
+    }
+}
 let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")
 print("Hero: \(heroHands) mãos  resultado \(heroNet)  \(String(format: "%.1f", heroNetBB)) bb  \(String(format: "%.2f", heroHands > 0 ? heroNetBB / Double(heroHands) * 100 : 0)) bb/100")

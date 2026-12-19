@@ -30,4 +30,33 @@ struct FullHistoryTests {
         #expect(hands.count == expectedHands)
         #expect(hands.map(\.heroNet).sum() == Cents(netCents))
     }
+
+    /// Contadores de `monthly` do poker_summary_counts.json, chave a chave.
+    /// - 2026-08 a 2026-11: o JSON não soma o time bank card ao resultado; só `net_*` diverge, por centavos.
+    /// - 2026-12 fica de fora: o JSON mistura duas versões do script antigo (squeeze e vs_open
+    ///   não batem nem com as próprias definições de 2023).
+    @Test(arguments: ["2023-01", "2023-02", "2023-03", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"])
+    func matchesSummaryJSONCounters(month: String) throws {
+        let data = try Data(contentsOf: Fixtures.root.appendingPathComponent("summary/poker_summary_counts.json"))
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let stakes = try #require(root["stakes"] as? [String: Any])
+        let nl10 = try #require(stakes["NL10"] as? [String: Any])
+        let monthly = try #require(nl10["monthly"] as? [String: Any])
+        let reference = try #require(monthly[month] as? [String: Double])
+
+        let filePrefix = "GG" + month.replacingOccurrences(of: "-", with: "")
+        let hands = try Self.hands { $0.hasPrefix(filePrefix) && $0.contains(" - 0.05 - 0.1 - ") }
+            .filter { $0.rawTimestamp.replacingOccurrences(of: "/", with: "-").hasPrefix(month) }
+        let ours = hands.map { HandFacts.extract(from: $0) }.merged()
+        let timeBankMonths: Set = ["2026-08", "2026-09", "2026-10", "2026-11"]
+
+        for (key, value) in reference {
+            if timeBankMonths.contains(month), key.hasPrefix("net_") { continue }
+            if let count = ours.counts[key] {
+                #expect(Double(count) == value, "\(month) \(key)")
+            } else {
+                #expect(abs(ours.sum(key) - value) < 0.051, "\(month) \(key): \(ours.sum(key)) != \(value)")
+            }
+        }
+    }
 }
