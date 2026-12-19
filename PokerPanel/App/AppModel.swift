@@ -61,8 +61,8 @@ final class AppModel {
         importProgress = ImportProgress()
         defer { importProgress = nil }
         do {
-            let report = try await sharedImporter().importFiles(at: urls) { done, total in
-                Task { @MainActor [weak self] in
+            let report = try await sharedImporter().importFiles(at: urls) { [weak self] done, total in
+                Task { @MainActor in
                     self?.importProgress = ImportProgress(done: done, total: total)
                 }
             }

@@ -16,7 +16,7 @@ enum Format {
     }
 
     static func usd(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").sign(strategy: .always(includingZero: false)))
+        value.formatted(.currency(code: "USD").sign(strategy: .always(showZero: false)))
     }
 
     static func integer(_ value: Int) -> String { value.formatted(.number) }
