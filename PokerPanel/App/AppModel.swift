@@ -47,9 +47,19 @@ final class AppModel {
         return created
     }
 
+    /// Fuso em que os horários do banco foram interpretados. Builds até o M4 usavam São Paulo.
+    private static let timeZoneKey = "handTimeZoneID"
+
     func start() async {
         do {
-            _ = try await sharedImporter().recalculateFactsIfNeeded()
+            let importer = await sharedImporter()
+            let stored = UserDefaults.standard.string(forKey: Self.timeZoneKey) ?? "America/Sao_Paulo"
+            let current = TimeZone.current
+            if stored != current.identifier {
+                _ = try await importer.applyTimeZone(current)
+                UserDefaults.standard.set(current.identifier, forKey: Self.timeZoneKey)
+            }
+            _ = try await importer.recalculateFactsIfNeeded()
         } catch {
             errorMessage = "Falha ao recalcular estatísticas: \(error.localizedDescription)"
         }
@@ -100,6 +110,7 @@ extension ReportPeriod {
     var title: String {
         switch self {
         case .all: "Tudo"
+        case .today: "Hoje"
         case .last7Days: "Últimos 7 dias"
         case .last30Days: "Últimos 30 dias"
         case .thisMonth: "Este mês"
@@ -110,5 +121,5 @@ extension ReportPeriod {
         }
     }
 
-    static let presets: [ReportPeriod] = [.all, .last7Days, .last30Days, .thisMonth, .thisYear]
+    static let presets: [ReportPeriod] = [.today, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
 }

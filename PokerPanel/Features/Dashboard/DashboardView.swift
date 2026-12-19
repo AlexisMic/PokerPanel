@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
+    private static let sessionLimit = 10
 
     var body: some View {
         let snapshot = model.snapshot
@@ -23,6 +24,23 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
                         ForEach(snapshot.readings) { StatCard(reading: $0) }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Sessões").font(.title3.bold())
+                    if model.sessions.isEmpty {
+                        Text("Nenhuma sessão no período.").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(model.sessions.prefix(Self.sessionLimit)) { session in
+                            SessionRow(session: session)
+                            Divider()
+                        }
+                        if model.sessions.count > Self.sessionLimit {
+                            Text("Mais \(model.sessions.count - Self.sessionLimit) sessões na aba Sessões.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }

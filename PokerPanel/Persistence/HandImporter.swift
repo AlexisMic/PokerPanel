@@ -47,6 +47,11 @@ struct SessionSummary: Sendable, Equatable, Identifiable {
 ///
 /// Aviso SwiftData: um `@ModelActor` criado a partir do main actor pode executar na main queue.
 /// Crie-o fora do main actor (por exemplo dentro de `Task.detached`); `ImportReport.ranOnMainThread` confere.
+extension GGParser {
+    /// Parser do app: horários das mãos no fuso atual do Mac.
+    static func local() -> GGParser { GGParser(options: .init(timeZone: .current)) }
+}
+
 @ModelActor
 actor HandImporter {
     static let batchSize = 500
@@ -58,7 +63,7 @@ actor HandImporter {
     /// - Parameter progress: chamado depois de cada arquivo com (processados, total). Roda no executor do actor.
     func importFiles(
         at urls: [URL],
-        parser: GGParser = GGParser(),
+        parser: GGParser = .local(),
         progress: (@Sendable (Int, Int) -> Void)? = nil
     ) throws -> ImportReport {
         // Sandbox: o escopo vem nas URLs escolhidas (arquivo ou pasta). Para pasta, o acesso
@@ -99,7 +104,7 @@ actor HandImporter {
     }
 
     /// Importa um texto sem registrar `ImportBatch` (colar mãos, testes).
-    func importText(_ text: String, parser: GGParser = GGParser()) throws -> ImportReport {
+    func importText(_ text: String, parser: GGParser = .local()) throws -> ImportReport {
         var report = try insertHands(from: text, parser: parser)
         try modelContext.save()
         if report.inserted > 0 { try rebuildSessions() }
@@ -229,9 +234,26 @@ actor HandImporter {
 
     // MARK: Reprocessamento
 
+    /// Reinterpreta o horário de todas as mãos no fuso dado (o arquivo do GGPoker não traz fuso;
+    /// o horário escrito é o relógio do computador onde o cliente rodou). Refaz as sessões se algo mudou.
+    /// Retorna quantas mãos mudaram.
+    func applyTimeZone(_ timeZone: TimeZone) throws -> Int {
+        var changed = 0
+        for hand in try modelContext.fetch(FetchDescriptor<HandRecord>()) {
+            guard let date = GGParser.date(fromTimestamp: hand.rawTimestamp, timeZone: timeZone), date != hand.playedAt else { continue }
+            hand.playedAt = date
+            changed += 1
+        }
+        if changed > 0 {
+            try modelContext.save()
+            try rebuildSessions()
+        }
+        return changed
+    }
+
     /// Recalcula `facts` das mãos com versão antiga, a partir de `rawText`. Retorna quantas mudaram.
     @discardableResult
-    func recalculateFactsIfNeeded(parser: GGParser = GGParser()) throws -> Int {
+    func recalculateFactsIfNeeded(parser: GGParser = .local()) throws -> Int {
         let current = HandFacts.version
         let stale = try modelContext.fetch(FetchDescriptor<HandRecord>(predicate: #Predicate { $0.factsVersion < current }))
         var updated = 0

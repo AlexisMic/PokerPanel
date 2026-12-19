@@ -163,6 +163,21 @@ struct PersistenceTests {
         #expect(snapshot.hands == 258)
         #expect(snapshot.positions.map(\.hands).reduce(0, +) == 258)
     }
+
+    @Test func reinterpretsTimestampsInNewTimeZone() async throws {
+        let importer = try await AppFixtures.makeImporter()
+        _ = try await importer.importText(try AppFixtures.text(AppFixtures.sessionFiles[2]), parser: AppFixtures.parser)
+        let before = try await importer.sessions()
+        let lisbon = try #require(TimeZone(identifier: "Europe/Lisbon"))
+
+        let changed = try await importer.applyTimeZone(lisbon)
+        #expect(changed == 109)
+        let after = try await importer.sessions()
+        #expect(after.count == before.count)
+        // Mesmo relógio de parede, 3 h antes em instante absoluto (Lisboa = UTC+0, São Paulo = UTC−3 em dezembro).
+        #expect(before[0].start.timeIntervalSince(after[0].start) == 3 * 3600)
+        #expect(try await importer.applyTimeZone(lisbon) == 0)
+    }
 }
 
 /// Coleta chamadas de progresso vindas do executor do importer.
