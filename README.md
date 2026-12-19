@@ -7,13 +7,13 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 ## Estrutura
 
 - `Packages/PokerCore`: pacote puro (só Foundation) com domínio, parser do GGPoker e stats. Inclui o `ggtool` de linha de comando.
-- App macOS (target `PokerPanel`, com Persistence e UI): entra no M3/M4.
+- App macOS: `PokerPanel.xcodeproj` (target `PokerPanel` com `Persistence/` e `Features/`, testes em `PokerPanelTests`).
 
 ## Marcos
 
 - [x] M1: domínio + parser (44.139 mãos reais sem avisos)
 - [x] M2: stats (contadores batem com o summary JSON antigo)
-- [ ] M3: persistência e importação (SwiftData)
+- [x] M3: persistência e importação (SwiftData)
 - [ ] M4: UI de importação e dashboard
 
 ## Testes
