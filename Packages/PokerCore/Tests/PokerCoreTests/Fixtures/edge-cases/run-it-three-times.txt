@@ -1,0 +1,59 @@
+Poker Hand #HD3177937545: Hold'em No Limit ($0.05/$0.1) - 2026/12/11 17:11:22
+Table 'NLHBlue77' 6-max Seat #5 is the button
+Seat 1: 894dada0 ($10.06 in chips)
+Seat 2: 5b60b7a0 ($12.52 in chips)
+Seat 3: 55921623 ($10.67 in chips)
+Seat 4: 63290813 ($2.95 in chips)
+Seat 5: Hero ($13.18 in chips)
+Seat 6: 9191fdd4 ($15.01 in chips)
+9191fdd4: posts small blind $0.05
+894dada0: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 894dada0 
+Dealt to 5b60b7a0 
+Dealt to 55921623 
+Dealt to 63290813 
+Dealt to Hero [6h 5s]
+Dealt to 9191fdd4 
+5b60b7a0: folds
+55921623: raises $0.1 to $0.2
+63290813: calls $0.2
+Hero: folds
+9191fdd4: raises $0.7 to $0.9
+894dada0: folds
+55921623: calls $0.7
+63290813: calls $0.7
+*** FIRST FLOP *** [Jh 2d Th]
+9191fdd4: checks
+55921623: bets $2.8
+63290813: calls $2.05 and is all-in
+9191fdd4: folds
+Uncalled bet ($0.75) returned to 55921623
+55921623: shows [Qh Jd] (a pair of Jacks)
+63290813: shows [Ah Tc] (a pair of Tens)
+*** FIRST TURN *** [Jh 2d Th] [9c]
+*** FIRST RIVER *** [Jh 2d Th 9c] [Ks]
+*** SECOND TURN *** [Jh 2d Th] [9d]
+*** SECOND RIVER *** [Jh 2d Th 9d] [2h]
+*** THIRD TURN *** [Jh 2d Th] [3d]
+*** THIRD RIVER *** [Jh 2d Th 3d] [Jc]
+*** FIRST SHOWDOWN ***
+55921623 collected $2.18 from pot
+*** SECOND SHOWDOWN ***
+55921623 collected $2.16 from pot
+*** THIRD SHOWDOWN ***
+55921623 collected $2.16 from pot
+*** SUMMARY ***
+Total pot $6.9 | Rake $0.3 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
+Hand was run three times
+FIRST Board [Jh 2d Th 9c Ks]
+SECOND Board [9d 2h]
+THIRD Board [3d Jc]
+Seat 1: 894dada0 (big blind) folded before Flop
+Seat 2: 5b60b7a0 folded before Flop (didn't bet)
+Seat 3: 55921623 showed [Qh Jd] and won ($2.18) with a straight, King to Nine, and won ($2.16), and won ($2.16)
+Seat 4: 63290813 showed [Ah Tc] and lost with a pair of Tens, and lost, and lost
+Seat 5: Hero (button) folded before Flop (didn't bet)
+Seat 6: 9191fdd4 (small blind) folded on the Flop
+
+

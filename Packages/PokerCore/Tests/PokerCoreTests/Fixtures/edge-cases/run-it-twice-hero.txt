@@ -1,0 +1,50 @@
+Poker Hand #HD3148398986: Hold'em No Limit ($0.05/$0.1) - 2026/11/21 12:24:35
+Table 'NLHBlue51' 6-max Seat #1 is the button
+Seat 1: 35fd1ca4 ($13.18 in chips)
+Seat 2: 805a331d ($10 in chips)
+Seat 3: 951bf45f ($9.91 in chips)
+Seat 4: 872bc74f ($3.43 in chips)
+Seat 5: 121315d1 ($20.25 in chips)
+Seat 6: Hero ($10 in chips)
+805a331d: posts small blind $0.05
+951bf45f: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 35fd1ca4 
+Dealt to 805a331d 
+Dealt to 951bf45f 
+Dealt to 872bc74f 
+Dealt to 121315d1 
+Dealt to Hero [9d 9c]
+872bc74f: raises $0.1 to $0.2
+121315d1: folds
+Hero: raises $0.75 to $0.95
+35fd1ca4: folds
+805a331d: folds
+951bf45f: folds
+872bc74f: calls $0.75
+*** FIRST FLOP *** [Qd 6c 4d]
+872bc74f: bets $2.48 and is all-in
+Hero: calls $2.48
+872bc74f: shows [Ad 5d] (Ace high)
+Hero: shows [9d 9c] (a pair of Nines)
+*** FIRST TURN *** [Qd 6c 4d] [3h]
+*** FIRST RIVER *** [Qd 6c 4d 3h] [Qc]
+*** SECOND TURN *** [Qd 6c 4d] [Ts]
+*** SECOND RIVER *** [Qd 6c 4d Ts] [8d]
+*** FIRST SHOWDOWN ***
+Hero collected $3.28 from pot
+*** SECOND SHOWDOWN ***
+872bc74f collected $3.29 from pot
+*** SUMMARY ***
+Total pot $7.01 | Rake $0.34 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
+Hand was run two times
+FIRST Board [Qd 6c 4d 3h Qc]
+SECOND Board [Ts 8d]
+Seat 1: 35fd1ca4 (button) folded before Flop (didn't bet)
+Seat 2: 805a331d (small blind) folded before Flop
+Seat 3: 951bf45f (big blind) folded before Flop
+Seat 4: 872bc74f showed [Ad 5d] and lost with a pair of Queens, and won ($3.29)
+Seat 5: 121315d1 folded before Flop (didn't bet)
+Seat 6: Hero showed [9d 9c] and won ($3.28) with two pair, Queens and Nines, and lost
+
+

@@ -1,0 +1,49 @@
+Poker Hand #HD3180997903: Hold'em No Limit ($0.05/$0.1) - 2026/12/13 18:42:16
+Table 'NLHBlue1' 6-max Seat #2 is the button
+Seat 1: Hero ($17.2 in chips)
+Seat 2: bc46d408 ($3.65 in chips)
+Seat 3: 4c8aede0 ($12.14 in chips)
+Seat 4: d0fbd3ab ($15.53 in chips)
+Seat 5: 268b6dc4 ($2.38 in chips)
+Seat 6: bcf27994 ($12.79 in chips)
+4c8aede0: posts small blind $0.05
+d0fbd3ab: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to Hero [Kc Ad]
+Dealt to bc46d408 
+Dealt to 4c8aede0 
+Dealt to d0fbd3ab 
+Dealt to 268b6dc4 
+Dealt to bcf27994 
+268b6dc4: calls $0.1
+bcf27994: folds
+Hero: raises $0.35 to $0.45
+bc46d408: calls $0.45
+4c8aede0: folds
+d0fbd3ab: folds
+268b6dc4: calls $0.35
+*** FLOP *** [9c Ac 6s]
+268b6dc4: checks
+Hero: bets $0.5
+bc46d408: raises $2.7 to $3.2 and is all-in
+268b6dc4: calls $1.93 and is all-in
+Hero: calls $2.7
+bc46d408: shows [Kh Ks] (a pair of Kings)
+268b6dc4: shows [As Qs] (a pair of Aces)
+Hero: shows [Kc Ad] (a pair of Aces)
+*** TURN *** [9c Ac 6s] [3c]
+*** RIVER *** [9c Ac 6s 3c] [4s]
+*** SHOWDOWN ***
+Hero collected $6.85 from pot
+Hero collected $2.4 from pot
+*** SUMMARY ***
+Total pot $9.83 | Rake $0.48 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
+Board [9c Ac 6s 3c 4s]
+Seat 1: Hero showed [Kc Ad] and won ($9.25) with a pair of Aces
+Seat 2: bc46d408 (button) showed [Kh Ks] and lost with a pair of Kings
+Seat 3: 4c8aede0 (small blind) folded before Flop
+Seat 4: d0fbd3ab (big blind) folded before Flop
+Seat 5: 268b6dc4 showed [As Qs] and lost with a pair of Aces
+Seat 6: bcf27994 folded before Flop (didn't bet)
+
+

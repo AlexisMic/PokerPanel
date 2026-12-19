@@ -1,0 +1,36 @@
+Poker Hand #HD1076178301: Hold'em No Limit  ($0.05/$0.1) - 2023/01/10 19:47:39
+Table 'NLHRed109' 6-max Seat #5 is the button
+Seat 1: 6b208168 ($12.37 in chips)
+Seat 2: Hero ($10.16 in chips)
+Seat 3: 5246fe21 ($25.45 in chips)
+Seat 4: 7cbe54c6 ($21.39 in chips)
+Seat 5: 70470e68 ($11.75 in chips)
+Seat 6: b386d7dd ($10 in chips)
+b386d7dd: posts small blind $0.05
+6b208168: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 6b208168 
+Dealt to Hero [8c Ks]
+Dealt to 5246fe21 
+Dealt to 7cbe54c6 
+Dealt to 70470e68 
+Dealt to b386d7dd 
+Hero: folds
+5246fe21: folds
+7cbe54c6: calls $0.1
+70470e68: calls $0.1
+b386d7dd: raises $0.6 to $0.7
+6b208168: folds
+7cbe54c6: folds
+70470e68: folds
+Uncalled bet ($0.6) returned to b386d7dd
+*** SHOWDOWN ***
+b386d7dd collected $0.38 from pot
+*** SUMMARY ***
+Total pot $0.4 | Rake $0.02 | Jackpot $0 | Bingo $0 | Fortune $0
+Seat 1: 6b208168 (big blind) folded before Flop
+Seat 2: Hero folded before Flop (didn't bet)
+Seat 3: 5246fe21 folded before Flop (didn't bet)
+Seat 4: 7cbe54c6 folded before Flop
+Seat 5: 70470e68 (button) folded before Flop
+Seat 6: b386d7dd (small blind) collected ($0.38)

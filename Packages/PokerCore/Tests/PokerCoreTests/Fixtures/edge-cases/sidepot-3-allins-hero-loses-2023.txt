@@ -1,0 +1,45 @@
+Poker Hand #HD1083980578: Hold'em No Limit  ($0.05/$0.1) - 2023/01/17 08:38:03
+Table 'NLHRed59' 6-max Seat #1 is the button
+Seat 1: 5e46cfa ($7.57 in chips)
+Seat 2: Hero ($9.9 in chips)
+Seat 3: 74cf26aa ($6.78 in chips)
+Seat 4: ebea0dd6 ($13.84 in chips)
+Seat 6: 85f60c01 ($19.06 in chips)
+Hero: posts small blind $0.05
+74cf26aa: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 5e46cfa 
+Dealt to Hero [Qs Qd]
+Dealt to 74cf26aa 
+Dealt to ebea0dd6 
+Dealt to 85f60c01 
+ebea0dd6: folds
+85f60c01: folds
+5e46cfa: raises $0.2 to $0.3
+Hero: raises $0.57 to $0.87
+74cf26aa: calls $0.77
+5e46cfa: calls $0.57
+*** FLOP *** [9c 6c 2h]
+Hero: checks
+74cf26aa: bets $1.4
+5e46cfa: raises $1.79 to $3.19
+Hero: raises $5.84 to $9.03 and is all-in
+74cf26aa: calls $4.51 and is all-in
+5e46cfa: calls $3.51 and is all-in
+Uncalled bet ($2.33) returned to Hero
+Hero: shows [Qs Qd] (Pair of Queens)
+74cf26aa: shows [Js Jd] (Pair of Jacks)
+5e46cfa: shows [2c 2d] (Three Twos)
+*** TURN *** [9c 6c 2h] [8d]
+*** RIVER *** [9c 6c 2h 8d] [7h]
+*** SHOWDOWN ***
+5e46cfa collected $19.32 from pot
+5e46cfa collected $1.51 from pot
+*** SUMMARY ***
+Total pot $21.92 | Rake $0.99 | Jackpot $0.1 | Bingo $0 | Fortune $0
+Board [9c 6c 2h 8d 7h]
+Seat 1: 5e46cfa (button) showed [2c 2d] and won ($20.83) with Three Twos
+Seat 2: Hero (small blind) showed [Qs Qd] and lost with Pair of Queens
+Seat 3: 74cf26aa (big blind) showed [Js Jd] and lost with Pair of Jacks
+Seat 4: ebea0dd6 folded before Flop (didn't bet)
+Seat 6: 85f60c01 folded before Flop (didn't bet)

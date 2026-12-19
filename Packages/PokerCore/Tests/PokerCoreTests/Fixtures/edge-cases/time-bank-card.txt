@@ -1,0 +1,46 @@
+Poker Hand #HD2997324405: Hold'em No Limit ($0.05/$0.1) - 2026/08/14 18:44:21
+Table 'NLHBlue53' 6-max Seat #2 is the button
+Seat 1: 5ba0199f ($12.23 in chips)
+Seat 2: a143605e ($10 in chips)
+Seat 3: 5e604ab9 ($10.26 in chips)
+Seat 4: 54f73647 ($4.93 in chips)
+Seat 5: Hero ($11.59 in chips)
+Seat 6: f9aaf514 ($10.47 in chips)
+5e604ab9: posts small blind $0.05
+54f73647: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 5ba0199f 
+Dealt to a143605e 
+Dealt to 5e604ab9 
+Dealt to 54f73647 
+Dealt to Hero [Ad 6c]
+Dealt to f9aaf514 
+Hero: folds
+f9aaf514: folds
+5ba0199f: folds
+a143605e: folds
+5e604ab9: raises $0.2 to $0.3
+54f73647: calls $0.2
+*** FLOP *** [9h Kh Kd]
+5e604ab9: bets $0.15
+54f73647: calls $0.15
+*** TURN *** [9h Kh Kd] [7d]
+5e604ab9: checks
+54f73647: bets $0.68
+5e604ab9: calls $0.68
+*** RIVER *** [9h Kh Kd 7d] [As]
+5e604ab9: checks
+54f73647: bets $3.8 and is all-in
+5e604ab9: folds
+Uncalled bet ($3.8) returned to 54f73647
+*** SHOWDOWN ***
+54f73647 collected $2.13 from pot
+*** SUMMARY ***
+Total pot $2.26 | Rake $0.13 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+Board [9h Kh Kd 7d As]
+Seat 1: 5ba0199f received ($0.02) from time bank card, folded before Flop (didn't bet)
+Seat 2: a143605e (button) received ($0.02) from time bank card, folded before Flop (didn't bet)
+Seat 3: 5e604ab9 (small blind) bought time bank card ($0.1), folded on the River
+Seat 4: 54f73647 (big blind) received ($0.03) from time bank card, won ($2.13)
+Seat 5: Hero folded before Flop (didn't bet)
+Seat 6: f9aaf514 received ($0.03) from time bank card, folded before Flop (didn't bet)

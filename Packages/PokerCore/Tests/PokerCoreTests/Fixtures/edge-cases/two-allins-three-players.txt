@@ -1,0 +1,47 @@
+Poker Hand #HD3148713524: Hold'em No Limit ($0.05/$0.1) - 2026/11/21 17:30:13
+Table 'NLHBlue17' 6-max Seat #3 is the button
+Seat 1: 4ba055b ($10 in chips)
+Seat 2: 6cee128f ($2.38 in chips)
+Seat 3: ee7d0c45 ($10 in chips)
+Seat 4: 8b563f88 ($10.88 in chips)
+Seat 5: 75f523ce ($1.99 in chips)
+Seat 6: Hero ($13.4 in chips)
+8b563f88: posts small blind $0.05
+75f523ce: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 4ba055b 
+Dealt to 6cee128f 
+Dealt to ee7d0c45 
+Dealt to 8b563f88 
+Dealt to 75f523ce 
+Dealt to Hero [Td 4d]
+Hero: folds
+4ba055b: raises $0.1 to $0.2
+6cee128f: raises $0.4 to $0.6
+ee7d0c45: folds
+8b563f88: folds
+75f523ce: calls $0.5
+4ba055b: raises $2.78 to $3.38
+6cee128f: calls $1.78 and is all-in
+75f523ce: calls $1.39 and is all-in
+Uncalled bet ($1) returned to 4ba055b
+4ba055b: shows [Js Jh]
+6cee128f: shows [As Ac]
+75f523ce: shows [6c 6s]
+*** FLOP *** [5h Ts 7h]
+*** TURN *** [5h Ts 7h] [5d]
+*** RIVER *** [5h Ts 7h 5d] [9h]
+*** SHOWDOWN ***
+6cee128f collected $5.63 from pot
+6cee128f collected $0.75 from pot
+*** SUMMARY ***
+Total pot $6.8 | Rake $0.32 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
+Board [5h Ts 7h 5d 9h]
+Seat 1: 4ba055b showed [Js Jh] and lost with two pair, Jacks and Fives
+Seat 2: 6cee128f showed [As Ac] and won ($6.38) with two pair, Aces and Fives
+Seat 3: ee7d0c45 (button) folded before Flop (didn't bet)
+Seat 4: 8b563f88 (small blind) folded before Flop
+Seat 5: 75f523ce (big blind) showed [6c 6s] and lost with two pair, Sixes and Fives
+Seat 6: Hero folded before Flop (didn't bet)
+
+

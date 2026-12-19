@@ -1,0 +1,36 @@
+Poker Hand #HD3148392564: Hold'em No Limit ($0.05/$0.1) - 2026/11/21 12:56:38
+Table 'NLHBlue11' 6-max Seat #6 is the button
+Seat 1: af114795 ($10.08 in chips)
+Seat 2: f6727a53 ($11.77 in chips)
+Seat 3: 30125cba ($9.85 in chips)
+Seat 4: Hero ($12.77 in chips)
+Seat 5: 69d485c7 ($2 in chips)
+Seat 6: 2c026ffe ($9 in chips)
+af114795: posts small blind $0.05
+f6727a53: posts big blind $0.1
+69d485c7: posts missed blind $0.05
+*** HOLE CARDS ***
+Dealt to af114795 
+Dealt to f6727a53 
+Dealt to 30125cba 
+Dealt to Hero [Qs 9h]
+Dealt to 69d485c7 
+Dealt to 2c026ffe 
+30125cba: folds
+Hero: folds
+69d485c7: folds
+2c026ffe: folds
+af114795: folds
+Uncalled bet ($0.05) returned to f6727a53
+*** SHOWDOWN ***
+f6727a53 collected $0.15 from pot
+*** SUMMARY ***
+Total pot $0.15 | Rake $0 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+Seat 1: af114795 (small blind) folded before Flop
+Seat 2: f6727a53 (big blind) collected ($0.15)
+Seat 3: 30125cba folded before Flop (didn't bet)
+Seat 4: Hero folded before Flop (didn't bet)
+Seat 5: 69d485c7 folded before Flop
+Seat 6: 2c026ffe (button) folded before Flop (didn't bet)
+
+

@@ -1,0 +1,42 @@
+Poker Hand #HD3157628840: Hold'em No Limit ($0.05/$0.1) - 2026/11/27 17:28:08
+Table 'NLHBlue43' 6-max Seat #4 is the button
+Seat 1: 812af33a ($10 in chips)
+Seat 2: Hero ($10.77 in chips)
+Seat 3: 10d45074 ($13.61 in chips)
+Seat 4: d82da239 ($10.9 in chips)
+Seat 6: ba09713e ($4.8 in chips)
+ba09713e: posts small blind $0.05
+812af33a: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 812af33a 
+Dealt to Hero [5d 3c]
+Dealt to 10d45074 
+Dealt to d82da239 
+Dealt to ba09713e 
+Hero: folds
+10d45074: folds
+d82da239: raises $0.15 to $0.25
+ba09713e: raises $0.6 to $0.85
+812af33a: folds
+d82da239: raises $10.05 to $10.9 and is all-in
+ba09713e: calls $3.95 and is all-in
+Uncalled bet ($6.1) returned to d82da239
+d82da239: shows [Ah Kd]
+ba09713e: shows [Kc Kh]
+*** FLOP *** [6c 4d 3h]
+ba09713e: Chooses to EV Cashout
+*** TURN *** [6c 4d 3h] [As]
+ba09713e: Receives Cashout ($4.8)
+*** RIVER *** [6c 4d 3h As] [2s]
+*** SHOWDOWN ***
+d82da239 collected $9.12 from pot
+*** SUMMARY ***
+Total pot $9.7 | Rake $0.48 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
+Board [6c 4d 3h As 2s]
+Seat 1: 812af33a (big blind) folded before Flop
+Seat 2: Hero folded before Flop (didn't bet)
+Seat 3: 10d45074 folded before Flop (didn't bet)
+Seat 4: d82da239 (button) showed [Ah Kd] and won ($9.12) with a pair of Aces
+Seat 6: ba09713e (small blind) showed [Kc Kh] and lost with a pair of Kings, EV Cashout ($0)
+
+
