@@ -29,7 +29,7 @@ var heroNet = Cents.zero
 var heroNetBB = 0.0
 var heroHands = 0
 var stats = StatCounts()
-var evHands = 0, evMismatches = 0
+var evHands = 0, evMismatches = 0, replayMismatches = 0
 var evSum = Cents.zero, evActual = Cents.zero
 let started = Date()
 
@@ -55,6 +55,16 @@ for file in paths.flatMap(textFiles(at:)) {
         }
         if command == "stats" { stats.merge(HandFacts.extract(from: hand)) }
         if command == "ev" {
+            // Replayer: stacks finais = inicial − investido + coletado.
+            if let last = HandReplay(hand: hand).steps.last {
+                for player in last.players {
+                    let start = hand.seats.first { $0.player == player.name }?.startingStack ?? .zero
+                    if player.stack != start - (hand.invested[player.name] ?? .zero) + (hand.collected[player.name] ?? .zero) {
+                        replayMismatches += 1
+                        print("REPLAY NÃO FECHA \(hand.handID) \(player.name)")
+                    }
+                }
+            }
             // All-in EV do Hero e conferência de soma zero entre todos os jogadores vivos.
             if let ev = AllInEV.compute(for: hand) {
                 evHands += 1
@@ -105,6 +115,6 @@ print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejei
 print("Hero: \(heroHands) mãos  resultado \(heroNet)  \(String(format: "%.1f", heroNetBB)) bb  \(String(format: "%.2f", heroHands > 0 ? heroNetBB / Double(heroHands) * 100 : 0)) bb/100")
 print(String(format: "tempo: %.2f s", elapsed))
 if command == "ev" {
-    print("all-in EV: \(evHands) mãos  EV \(evSum)  real \(evActual)  sorte \(evActual - evSum)  não fecham: \(evMismatches)")
+    print("all-in EV: \(evHands) mãos  EV \(evSum)  real \(evActual)  sorte \(evActual - evSum)  não fecham: \(evMismatches)  replay não fecha: \(replayMismatches)")
 }
 if strict && withWarnings > 0 { exit(1) }

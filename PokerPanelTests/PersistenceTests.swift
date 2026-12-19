@@ -178,6 +178,51 @@ struct PersistenceTests {
         #expect(before[0].start.timeIntervalSince(after[0].start) == 3 * 3600)
         #expect(try await importer.applyTimeZone(lisbon) == 0)
     }
+
+    @Test func handListFiltersAndReplay() async throws {
+        let importer = try await AppFixtures.makeImporter()
+        for name in AppFixtures.sessionFiles { _ = try await importer.importText(try AppFixtures.text(name), parser: AppFixtures.parser) }
+        let all = ReportPeriod.all.range()
+
+        let everything = try await importer.hands(in: all, filter: HandFilter(), limit: 50)
+        #expect(everything.total == 258)
+        #expect(everything.rows.count == 50)
+        #expect(everything.rows.map(\.playedAt) == everything.rows.map(\.playedAt).sorted(by: >))
+
+        var btnWon = HandFilter()
+        btnWon.position = .btn
+        btnWon.outcome = .won
+        btnWon.sort = .biggestWin
+        let btn = try await importer.hands(in: all, filter: btnWon)
+        #expect(btn.total > 0)
+        #expect(btn.rows.allSatisfy { $0.position == .btn && $0.netCents > 0 })
+        #expect(btn.rows.map(\.netBB) == btn.rows.map(\.netBB).sorted(by: >))
+
+        var allIn = HandFilter()
+        allIn.allInOnly = true
+        let allIns = try await importer.hands(in: all, filter: allIn)
+        let dashboard = try await importer.dashboard(in: all)
+        #expect(allIns.total == dashboard.counts["allin_hands"])
+        #expect(dashboard.curve.points.last?.hand == 258)
+
+        let first = try #require(everything.rows.first)
+        let hand = try #require(try await importer.parsedHand(id: first.id, parser: AppFixtures.parser))
+        #expect(hand.handID == first.id)
+        #expect(HandReplay(hand: hand).steps.count >= 2)
+    }
+
+    @Test func handFilterIsPure() {
+        let row = HandRow(id: "HD1", playedAt: .now, position: .co, heroCards: [], netCents: -300, bigBlindCents: 10,
+                          wentToShowdown: true, tableName: "T", isAllIn: true, luckBB: -12)
+        var filter = HandFilter()
+        #expect(filter.matches(row))
+        filter.outcome = .won
+        #expect(!filter.matches(row))
+        filter = HandFilter(position: .co, outcome: .lost, showdownOnly: true, allInOnly: true, bigPotsOnly: true)
+        #expect(filter.matches(row))
+        filter.position = .btn
+        #expect(!filter.matches(row))
+    }
 }
 
 /// Coleta chamadas de progresso vindas do executor do importer.

@@ -1,3 +1,4 @@
+import Charts
 import PokerCore
 import SwiftUI
 
@@ -10,6 +11,10 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 SummaryTiles(snapshot: snapshot)
+
+                if model.curve.points.count > 1 {
+                    ResultCurveChart(curve: model.curve, allInHands: snapshot.allInHands)
+                }
 
                 if let gap = snapshot.vpipPfrGap, gap > 6 {
                     Label("Gap VPIP − PFR de \(Format.decimal(gap)) pontos: acima de 6 indica calls passivos demais.",
@@ -61,6 +66,8 @@ struct SummaryTiles: View {
             Tile(title: "Resultado", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
             Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
             Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0))
+            Tile(title: "Ajustado EV", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
+            Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0))
             Tile(title: "Rake pago", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
         }
     }
@@ -118,6 +125,37 @@ struct StatCard: View {
         case .outOfRange: "Fora da faixa"
         case .redFlag: "Red flag"
         case nil: "Sem dados"
+        }
+    }
+}
+
+struct ResultCurveChart: View {
+    let curve: ResultCurve
+    let allInHands: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Resultado acumulado").font(.title3.bold())
+                Spacer()
+                Text("\(Format.integer(allInHands)) all-ins antes do river")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Chart {
+                ForEach(curve.points) { point in
+                    LineMark(x: .value("Mão", point.hand), y: .value("bb", point.netBB), series: .value("Curva", "Real"))
+                        .foregroundStyle(by: .value("Curva", "Real"))
+                    LineMark(x: .value("Mão", point.hand), y: .value("bb", point.evNetBB), series: .value("Curva", "Ajustado EV"))
+                        .foregroundStyle(by: .value("Curva", "Ajustado EV"))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                }
+                RuleMark(y: .value("Zero", 0)).foregroundStyle(.secondary.opacity(0.4))
+            }
+            .chartForegroundStyleScale(["Real": Color.accentColor, "Ajustado EV": Color.orange])
+            .chartXAxisLabel("Mãos")
+            .chartYAxisLabel("bb")
+            .frame(height: 220)
         }
     }
 }

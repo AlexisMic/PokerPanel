@@ -199,6 +199,64 @@ actor HandImporter {
         return try modelContext.fetch(descriptor).map { FactsCodec.decode($0.facts) }.merged()
     }
 
+    /// Contadores do período e curva real vs EV, numa única leitura.
+    func dashboard(in range: ClosedRange<Date>) throws -> (counts: StatCounts, curve: ResultCurve) {
+        let start = range.lowerBound, end = range.upperBound
+        var descriptor = FetchDescriptor<HandRecord>(
+            predicate: #Predicate { $0.playedAt >= start && $0.playedAt <= end },
+            sortBy: [SortDescriptor(\.playedAt), SortDescriptor(\.handID)]
+        )
+        descriptor.propertiesToFetch = [\.facts, \.playedAt]
+        var counts = StatCounts()
+        var perHand: [(net: Double, ev: Double)] = []
+        for record in try modelContext.fetch(descriptor) {
+            let facts = FactsCodec.decode(record.facts)
+            counts.merge(facts)
+            perHand.append((facts.sum("net_bb"), facts.sum("ev_net_bb")))
+        }
+        return (counts, ResultCurve(perHand: perHand))
+    }
+
+    /// Mãos do período que passam no filtro, já ordenadas, até `limit`. `total` conta todas.
+    func hands(in range: ClosedRange<Date>, filter: HandFilter, limit: Int = 500) throws -> (rows: [HandRow], total: Int) {
+        let start = range.lowerBound, end = range.upperBound
+        var descriptor = FetchDescriptor<HandRecord>(
+            predicate: #Predicate { $0.playedAt >= start && $0.playedAt <= end },
+            sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
+        )
+        descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroPositionRaw, \.heroCards, \.heroNetCents,
+                                        \.bigBlindCents, \.wentToShowdown, \.tableName, \.facts]
+        // Facts (JSON) só são decodificados quando o filtro ou a ordem precisam, ou para as linhas exibidas.
+        let needsFacts = filter.allInOnly || filter.sort == .unluckiest
+        var rows: [HandRow] = []
+        var records: [String: HandRecord] = [:]
+        for record in try modelContext.fetch(descriptor) {
+            let row = HandRow(record: record, includeFacts: needsFacts)
+            guard filter.matches(row) else { continue }
+            rows.append(row)
+            if !needsFacts { records[row.id] = record }
+        }
+        let total = rows.count
+        switch filter.sort {
+        case .newest: break
+        case .biggestWin: rows.sort { $0.netBB > $1.netBB }
+        case .biggestLoss: rows.sort { $0.netBB < $1.netBB }
+        case .unluckiest: rows.sort { $0.luckBB < $1.luckBB }
+        }
+        if !needsFacts {
+            rows = rows.prefix(limit).map { row in records[row.id].map { HandRow(record: $0, includeFacts: true) } ?? row }
+        }
+        return (Array(rows.prefix(limit)), total)
+    }
+
+    /// Mão completa para o replayer, reparseada do texto bruto.
+    func parsedHand(id: String, parser: GGParser = .local()) throws -> ParsedHand? {
+        var descriptor = FetchDescriptor<HandRecord>(predicate: #Predicate { $0.handID == id })
+        descriptor.fetchLimit = 1
+        guard let record = try modelContext.fetch(descriptor).first else { return nil }
+        return parser.parse(record.rawText).hands.first
+    }
+
     func handCount() throws -> Int {
         try modelContext.fetchCount(FetchDescriptor<HandRecord>())
     }
@@ -255,17 +313,31 @@ actor HandImporter {
     @discardableResult
     func recalculateFactsIfNeeded(parser: GGParser = .local()) throws -> Int {
         let current = HandFacts.version
-        let stale = try modelContext.fetch(FetchDescriptor<HandRecord>(predicate: #Predicate { $0.factsVersion < current }))
         var updated = 0
-        for record in stale {
-            guard let hand = parser.parse(record.rawText).hands.first else { continue }
-            record.apply(facts: HandFacts.extract(from: hand))
-            record.hasWarnings = !hand.warnings.isEmpty
-            updated += 1
-            if updated % Self.batchSize == 0 { try modelContext.save() }
+        // Em lotes: cada lote salvo deixa de casar com o predicado, então a próxima busca pega o seguinte.
+        while true {
+            var descriptor = FetchDescriptor<HandRecord>(predicate: #Predicate { $0.factsVersion < current })
+            descriptor.fetchLimit = Self.batchSize
+            let stale = try modelContext.fetch(descriptor)
+            if stale.isEmpty { break }
+            for record in stale {
+                if let hand = parser.parse(record.rawText).hands.first {
+                    record.apply(facts: HandFacts.extract(from: hand))
+                    record.hasWarnings = !hand.warnings.isEmpty
+                } else {
+                    record.factsVersion = current // texto ilegível: não tentar de novo a cada abertura
+                }
+                updated += 1
+            }
+            try modelContext.save()
         }
-        try modelContext.save()
         return updated
+    }
+
+    /// Quantas mãos têm facts de versão antiga (para avisar a UI antes do recálculo).
+    func staleFactsCount() throws -> Int {
+        let current = HandFacts.version
+        return try modelContext.fetchCount(FetchDescriptor<HandRecord>(predicate: #Predicate { $0.factsVersion < current }))
     }
 
     /// Só para testes: marca todas as mãos como desatualizadas.
