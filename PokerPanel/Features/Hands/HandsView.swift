@@ -38,7 +38,7 @@ struct HandsView: View {
                     .foregroundStyle(.secondary)
                     .padding(6)
             }
-            .frame(minWidth: 460)
+            .frame(minWidth: 460, maxHeight: .infinity)
 
             Group {
                 if let selection {
@@ -48,8 +48,11 @@ struct HandsView: View {
                     ContentUnavailableView("Selecione uma mão", systemImage: "suit.club")
                 }
             }
-            .frame(minWidth: 380)
+            .frame(minWidth: 380, maxHeight: .infinity)
         }
+        // Sem isso o HSplitView fica na altura ideal do conteúdo, centralizado no detail,
+        // e a Table (sem altura ideal) colapsa até mostrar só o cabeçalho.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var footer: String {
@@ -78,6 +81,7 @@ struct HandFilterBar: View {
                     Text("Perdidas").tag(HandFilter.Outcome.lost)
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 230)
                 Spacer()
                 Picker("Ordem", selection: $model.handFilter.sort) {
