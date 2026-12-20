@@ -69,6 +69,12 @@ struct HandReplayView: View {
                 Button("Next", systemImage: "chevron.right") { stepIndex = min(replay.steps.count - 1, stepIndex + 1) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
                 Button("End", systemImage: "forward.end.fill") { stepIndex = replay.steps.count - 1 }
+                Spacer()
+                ShareLink(item: HandShare(replay: replay, stepIndex: stepIndex),
+                          preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .help("Share this moment of the hand as an image")
             }
             .labelStyle(.iconOnly)
 
