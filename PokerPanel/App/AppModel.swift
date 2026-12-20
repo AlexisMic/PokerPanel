@@ -137,6 +137,7 @@ final class AppModel {
         do {
             _ = try await sharedImporter().deduplicate()
             lastRemoteChange = .now
+            await loadCoachReports()
         } catch {
             errorMessage = String(localized: "Failed to apply iCloud data: \(error.localizedDescription)")
         }
@@ -178,7 +179,12 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "Failed to recalculate stats: \(error.localizedDescription)")
         }
-        loadCoachReports()
+        do {
+            _ = try await sharedImporter().migrateLegacyReports()
+        } catch {
+            errorMessage = String(localized: "Couldn't move old coach reports: \(error.localizedDescription)")
+        }
+        await loadCoachReports()
         await refresh()
         #if os(macOS)
         resumeAutoImport()
@@ -348,7 +354,6 @@ final class AppModel {
 
     // MARK: Coach
 
-    private let reportStore = CoachReportStore()
     private let advisor = AdvisorClient()
     private(set) var coachReports: [CoachReport] = []
     /// Caracteres recebidos da resposta em andamento; `nil` quando não há análise rodando.
@@ -357,8 +362,13 @@ final class AppModel {
     var isAdvising: Bool { coachProgress != nil }
     var coachSuggestions: CoachSuggestions { CoachSuggestions(reports: coachReports, current: profileData?.recentCounts) }
 
-    func loadCoachReports() {
-        coachReports = reportStore.loadAll()
+    /// Relatórios vêm do store (sincronizam pelo iCloud quando o sync está ligado).
+    func loadCoachReports() async {
+        do {
+            coachReports = try await sharedImporter().coachReports()
+        } catch {
+            errorMessage = String(localized: "Couldn't load coach reports: \(error.localizedDescription)")
+        }
     }
 
     func saveAPIKey(_ key: String) {
@@ -411,7 +421,7 @@ final class AppModel {
             }
             let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: period.title, export: export,
                                      advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD)
-            try reportStore.save(report)
+            try await sharedImporter().saveCoachReport(report)
             coachReports.insert(report, at: 0)
         } catch {
             errorMessage = error.localizedDescription
@@ -419,8 +429,15 @@ final class AppModel {
     }
 
     func deleteReport(_ report: CoachReport) {
-        reportStore.delete(report)
         coachReports.removeAll { $0.id == report.id }
+        Task {
+            do {
+                try await sharedImporter().deleteCoachReport(id: report.id)
+            } catch {
+                errorMessage = String(localized: "Couldn't delete the report: \(error.localizedDescription)")
+                await loadCoachReports()
+            }
+        }
     }
 
     /// Replayer e texto bruto da mão.

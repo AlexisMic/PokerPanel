@@ -236,22 +236,6 @@ struct PersistenceTests {
         #expect(export.results.hands == 258)
         #expect(export.keyHands.map(\.id) == keyHands.map(\.handID))
     }
-
-    @Test func coachReportStoreRoundTrip() throws {
-        let directory = FileManager.default.temporaryDirectory.appending(path: "coach-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let store = CoachReportStore(directory: directory)
-        let advice = try JSONDecoder().decode(CoachAdvice.self, from: Data("""
-        {"summary":"s","sampleWarning":"w","resultVsLuck":"r","leaks":[],"strengths":[],"handNotes":[],"nextSessionPlan":["p"]}
-        """.utf8))
-        let export = CoachExport(snapshot: .empty, sessions: 0, period: "Hoje", start: .now, end: .now, keyHands: [])
-        let report = CoachReport(id: UUID(), createdAt: Date(timeIntervalSince1970: 1_800_000_000), periodLabel: "Hoje",
-                                 export: export, advice: advice, costUSD: 0.05)
-        try store.save(report)
-        #expect(store.loadAll() == [report])
-        store.delete(report)
-        #expect(store.loadAll().isEmpty)
-    }
 }
 
 /// Coleta chamadas de progresso vindas do executor do importer.

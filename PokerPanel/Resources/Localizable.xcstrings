@@ -930,6 +930,36 @@
         }
       }
     },
+    "Couldn't delete the report: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não deu para apagar o relatório: %@"
+          }
+        }
+      }
+    },
+    "Couldn't load coach reports: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não deu para carregar os relatórios do coach: %@"
+          }
+        }
+      }
+    },
+    "Couldn't move old coach reports: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não deu para mover os relatórios antigos do coach: %@"
+          }
+        }
+      }
+    },
     "Couldn't open the hand" : {
       "localizations" : {
         "pt-BR" : {

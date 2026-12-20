@@ -18,7 +18,7 @@ struct CoachView: View {
             listBody
             #endif
         }
-        .task { model.loadCoachReports() }
+        .task { await model.loadCoachReports() }
         .sheet(item: Binding(get: { replayHandID.map(IdentifiedID.init) }, set: { replayHandID = $0?.id })) { item in
             #if os(macOS)
             VStack(spacing: 0) {
