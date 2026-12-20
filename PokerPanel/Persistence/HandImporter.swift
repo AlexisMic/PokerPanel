@@ -335,10 +335,65 @@ actor HandImporter {
             if batch.fileSHA256 == previousHash { modelContext.delete(batch) }
             previousHash = batch.fileSHA256
         }
+        // O mesmo relatório pode chegar duas vezes (migração repetida ou dois aparelhos): fica uma cópia.
+        var previousReport: String?
+        let reports = FetchDescriptor<CoachReportRecord>(sortBy: [SortDescriptor(\.recordUUID), SortDescriptor(\.createdAt)])
+        for report in try modelContext.fetch(reports) {
+            if report.recordUUID == previousReport { modelContext.delete(report) }
+            previousReport = report.recordUUID
+        }
         // Salvar sem mudanças à toa geraria outra notificação de mudança no store.
         if modelContext.hasChanges { try modelContext.save() }
         invalidateCaches()
         return removed
+    }
+
+    // MARK: Relatórios do coach
+
+    /// Mais recente primeiro. Linhas que não decodificam (formato futuro) ficam de fora sem apagar nada.
+    func coachReports() throws -> [CoachReport] {
+        let descriptor = FetchDescriptor<CoachReportRecord>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        let decoder = CoachReport.decoder()
+        var seen: Set<String> = []
+        return try modelContext.fetch(descriptor).compactMap { record in
+            guard seen.insert(record.recordUUID).inserted else { return nil }
+            return try? decoder.decode(CoachReport.self, from: record.payload)
+        }
+    }
+
+    func saveCoachReport(_ report: CoachReport) throws {
+        let id = report.id.uuidString
+        let existing = try modelContext.fetch(FetchDescriptor<CoachReportRecord>(predicate: #Predicate { $0.recordUUID == id }))
+        guard existing.isEmpty else { return }
+        modelContext.insert(CoachReportRecord(report: report, payload: try CoachReport.encoder().encode(report)))
+        try modelContext.save()
+    }
+
+    func deleteCoachReport(id: UUID) throws {
+        let key = id.uuidString
+        for record in try modelContext.fetch(FetchDescriptor<CoachReportRecord>(predicate: #Predicate { $0.recordUUID == key })) {
+            modelContext.delete(record)
+        }
+        if modelContext.hasChanges { try modelContext.save() }
+    }
+
+    /// Traz os JSON do formato antigo para o store e guarda a pasta como `Coach-backup`. Retorna quantos entraram.
+    /// Seguro para rodar de novo: relatórios já presentes (mesmo id) são ignorados.
+    @discardableResult
+    func migrateLegacyReports(from store: CoachReportStore = CoachReportStore()) throws -> Int {
+        let legacy = store.loadAll()
+        var inserted = 0
+        if !legacy.isEmpty {
+            let known = Set(try modelContext.fetch(FetchDescriptor<CoachReportRecord>()).map(\.recordUUID))
+            let encoder = CoachReport.encoder()
+            for report in legacy where !known.contains(report.id.uuidString) {
+                modelContext.insert(CoachReportRecord(report: report, payload: try encoder.encode(report)))
+                inserted += 1
+            }
+            if modelContext.hasChanges { try modelContext.save() }
+        }
+        try store.moveToBackup()
+        return inserted
     }
 
     /// Outro aparelho pode ter mudado o store: esquece o que estava em memória.

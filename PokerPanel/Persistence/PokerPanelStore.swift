@@ -4,15 +4,18 @@ import SwiftData
 
 typealias HandRecord = SchemaV2.HandRecord
 typealias ImportBatch = SchemaV2.ImportBatch
+typealias CoachReportRecord = SchemaV3.CoachReportRecord
 
 enum PokerPanelMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
 
     /// Leve: remove a entidade `SessionRecord` e o relacionamento, e adiciona `recordUUID` com default "".
     /// O preenchimento de `recordUUID` fica no `HandImporter` (estágio custom do SwiftData tem bugs conhecidos
     /// com fetch de tipos do schema novo dentro de `didMigrate`).
+    /// V2 → V3 só adiciona `CoachReportRecord` (os JSON antigos entram pelo `HandImporter.migrateLegacyReports`).
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+         .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self)]
     }
 }
 
@@ -28,7 +31,7 @@ enum PokerPanelStore {
     /// O default do SwiftData é `.automatic`, que liga o CloudKit sozinho quando o app tem o entitlement.
     /// Por isso o banco é sempre explícito: sync só quando o usuário liga.
     static func makeContainer(inMemory: Bool = false, url: URL? = nil, cloudSync: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
         let database: ModelConfiguration.CloudKitDatabase = (cloudSync && !inMemory) ? .private(cloudKitContainerID) : .none
         let configuration: ModelConfiguration
         if inMemory {
