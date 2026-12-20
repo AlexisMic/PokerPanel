@@ -38,7 +38,7 @@ struct CoachConsentView: View {
                     HStack(spacing: 16) {
                         Link("Privacy Policy", destination: PrivacyPolicy.url)
                         Button(previewJSON == nil ? "Show exactly what will be sent" : "Hide data") { togglePreview() }
-                            .buttonStyle(.link)
+                            .linkButtonStyle()
                             .disabled(isLoadingPreview)
                         if isLoadingPreview { ProgressView().controlSize(.small) }
                     }
