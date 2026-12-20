@@ -61,6 +61,17 @@
         }
       }
     },
+    "%@ confidence, leaning toward %@" : {
+      "comment" : "Profile: confidence level (High/Medium/Low), then the second closest player type",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiança %1$@, puxando para %2$@"
+          }
+        }
+      }
+    },
     "%@ folds" : {
       "localizations" : {
         "pt-BR" : {
@@ -97,6 +108,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ aumenta para %@ (all-in)"
+          }
+        }
+      }
+    },
+    "%@ reference: VPIP %@, PFR %@, AF %@" : {
+      "comment" : "Prototype stats for the player type",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referência de %1$@: VPIP %2$@, PFR %3$@, AF %4$@"
           }
         }
       }
@@ -544,6 +566,16 @@
         }
       }
     },
+    "AF" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AF"
+          }
+        }
+      }
+    },
     "API error %lld. %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -570,6 +602,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Real"
+          }
+        }
+      }
+    },
+    "Advanced: wins consistently and exploits weaker players." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avançado: vence com consistência e explora jogadores mais fracos."
           }
         }
       }
@@ -664,6 +706,27 @@
         }
       }
     },
+    "Average" : {
+      "comment" : "Player level: middle of the ladder",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediano"
+          }
+        }
+      }
+    },
+    "Bar = EV bb/100 for the month; color = type for the month (gray below %@ hands)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra = EV bb/100 do mês; cor = tipo do mês (cinza com menos de %@ mãos)."
+          }
+        }
+      }
+    },
     "Big blinds" : {
       "localizations" : {
         "pt-BR" : {
@@ -721,6 +784,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Por posição"
+          }
+        }
+      }
+    },
+    "Calling station" : {
+      "comment" : "Player type: loose-passive",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calling station"
           }
         }
       }
@@ -906,6 +980,16 @@
         }
       }
     },
+    "Current vs. lifetime" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atual × histórico"
+          }
+        }
+      }
+    },
     "Curve" : {
       "localizations" : {
         "pt-BR" : {
@@ -996,6 +1080,17 @@
         }
       }
     },
+    "EV bb/100 of at least %@" : {
+      "comment" : "Requirement for next level",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV bb/100 de pelo menos %@"
+          }
+        }
+      }
+    },
     "EV-adjusted" : {
       "localizations" : {
         "pt-BR" : {
@@ -1022,6 +1117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erro"
+          }
+        }
+      }
+    },
+    "Extremely loose and aggressive: plays almost everything and raises nonstop. Wins big pots, but the style is not sustainable." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extremamente loose e agressivo: joga quase tudo e aumenta sem parar. Ganha potes grandes, mas o estilo não se sustenta."
           }
         }
       }
@@ -1096,6 +1201,39 @@
         }
       }
     },
+    "Fish" : {
+      "comment" : "Player level",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peixe"
+          }
+        }
+      }
+    },
+    "Fix %lld of these red flags: %@" : {
+      "comment" : "Requirement for next level; count of red flags, then stat names",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirar %1$lld destes red flags: %2$@"
+          }
+        }
+      }
+    },
+    "Fix the red flags: %@" : {
+      "comment" : "Requirement for next level; names are stat names",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirar os red flags: %@"
+          }
+        }
+      }
+    },
     "Flop" : {
       "localizations" : {
         "pt-BR" : {
@@ -1112,6 +1250,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasta"
+          }
+        }
+      }
+    },
+    "From the analysis of %@ (%@)" : {
+      "comment" : "Coach report date and period",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da análise de %1$@ (%2$@)"
           }
         }
       }
@@ -1197,6 +1346,17 @@
         }
       }
     },
+    "High" : {
+      "comment" : "Profile: classification confidence",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alta"
+          }
+        }
+      }
+    },
     "Import" : {
       "localizations" : {
         "pt-BR" : {
@@ -1267,12 +1427,32 @@
         }
       }
     },
+    "In %lld of the last %lld analyses" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %1$lld das últimas %2$lld análises"
+          }
+        }
+      }
+    },
     "In range" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dentro da faixa"
+          }
+        }
+      }
+    },
+    "Inexperienced: makes frequent mistakes and usually loses money." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inexperiente: erra com frequência e em geral perde dinheiro."
           }
         }
       }
@@ -1317,6 +1497,39 @@
         }
       }
     },
+    "LAG" : {
+      "comment" : "Player type: loose-aggressive",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAG"
+          }
+        }
+      }
+    },
+    "Last %@" : {
+      "comment" : "Profile comparison column: last N hands",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Últimas %@"
+          }
+        }
+      }
+    },
+    "Last %@ hands" : {
+      "comment" : "Profile header: size of the recent window",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Últimas %@ mãos"
+          }
+        }
+      }
+    },
     "Last 30 days" : {
       "localizations" : {
         "pt-BR" : {
@@ -1347,6 +1560,48 @@
         }
       }
     },
+    "Level" : {
+      "comment" : "Profile: player level row",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível"
+          }
+        }
+      }
+    },
+    "Lifetime (%@)" : {
+      "comment" : "Profile comparison column: all hands, with count",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histórico (%@)"
+          }
+        }
+      }
+    },
+    "Loose-aggressive. Plays many hands and applies a lot of pressure. Can be very effective, but needs skill to avoid bleeding chips." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loose-agressivo. Joga muitas mãos e pressiona bastante. Pode ser muito eficaz, mas exige técnica para não sangrar fichas."
+          }
+        }
+      }
+    },
+    "Loose-passive. Plays too many hands and calls more than raises. Hard to bluff, but loses in the long run paying to see cards." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loose-passivo. Entra em mãos demais e paga mais do que aumenta. Difícil de blefar, mas perde no longo prazo pagando para ver cartas."
+          }
+        }
+      }
+    },
     "Lost" : {
       "localizations" : {
         "pt-BR" : {
@@ -1357,12 +1612,45 @@
         }
       }
     },
+    "Low" : {
+      "comment" : "Profile: classification confidence",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixa"
+          }
+        }
+      }
+    },
     "Luck (bb)" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sorte (bb)"
+          }
+        }
+      }
+    },
+    "Maniac" : {
+      "comment" : "Player type: hyper loose-aggressive",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maníaco"
+          }
+        }
+      }
+    },
+    "Medium" : {
+      "comment" : "Profile: classification confidence",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Média"
           }
         }
       }
@@ -1384,6 +1672,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mês"
+          }
+        }
+      }
+    },
+    "Monthly evolution" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evolução mensal"
           }
         }
       }
@@ -1428,6 +1726,27 @@
         }
       }
     },
+    "Next level" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo nível"
+          }
+        }
+      }
+    },
+    "Nit" : {
+      "comment" : "Player type (poker jargon)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nit"
+          }
+        }
+      }
+    },
     "No analyses yet" : {
       "localizations" : {
         "pt-BR" : {
@@ -1444,6 +1763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma análise ainda. Escolha o período e gere a primeira."
+          }
+        }
+      }
+    },
+    "No coach analyses yet. Generate the first one in the Coach tab." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há análises do coach. Gere a primeira na aba Coach."
           }
         }
       }
@@ -1494,6 +1823,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma sessão no período."
+          }
+        }
+      }
+    },
+    "Not enough hands to assess yet." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há mãos suficientes para avaliar."
+          }
+        }
+      }
+    },
+    "Not enough hands to classify yet." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há mãos suficientes para classificar."
+          }
+        }
+      }
+    },
+    "Nothing pending." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada pendente."
           }
         }
       }
@@ -1638,6 +1997,17 @@
         }
       }
     },
+    "Positive win rate with statistical confidence (bigger sample or higher win rate)" : {
+      "comment" : "Requirement for next level",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winrate positivo com confiança estatística (mais amostra ou winrate maior)"
+          }
+        }
+      }
+    },
     "Pot %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -1684,6 +2054,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anterior"
+          }
+        }
+      }
+    },
+    "Profile" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil"
           }
         }
       }
@@ -1738,6 +2118,17 @@
         }
       }
     },
+    "Reach %@ hands in the window" : {
+      "comment" : "Requirement for next level",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chegar a %@ mãos na janela"
+          }
+        }
+      }
+    },
     "Receiving response (%@ characters)…" : {
       "localizations" : {
         "pt-BR" : {
@@ -1748,12 +2139,44 @@
         }
       }
     },
+    "Recurring leaks" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaks que se repetem"
+          }
+        }
+      }
+    },
     "Red flag" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Red flag"
+          }
+        }
+      }
+    },
+    "Red flags: %@" : {
+      "comment" : "List of stat names",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red flags: %@"
+          }
+        }
+      }
+    },
+    "Regular" : {
+      "comment" : "Player level: solid winning player",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
           }
         }
       }
@@ -1938,6 +2361,17 @@
         }
       }
     },
+    "Shark" : {
+      "comment" : "Player level: strongest",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tubarão"
+          }
+        }
+      }
+    },
     "Showdown" : {
       "comment" : "Replayer step",
       "localizations" : {
@@ -1956,6 +2390,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Showdown (%lld boards)"
+          }
+        }
+      }
+    },
+    "Solid: knows the strategies and plays well consistently." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sólido: domina as estratégias e joga bem com consistência."
           }
         }
       }
@@ -2006,6 +2450,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sincronizar mãos entre Mac, iPhone e iPad"
+          }
+        }
+      }
+    },
+    "TAG" : {
+      "comment" : "Player type: tight-aggressive",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TAG"
           }
         }
       }
@@ -2140,12 +2595,53 @@
         }
       }
     },
+    "Tight and conservative. Plays few hands and rarely raises. Predictable and easy to exploit, but loses chips slowly." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tight e conservador. Joga poucas mãos e raramente aumenta. Previsível e fácil de explorar, mas perde fichas devagar."
+          }
+        }
+      }
+    },
+    "Tight-aggressive. Plays fewer hands, but bets and raises aggressively when involved. The most profitable and consistent style at low stakes." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tight-agressivo. Joga menos mãos, mas aposta e aumenta com agressividade quando entra. O estilo mais lucrativo e consistente em stakes baixos."
+          }
+        }
+      }
+    },
+    "To reach %@ %@" : {
+      "comment" : "Profile: next level, emoji then level name",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para chegar a %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoje"
+          }
+        }
+      }
+    },
+    "Top suggestions" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestões principais"
           }
         }
       }
@@ -2166,6 +2662,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desligar"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "comment" : "Profile: player type row",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "Type and level come from the last %@ hands. The EV range is a 95 percent confidence interval, so it is wide with few hands." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O tipo e o nível vêm das últimas %@ mãos. O intervalo do EV tem 95%% de confiança, então fica largo com poucas mãos."
+          }
+        }
+      }
+    },
+    "Undefined" : {
+      "comment" : "Player type or level when there are not enough hands",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indefinido"
+          }
+        }
+      }
+    },
+    "Understands the basics of the game and its strategies, with no clear edge." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entende o básico do jogo e das estratégias, sem vantagem clara."
           }
         }
       }
@@ -2221,6 +2759,16 @@
         }
       }
     },
+    "Very inexperienced: makes bad decisions often and is easy to exploit." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muito inexperiente: decisões ruins com frequência e fácil de explorar."
+          }
+        }
+      }
+    },
     "Warnings" : {
       "localizations" : {
         "pt-BR" : {
@@ -2247,6 +2795,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vigiando a pasta · verificada às %@"
+          }
+        }
+      }
+    },
+    "Whale" : {
+      "comment" : "Player level: weakest",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baleia"
           }
         }
       }
@@ -2307,6 +2866,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ganhas e perdidas"
+          }
+        }
+      }
+    },
+    "You are at the top level. Keep the sample growing." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você está no nível mais alto. Mantenha a amostra crescendo."
           }
         }
       }

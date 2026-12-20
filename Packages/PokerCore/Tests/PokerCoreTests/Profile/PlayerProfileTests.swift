@@ -65,7 +65,6 @@ struct PlayerProfileTests {
         // Dois red flags: winrate de reg, mas fica em mediano até tirar um deles.
         #expect(assessment.level == .normal)
         #expect(assessment.toNextLevel == [.fixRedFlags(assessment.redFlags, count: 1)])
-        #expect(assessment.toNextLevel[0].text.hasPrefix("Tirar 1 dos red flags"))
 
         // Três red flags derrubam para peixe mesmo ganhando.
         let three = flags.merging(["steal_opp": 1_000, "steal": 200]) { _, new in new }

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "player_maniac.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
