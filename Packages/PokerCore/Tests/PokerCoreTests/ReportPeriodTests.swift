@@ -30,6 +30,22 @@ struct ReportPeriodTests {
         #expect(!week.contains(Self.date(2026, 12, 11)))
     }
 
+    @Test func personalizadoIncluiOsDiasDasPontas() {
+        let first = CalendarDay(year: 2026, month: 12, day: 1)
+        let last = CalendarDay(year: 2026, month: 12, day: 15)
+        let range = ReportPeriod.custom(from: first, to: last).range(calendar: Self.calendar)
+        #expect(range.contains(Self.date(2026, 12, 1, 0)))
+        #expect(range.contains(Self.calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 23, minute: 59, second: 59))!))
+        #expect(!range.contains(Self.date(2026, 12, 16, 0)))
+        #expect(!range.contains(Self.calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 23, minute: 59))!))
+        // Ordem invertida dá o mesmo intervalo; um dia só também funciona.
+        #expect(ReportPeriod.custom(from: last, to: first).range(calendar: Self.calendar) == range)
+        let single = ReportPeriod.custom(from: last, to: last).range(calendar: Self.calendar)
+        #expect(single.contains(Self.date(2026, 12, 15, 0)) && !single.contains(Self.date(2026, 12, 14, 23)))
+        #expect(ReportPeriod.custom(from: first, to: last).id == "custom-2026-12-01-2026-12-15")
+        #expect(CalendarDay(Self.date(2026, 12, 15, 23), calendar: Self.calendar) == last)
+    }
+
     @Test func mesesComMaos() {
         let months = ReportPeriod.months(in: [Self.date(2023, 1, 5), Self.date(2026, 12, 2), Self.date(2026, 12, 19), Self.date(2026, 7, 1)],
                                          calendar: Self.calendar)

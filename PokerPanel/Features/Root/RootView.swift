@@ -176,17 +176,74 @@ struct PeriodPicker: View {
 
     var body: some View {
         @Bindable var model = model
-        Picker("Período", selection: $model.period) {
-            ForEach(ReportPeriod.presets) { Text($0.title).tag($0) }
+        // Menu em vez de Picker: o Picker não aceita um botão ("Personalizado…") entre as opções.
+        Menu {
+            Picker("Período", selection: $model.period) {
+                ForEach(ReportPeriod.presets) { Text($0.title).tag($0) }
+                if case .custom = model.period {
+                    Text(model.period.title).tag(model.period)
+                }
+            }
+            .pickerStyle(.inline)
+            Button("Personalizado…", systemImage: "calendar.badge.clock") { model.isPickingCustomPeriod = true }
             if !model.months.isEmpty {
-                Divider()
-                ForEach(model.months) { Text($0.title).tag($0) }
+                Menu("Meses") {
+                    Picker("Mês", selection: $model.period) {
+                        ForEach(model.months) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                }
+            }
+        } label: {
+            Label(model.period.title, systemImage: "calendar")
+                .labelStyle(.titleAndIcon)
+        }
+        .help("Período das estatísticas, mãos, sessões e do coach")
+        .sheet(isPresented: $model.isPickingCustomPeriod) {
+            CustomPeriodSheet()
+        }
+    }
+}
+
+/// Escolha de início e fim (dias inteiros, no fuso do app).
+struct CustomPeriodSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var start = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .now
+    @State private var end = Date.now
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("Início", selection: $start, in: ...end, displayedComponents: .date)
+                DatePicker("Fim", selection: $end, in: start..., displayedComponents: .date)
+                Text(preview.title).foregroundStyle(.secondary)
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Período personalizado")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Aplicar") {
+                        model.period = preview
+                        dismiss()
+                    }
+                }
             }
         }
-        .pickerStyle(.menu)
-        #if os(macOS)
-        .frame(minWidth: 160)
-        #endif
+        .macFrame(minWidth: 360, minHeight: 240)
+        .onAppear {
+            if case let .custom(from, to) = model.lastCustomPeriod {
+                start = from.date()
+                end = to.date()
+            }
+        }
+    }
+
+    private var preview: ReportPeriod {
+        .custom(from: CalendarDay(start), to: CalendarDay(end))
     }
 }
 

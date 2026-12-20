@@ -21,8 +21,14 @@ final class AppModel {
     private var generation = 0
 
     var period: ReportPeriod = .all {
-        didSet { if period != oldValue { Task { await refresh() } } }
+        didSet {
+            if case .custom = period { lastCustomPeriod = period }
+            if period != oldValue { Task { await refresh() } }
+        }
     }
+    /// Último período personalizado, para reabrir o seletor com as mesmas datas.
+    private(set) var lastCustomPeriod: ReportPeriod?
+    var isPickingCustomPeriod = false
     private(set) var snapshot = DashboardSnapshot.empty
     private(set) var curve = ResultCurve(perHand: [])
     var handFilter = HandFilter() {
@@ -320,6 +326,12 @@ extension ReportPeriod {
         case let .month(year, month):
             Calendar.current.date(from: DateComponents(year: year, month: month))
                 .map { $0.formatted(.dateTime.month(.wide).year()) } ?? id
+        case let .custom(from, to):
+            let (first, last) = from <= to ? (from, to) : (to, from)
+            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
+            first == last
+                ? first.date().formatted(style)
+                : "\(first.date().formatted(style)) – \(last.date().formatted(style))"
         }
     }
 

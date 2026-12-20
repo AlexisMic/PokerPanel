@@ -9,6 +9,8 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
     case thisMonth
     case thisYear
     case month(year: Int, month: Int)
+    /// Do início de `from` ao fim de `to`, inclusive. A ordem dos dias não importa.
+    case custom(from: CalendarDay, to: CalendarDay)
 
     public var id: String {
         switch self {
@@ -19,6 +21,7 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
         case .thisMonth: "month"
         case .thisYear: "year"
         case let .month(year, month): String(format: "%04d-%02d", year, month)
+        case let .custom(from, to): "custom-\(from.id)-\(to.id)"
         }
     }
 
@@ -40,6 +43,11 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
         case let .month(year, month):
             let start = calendar.date(from: DateComponents(year: year, month: month, day: 1))!
             return Self.interval(of: .month, containing: start, calendar: calendar)
+        case let .custom(from, to):
+            let (first, last) = from <= to ? (from, to) : (to, from)
+            let start = Self.interval(of: .day, containing: first.date(calendar: calendar), calendar: calendar).lowerBound
+            let end = Self.interval(of: .day, containing: last.date(calendar: calendar), calendar: calendar).upperBound
+            return start...end
         }
     }
 
@@ -53,5 +61,35 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
         let keys = Set(dates.map { calendar.dateComponents([.year, .month], from: $0) })
         return keys.compactMap { c in c.year.flatMap { y in c.month.map { ReportPeriod.month(year: y, month: $0) } } }
             .sorted { $0.id > $1.id }
+    }
+}
+
+/// Dia do calendário sem hora nem fuso: o período personalizado vale "de 1 a 15 de dezembro" em qualquer fuso
+/// que o app use para as mãos.
+public struct CalendarDay: Hashable, Sendable, Comparable {
+    public let year: Int
+    public let month: Int
+    public let day: Int
+
+    public init(year: Int, month: Int, day: Int) {
+        self.year = year
+        self.month = month
+        self.day = day
+    }
+
+    public init(_ date: Date, calendar: Calendar = .current) {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        self.init(year: components.year ?? 1970, month: components.month ?? 1, day: components.day ?? 1)
+    }
+
+    /// Meia-noite do dia no calendário dado.
+    public func date(calendar: Calendar = .current) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? .distantPast
+    }
+
+    public var id: String { String(format: "%04d-%02d-%02d", year, month, day) }
+
+    public static func < (lhs: CalendarDay, rhs: CalendarDay) -> Bool {
+        (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }
 }
