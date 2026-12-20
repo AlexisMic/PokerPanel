@@ -2,7 +2,7 @@ import Foundation
 import PokerCore
 import SwiftData
 
-/// Schema versionado desde o dia 1. Ao mudar um modelo, crie `SchemaV2` e um estágio no plano de migração.
+/// Schema original (M3–M6). Congelado: só existe para a migração para `SchemaV2`. Não use estes tipos no app.
 enum SchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
@@ -100,29 +100,3 @@ enum SchemaV1: VersionedSchema {
     }
 }
 
-typealias HandRecord = SchemaV1.HandRecord
-typealias SessionRecord = SchemaV1.SessionRecord
-typealias ImportBatch = SchemaV1.ImportBatch
-
-enum PokerPanelMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
-}
-
-enum PokerPanelStore {
-    static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
-        return try ModelContainer(for: schema, migrationPlan: PokerPanelMigrationPlan.self, configurations: [configuration])
-    }
-}
-
-enum FactsCodec {
-    static func encode(_ counts: StatCounts) -> Data {
-        (try? JSONEncoder().encode(counts)) ?? Data()
-    }
-
-    static func decode(_ data: Data) -> StatCounts {
-        (try? JSONDecoder().decode(StatCounts.self, from: data)) ?? .empty
-    }
-}

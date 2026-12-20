@@ -17,6 +17,25 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 - [x] M4: UI de importação (arquivos, pastas e arrastar), dashboard com faixas NL10 e resultado por posição
 - [x] M5: lista de mãos com filtros, replayer e all-in EV (curva real vs ajustada)
 - [x] M6: coach com IA (Claude Opus 5.5 via API, chave no Keychain, relatórios salvos, export JSON copiável)
+- [x] M7: iPhone/iPad (mesmo target, multiplataforma) e sync opcional pelo iCloud (SchemaV2 compatível com CloudKit)
+
+## iCloud (M7)
+
+O sync vem desligado e só funciona depois de ligar a capability com o seu time:
+
+1. Target PokerPanel → Signing & Capabilities: escolha o Team (precisa de conta Apple Developer paga para CloudKit).
+2. `+ Capability` → iCloud → marque CloudKit e crie o container `iCloud.com.alexismic.PokerPanel`
+   (é o `PokerPanelStore.cloudKitContainerID`; se usar outro nome, mude a constante).
+3. `+ Capability` → Background Modes (iOS) → Remote notifications, para receber mudanças com o app em segundo plano.
+4. No app: Ajustes → iCloud → ligar, e reabrir o app. Repita no outro aparelho.
+
+Sem a capability o app abre local e mostra o erro em Ajustes. Antes de publicar na App Store, faça
+"Deploy Schema Changes" do ambiente Development para Production no CloudKit Console.
+
+O que sincroniza: `HandRecord` e `ImportBatch`. Sessões e estatísticas são recalculadas em cada aparelho.
+Mãos importadas em dois aparelhos antes do sync são deduplicadas pelo hand ID, mantendo a cópia com menor
+`recordUUID` (regra igual em todos os aparelhos, então nenhum apaga a cópia que o outro manteve).
+A chave da API do coach fica no Keychain de cada aparelho e não sincroniza.
 
 ## Testes
 
