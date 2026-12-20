@@ -10,7 +10,7 @@
    </BuildAction>
    <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES" shouldAutocreateTestPlan = "YES">
       <Testables>
-         <TestableReference skipped = "NO" parallelizable = "YES">
+         <TestableReference skipped = "NO" parallelizable = "NO">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "A1B2C3D4E5F6000000000011" BuildableName = "PokerPanelTests.xctest" BlueprintName = "PokerPanelTests" ReferencedContainer = "container:PokerPanel.xcodeproj">
             </BuildableReference>
          </TestableReference>
