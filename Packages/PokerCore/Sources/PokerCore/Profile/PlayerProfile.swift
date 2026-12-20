@@ -1,56 +1,17 @@
 import Foundation
 
-/// Estilo de jogo (taxonomia do PkrCoach). Puro: cor e imagem ficam numa extension da UI.
+/// Estilo de jogo (taxonomia do PkrCoach). Puro: nome, descrição, cor e imagem ficam no app (localizados).
 public enum PlayerType: String, CaseIterable, Identifiable, Codable, Sendable {
     case nit, TAG, LAG, callingStation, maniac, unknown
 
     public var id: String { rawValue }
-
-    public var name: String {
-        switch self {
-        case .nit: "Nit"
-        case .TAG: "TAG"
-        case .LAG: "LAG"
-        case .callingStation: "Calling station"
-        case .maniac: "Maníaco"
-        case .unknown: "Indefinido"
-        }
-    }
-
-    public var summary: String {
-        switch self {
-        case .nit:
-            "Tight e conservador. Joga poucas mãos e raramente aumenta. Previsível e fácil de explorar, mas perde fichas devagar."
-        case .TAG:
-            "Tight-agressivo. Joga menos mãos, mas aposta e aumenta com agressividade quando entra. O estilo mais lucrativo e consistente em stakes baixos."
-        case .LAG:
-            "Loose-agressivo. Joga muitas mãos e pressiona bastante. Pode ser muito eficaz, mas exige técnica para não sangrar fichas."
-        case .callingStation:
-            "Loose-passivo. Entra em mãos demais e paga mais do que aumenta. Difícil de blefar, mas perde no longo prazo pagando para ver cartas."
-        case .maniac:
-            "Extremamente loose e agressivo: joga quase tudo e aumenta sem parar. Ganha potes grandes, mas o estilo não se sustenta."
-        case .unknown:
-            "Ainda não há mãos suficientes para classificar."
-        }
-    }
 }
 
-/// Nível do jogador (taxonomia do PkrCoach).
+/// Nível do jogador (taxonomia do PkrCoach). Nome e descrição ficam no app (localizados).
 public enum PlayerExperience: String, CaseIterable, Identifiable, Codable, Sendable, Comparable {
     case unknown, whale, fish, normal, reg, shark
 
     public var id: String { rawValue }
-
-    public var name: String {
-        switch self {
-        case .whale: "Baleia"
-        case .fish: "Peixe"
-        case .normal: "Mediano"
-        case .reg: "Regular"
-        case .shark: "Tubarão"
-        case .unknown: "Indefinido"
-        }
-    }
 
     public var icon: String {
         switch self {
@@ -60,17 +21,6 @@ public enum PlayerExperience: String, CaseIterable, Identifiable, Codable, Senda
         case .reg: "😎"
         case .shark: "🦈"
         case .unknown: "🤷‍♂️"
-        }
-    }
-
-    public var summary: String {
-        switch self {
-        case .whale: "Muito inexperiente: decisões ruins com frequência e fácil de explorar."
-        case .fish: "Inexperiente: erra com frequência e em geral perde dinheiro."
-        case .normal: "Entende o básico do jogo e das estratégias, sem vantagem clara."
-        case .reg: "Sólido: domina as estratégias e joga bem com consistência."
-        case .shark: "Avançado: vence com consistência e explora jogadores mais fracos."
-        case .unknown: "Ainda não há mãos suficientes para avaliar."
         }
     }
 
@@ -113,7 +63,7 @@ public struct TypeAssessment: Hashable, Sendable {
 }
 
 /// O que falta para o próximo nível.
-public enum ExperienceRequirement: Hashable, Sendable {
+public enum ExperienceRequirement: Hashable, Sendable, CustomStringConvertible {
     case moreHands(atLeast: Int)
     case evBBPer100(atLeast: Double)
     /// O limite inferior do intervalo de confiança do EV bb/100 precisa ficar acima de zero.
@@ -121,15 +71,13 @@ public enum ExperienceRequirement: Hashable, Sendable {
     /// Tirar pelo menos `count` dos red flags listados.
     case fixRedFlags([Stat], count: Int)
 
-    public var text: String {
+    /// Texto técnico em inglês (ggtool, logs). A UI monta a frase localizada no app.
+    public var description: String {
         switch self {
-        case let .moreHands(count): "Chegar a \(count.formatted()) mãos na janela"
-        case let .evBBPer100(value): "EV bb/100 de pelo menos \(value.formatted(.number.precision(.fractionLength(0...1))))"
-        case .confidentWinner: "Winrate positivo com confiança estatística (mais amostra ou winrate maior)"
-        case let .fixRedFlags(stats, count) where count >= stats.count:
-            stats.count == 1 ? "Tirar o red flag de \(stats[0].name)" : "Tirar os red flags de \(stats.map(\.name).joined(separator: ", "))"
-        case let .fixRedFlags(stats, count):
-            "Tirar \(count) dos red flags (\(stats.map(\.name).joined(separator: ", ")))"
+        case let .moreHands(count): "hands >= \(count)"
+        case let .evBBPer100(value): "EV bb/100 >= \(value)"
+        case .confidentWinner: "EV CI lower bound > 0"
+        case let .fixRedFlags(stats, count): "fix \(count) of red flags [\(stats.map(\.id).joined(separator: ", "))]"
         }
     }
 }

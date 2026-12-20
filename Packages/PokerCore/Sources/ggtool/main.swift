@@ -123,11 +123,11 @@ if command == "profile" {
     func describe(_ label: String, _ type: TypeAssessment, _ exp: ExperienceAssessment, std: Double?) {
         let pct = { (v: Double?) in v.map { String(format: "%.1f%%", $0 * 100) } ?? "-" }
         print("== \(label): \(type.hands) mãos")
-        print("tipo: \(type.type.name) (conf. \(String(format: "%.2f", type.confidence)), depois \(type.runnerUp?.name ?? "-"))  VPIP \(pct(type.vpip)) PFR \(pct(type.pfr)) AF \(type.aggressionFactor.map { String(format: "%.2f", $0) } ?? "-")")
+        print("tipo: \(type.type.rawValue) (conf. \(String(format: "%.2f", type.confidence)), depois \(type.runnerUp?.rawValue ?? "-"))  VPIP \(pct(type.vpip)) PFR \(pct(type.pfr)) AF \(type.aggressionFactor.map { String(format: "%.2f", $0) } ?? "-")")
         let interval = exp.evInterval.map { String(format: "[%.1f, %.1f]", $0.lowerBound, $0.upperBound) } ?? "-"
-        print("nível: \(exp.level.icon) \(exp.level.name)  EV bb/100 \(exp.evBBPer100.map { String(format: "%.2f", $0) } ?? "-") \(interval)  σ/100 \(std.map { String(format: "%.0f", $0) } ?? "-")")
+        print("nível: \(exp.level.icon) \(exp.level.rawValue)  EV bb/100 \(exp.evBBPer100.map { String(format: "%.2f", $0) } ?? "-") \(interval)  σ/100 \(std.map { String(format: "%.0f", $0) } ?? "-")")
         print("red flags: \(exp.redFlags.map(\.name).joined(separator: ", "))")
-        print("para subir: \(exp.toNextLevel.map(\.text).joined(separator: "; "))")
+        print("para subir: \(exp.toNextLevel.map(\.description).joined(separator: "; "))")
     }
     describe("últimas \(PlayerProfile.recentWindow)", profile.recentType, profile.recentExperience, std: std(recent))
     describe("histórico", profile.lifetimeType, profile.lifetimeExperience, std: std(lifetime))

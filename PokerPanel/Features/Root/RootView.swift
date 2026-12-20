@@ -3,12 +3,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard, positions, hands, sessions, coach
+    case dashboard, profile, positions, hands, sessions, coach
     var id: Self { self }
 
     var title: String {
         switch self {
         case .dashboard: String(localized: "Dashboard")
+        case .profile: String(localized: "Profile")
         case .positions: String(localized: "By position")
         case .hands: String(localized: "Hands")
         case .sessions: String(localized: "Sessions")
@@ -19,6 +20,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .dashboard: "gauge.with.dots.needle.33percent"
+        case .profile: "person.crop.circle"
         case .positions: "circle.grid.3x3"
         case .hands: "suit.spade"
         case .sessions: "list.bullet.rectangle"
@@ -153,6 +155,7 @@ struct RootView: View {
         } else {
             switch item {
             case .dashboard: DashboardView()
+            case .profile: ProfileView()
             case .positions: PositionsView()
             case .hands: HandsView()
             case .sessions: SessionsView()
