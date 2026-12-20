@@ -1,0 +1,225 @@
+import Foundation
+
+/// JSON compacto que vai para o LLM: stats com amostra e faixa, resultado real e EV, posições,
+/// red flags e as mãos-chave em notação curta. Oponentes aparecem só pela posição.
+public struct CoachExport: Codable, Hashable, Sendable {
+    public struct Period: Codable, Hashable, Sendable {
+        public let label: String
+        public let start: String
+        public let end: String
+    }
+
+    public struct Results: Codable, Hashable, Sendable {
+        public let hands: Int
+        public let sessions: Int
+        public let netUSD: Double
+        public let netBB: Double
+        public let bbPer100: Double?
+        public let evNetBB: Double
+        public let evBBPer100: Double?
+        public let allInHands: Int
+        public let rakeUSD: Double
+    }
+
+    public struct StatLine: Codable, Hashable, Sendable {
+        public let id: String
+        public let name: String
+        /// Porcentagem com 1 casa, AF com 2, bb/100 com 2.
+        public let value: Double?
+        public let sample: Int
+        public let minimumSample: Int
+        public let target: String?
+        /// in_range, out_of_range, red_flag ou null.
+        public let verdict: String?
+    }
+
+    public struct PositionLine: Codable, Hashable, Sendable {
+        public let position: String
+        public let hands: Int
+        public let netBB: Double
+        public let bbPer100: Double?
+        public let vpip: Double?
+        public let pfr: Double?
+        public let rfi: Double?
+        public let threeBet: Double?
+    }
+
+    public struct KeyHand: Codable, Hashable, Sendable {
+        public let id: String
+        public let position: String
+        public let cards: String
+        public let stackBB: Double
+        public let netBB: Double
+        /// Real − EV em bb nas mãos de all-in antes do river.
+        public let luckBB: Double?
+        public let showdown: Bool
+        /// Ações por street, valores em bb. Ex.: "PF: CO r2.5, H(BTN) 3b8, CO c | F [Ks 7d 2c] 16.5bb: CO x, H cb5.5, CO f".
+        public let line: String
+        public let shown: [String: String]
+    }
+
+    public let schema: Int
+    public let stakes: String
+    public let period: Period
+    public let results: Results
+    public let stats: [StatLine]
+    public let positions: [PositionLine]
+    public let flags: [String]
+    public let keyHands: [KeyHand]
+
+    public static let schemaVersion = 1
+
+    public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
+                keyHands hands: [ParsedHand], stakes: String = "NL10 6-max") {
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withFullDate]
+        schema = Self.schemaVersion
+        self.stakes = stakes
+        period = Period(label: label, start: iso.string(from: start), end: iso.string(from: end))
+        results = Results(
+            hands: snapshot.hands, sessions: sessions,
+            netUSD: Self.round(snapshot.netUSD, 2), netBB: Self.round(snapshot.netBB, 1),
+            bbPer100: snapshot.bbPer100.map { Self.round($0, 2) },
+            evNetBB: Self.round(snapshot.evNetBB, 1), evBBPer100: snapshot.evBBPer100.map { Self.round($0, 2) },
+            allInHands: snapshot.allInHands, rakeUSD: Self.round(snapshot.rakeUSD, 2)
+        )
+        stats = snapshot.readings.map { reading in
+            let isPercentage = reading.stat.kind == .percentage
+            return StatLine(
+                id: reading.stat.id, name: reading.stat.name,
+                value: reading.value.map { isPercentage ? Self.round($0 * 100, 1) : Self.round($0, 2) },
+                sample: reading.sample, minimumSample: reading.stat.minimumSample,
+                target: reading.benchmark.map { b in
+                    isPercentage
+                        ? "\(Self.trim(b.target.lowerBound * 100))-\(Self.trim(b.target.upperBound * 100))%"
+                        : "\(Self.trim(b.target.lowerBound))-\(Self.trim(b.target.upperBound))"
+                },
+                verdict: reading.verdict.map { v in
+                    switch v {
+                    case .inRange: "in_range"
+                    case .outOfRange: "out_of_range"
+                    case .redFlag: "red_flag"
+                    }
+                }
+            )
+        }
+        positions = snapshot.positions.map { p in
+            PositionLine(position: p.position.rawValue, hands: p.hands, netBB: Self.round(p.netBB, 1),
+                         bbPer100: p.bbPer100.map { Self.round($0, 1) },
+                         vpip: p.vpip.map { Self.round($0 * 100, 1) }, pfr: p.pfr.map { Self.round($0 * 100, 1) },
+                         rfi: p.rfi.map { Self.round($0 * 100, 1) }, threeBet: p.threeBet.map { Self.round($0 * 100, 1) })
+        }
+        var flags: [String] = []
+        for reading in snapshot.readings where reading.verdict == .redFlag {
+            flags.append("\(reading.stat.name) em red flag" + (reading.hasEnoughSample ? "" : " (amostra abaixo do mínimo)"))
+        }
+        if let gap = snapshot.vpipPfrGap, gap > 6 { flags.append("Gap VPIP-PFR de \(Self.trim(gap)) pontos") }
+        self.flags = flags
+        keyHands = hands.map(Self.keyHand)
+    }
+
+    public func jsonString() -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return (try? String(decoding: encoder.encode(self), as: UTF8.self)) ?? "{}"
+    }
+
+    // MARK: Mãos
+
+    static func keyHand(_ hand: ParsedHand) -> KeyHand {
+        let bb = Double(hand.bigBlind.value)
+        let label: (String) -> String = { player in
+            let position = hand.position(of: player)?.rawValue ?? "?"
+            return player == ParsedHand.heroName ? "H(\(position))" : position
+        }
+        func amount(_ cents: Cents) -> String { trim(Double(cents.value) / bb) }
+
+        var parts: [String] = []
+        var potBefore = Cents.zero
+        let board = hand.boards.first ?? []
+        var invested: [String: Cents] = [:]
+        for post in hand.posts { invested[post.player, default: .zero] = invested[post.player, default: .zero] + post.amount }
+        for street in hand.streets.sorted(by: { $0.street < $1.street }) where !street.actions.isEmpty {
+            var header: String
+            switch street.street {
+            case .preflop: header = "PF:"
+            case .flop: header = "F [\(board.prefix(3).map(\.description).joined(separator: " "))] \(amount(potBefore))bb:"
+            case .turn: header = "T [\(board.count > 3 ? board[3].description : "?")] \(amount(potBefore))bb:"
+            case .river: header = "R [\(board.count > 4 ? board[4].description : "?")] \(amount(potBefore))bb:"
+            }
+            var actions: [String] = []
+            var streetInvested: [String: Cents] = street.street == .preflop ? invested : [:]
+            for action in street.actions {
+                let who = label(action.player)
+                let allIn = action.isAllIn ? " ai" : ""
+                switch action.kind {
+                case .fold: actions.append("\(who) f")
+                case .check: actions.append("\(who) x")
+                case .call:
+                    actions.append("\(who) c\(amount(action.amount))\(allIn)")
+                    streetInvested[action.player, default: .zero] = streetInvested[action.player, default: .zero] + action.amount
+                case .bet:
+                    actions.append("\(who) b\(amount(action.amount))\(allIn)")
+                    streetInvested[action.player, default: .zero] = streetInvested[action.player, default: .zero] + action.amount
+                case .raise:
+                    let to = action.toAmount ?? action.amount
+                    actions.append("\(who) r\(amount(to))\(allIn)")
+                    streetInvested[action.player] = to
+                }
+            }
+            potBefore = potBefore + streetInvested.values.sum()
+            header += " " + actions.joined(separator: ", ")
+            parts.append(header)
+        }
+        // Board que correu depois do all-in.
+        let lastStreet = hand.streets.filter { !$0.actions.isEmpty }.map(\.street).max() ?? .preflop
+        let known = [0, 3, 4, 5][lastStreet.rawValue]
+        if board.count > known {
+            parts.append("Board " + hand.boards.map { $0.map(\.description).joined(separator: " ") }.joined(separator: " / "))
+        }
+
+        let heroStack = hand.hero?.startingStack ?? .zero
+        let net = hand.heroNet
+        let allIn = AllInEV.compute(for: hand)
+        var shown: [String: String] = [:]
+        for (player, cards) in hand.shownCards where player != ParsedHand.heroName {
+            shown[label(player)] = cards.map(\.description).joined(separator: " ")
+        }
+        return KeyHand(
+            id: hand.handID,
+            position: hand.heroPosition?.rawValue ?? "?",
+            cards: hand.heroCards.map(\.description).joined(separator: " "),
+            stackBB: round(Double(heroStack.value) / bb, 1),
+            netBB: round(Double(net.value) / bb, 1),
+            luckBB: allIn.map { round(Double($0.luck.value) / bb, 1) },
+            showdown: hand.shownCards.count >= 2,
+            line: parts.joined(separator: " | "),
+            shown: shown
+        )
+    }
+
+    // MARK: Formatação
+
+    static func round(_ value: Double, _ digits: Int) -> Double {
+        let factor = pow(10, Double(digits))
+        return (value * factor).rounded() / factor
+    }
+
+    static func trim(_ value: Double) -> String {
+        let rounded = round(value, 2)
+        return rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
+    }
+}
+
+extension CoachExport {
+    /// Escolhe as mãos-chave: maiores potes por |resultado| e os all-ins mais azarados/sortudos.
+    /// - Parameter candidates: (hand ID, net bb, sorte em bb ou nil).
+    public static func selectKeyHands(_ candidates: [(id: String, netBB: Double, luckBB: Double?)], limit: Int = 15) -> [String] {
+        var chosen: [String] = []
+        func add(_ id: String) { if !chosen.contains(id), chosen.count < limit { chosen.append(id) } }
+        let allIns = candidates.filter { $0.luckBB != nil }.sorted { abs($0.luckBB!) > abs($1.luckBB!) }
+        for hand in allIns.prefix(limit / 3) { add(hand.id) }
+        for hand in candidates.sorted(by: { abs($0.netBB) > abs($1.netBB) }) { add(hand.id) }
+        return chosen
+    }
+}

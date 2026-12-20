@@ -24,6 +24,10 @@ struct PokerPanelApp: App {
                 .task { await model.start() }
         }
         .modelContainer(container)
+        Settings {
+            SettingsView()
+                .environment(model)
+        }
         .commands {
             CommandGroup(after: .newItem) {
                 ImportCommand(model: model)
