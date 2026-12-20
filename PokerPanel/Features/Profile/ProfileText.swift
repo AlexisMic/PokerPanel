@@ -76,3 +76,32 @@ extension ExperienceRequirement {
         }
     }
 }
+
+extension LeakKey {
+    /// Nome da métrica do leak (nomes de stats são jargão e não se traduzem).
+    var metricName: String {
+        switch self {
+        case let .stat(stat, _): stat.name
+        case .vpipPfrGap: "VPIP − PFR"
+        case .other: ""
+        }
+    }
+
+    func formatted(_ value: Double) -> String {
+        if case let .stat(stat, _) = self, stat.kind == .ratio {
+            return value.formatted(.number.precision(.fractionLength(2)))
+        }
+        return Format.percent(value)
+    }
+}
+
+extension LeakProgress.Trend {
+    var localizedName: String {
+        switch self {
+        case .resolved: String(localized: "Fixed", comment: "Leak progress: stat is back in the target range")
+        case .improved: String(localized: "Improving", comment: "Leak progress")
+        case .unchanged: String(localized: "No change", comment: "Leak progress")
+        case .worsened: String(localized: "Getting worse", comment: "Leak progress")
+        }
+    }
+}

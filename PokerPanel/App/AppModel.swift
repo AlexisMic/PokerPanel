@@ -355,7 +355,7 @@ final class AppModel {
     private(set) var coachProgress: Int?
     private(set) var hasAPIKey = KeychainStore.load() != nil
     var isAdvising: Bool { coachProgress != nil }
-    var coachSuggestions: CoachSuggestions { CoachSuggestions(reports: coachReports) }
+    var coachSuggestions: CoachSuggestions { CoachSuggestions(reports: coachReports, current: profileData?.recentCounts) }
 
     func loadCoachReports() {
         coachReports = reportStore.loadAll()
@@ -375,17 +375,23 @@ final class AppModel {
         hasAPIKey = false
     }
 
-    /// Monta o export do período selecionado (stats, posições, EV e mãos-chave).
+    /// Monta o export do período selecionado (stats, posições, EV e mãos-chave), com o perfil do Hero
+    /// (últimas 10 mil mãos) e os leaks da análise anterior para o coach acompanhar a evolução.
     func buildCoachExport() async throws -> CoachExport {
         let importer = await sharedImporter()
         let range = period.range()
         let dashboard = try await importer.dashboard(in: range)
         let sessions = try await importer.sessions(in: range)
         let keyHands = try await importer.coachKeyHands(in: range)
+        let profile = try await importer.profile().profile
+        let previous = coachReports.first.map {
+            CoachExport.PreviousLeak.from(advice: $0.advice, export: $0.export, date: $0.createdAt)
+        } ?? []
         let start = sessions.last?.start ?? range.lowerBound
         let end = sessions.first?.end ?? range.upperBound
         return CoachExport(snapshot: DashboardSnapshot(counts: dashboard.counts), sessions: sessions.count,
-                           period: period.title, start: start, end: end, keyHands: keyHands)
+                           period: period.title, start: start, end: end, keyHands: keyHands,
+                           profile: profile.recentType.type == .unknown ? nil : profile, previousLeaks: previous)
     }
 
     func requestAdvice() async {

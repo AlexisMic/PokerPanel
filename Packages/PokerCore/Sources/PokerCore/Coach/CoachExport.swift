@@ -58,6 +58,63 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let shown: [String: String]
     }
 
+    /// Tipo e nível do Hero calculados pelo app (últimas 10 mil mãos), independentes do período.
+    public struct ProfileLine: Codable, Hashable, Sendable {
+        public let hands: Int
+        public let type: String
+        public let leaningToward: String?
+        /// 0 = entre dois tipos; 1 = em cima do protótipo.
+        public let typeConfidence: Double
+        public let level: String
+        public let evBBPer100: Double?
+        /// Intervalo de ~95% do EV bb/100: [inferior, superior].
+        public let evInterval: [Double]?
+        /// IDs dos stats em red flag na janela.
+        public let redFlags: [String]
+        /// Requisitos para o próximo nível, em texto técnico.
+        public let toNextLevel: [String]
+
+        public init(_ profile: PlayerProfile) {
+            let type = profile.recentType, experience = profile.recentExperience
+            hands = type.hands
+            self.type = type.type.rawValue
+            leaningToward = type.runnerUp?.rawValue
+            typeConfidence = CoachExport.round(type.confidence, 2)
+            level = experience.level.rawValue
+            evBBPer100 = experience.evBBPer100.map { CoachExport.round($0, 1) }
+            evInterval = experience.evInterval.map { [CoachExport.round($0.lowerBound, 1), CoachExport.round($0.upperBound, 1)] }
+            redFlags = experience.redFlags.map(\.id)
+            toNextLevel = experience.toNextLevel.map(\.description)
+        }
+    }
+
+    /// Leak da análise anterior, para o coach dizer se melhorou.
+    public struct PreviousLeak: Codable, Hashable, Sendable {
+        public let leakKey: String
+        public let title: String
+        public let priority: Int
+        /// Data da análise (ISO 8601, dia).
+        public let date: String
+        /// Valor da stat naquela análise, na escala de `stats` (porcentagem com 1 casa, AF com 2).
+        public let valueThen: Double?
+
+        /// Leaks com `leakKey` do relatório anterior (os de antes da fase 3 ficam de fora).
+        public static func from(advice: CoachAdvice, export: CoachExport, date: Date) -> [PreviousLeak] {
+            let iso = ISO8601DateFormatter()
+            iso.formatOptions = [.withFullDate]
+            return advice.leaks.compactMap { leak in
+                guard let key = leak.leakKey else { return nil }
+                let line: StatLine? = switch key {
+                case let .stat(stat, _): export.stats.first { $0.id == stat.id }
+                case .vpipPfrGap, .other: nil
+                }
+                let gap = key == .vpipPfrGap ? export.value(for: key).map { CoachExport.round($0 * 100, 1) } : nil
+                return PreviousLeak(leakKey: key.rawValue, title: leak.title, priority: leak.priority,
+                                    date: iso.string(from: date), valueThen: line?.value ?? gap)
+            }
+        }
+    }
+
     public let schema: Int
     public let stakes: String
     public let period: Period
@@ -66,11 +123,16 @@ public struct CoachExport: Codable, Hashable, Sendable {
     public let positions: [PositionLine]
     public let flags: [String]
     public let keyHands: [KeyHand]
+    /// Ausente em exports de antes da fase 3 e quando não há mãos para classificar.
+    public let profile: ProfileLine?
+    public let previousLeaks: [PreviousLeak]?
 
-    public static let schemaVersion = 1
+    /// 2: `profile`, `previousLeaks` e `leakKey` na resposta.
+    public static let schemaVersion = 2
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
-                keyHands hands: [ParsedHand], stakes: String = "NL10 6-max") {
+                keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
+                stakes: String = "NL10 6-max") {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withFullDate]
         schema = Self.schemaVersion
@@ -116,6 +178,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
         if let gap = snapshot.vpipPfrGap, gap > 6 { flags.append("Gap VPIP-PFR de \(Self.trim(gap)) pontos") }
         self.flags = flags
         keyHands = hands.map(Self.keyHand)
+        self.profile = profile.map(ProfileLine.init)
+        self.previousLeaks = previousLeaks.isEmpty ? nil : previousLeaks
     }
 
     public func jsonString() -> String {

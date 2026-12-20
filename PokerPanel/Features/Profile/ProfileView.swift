@@ -251,8 +251,13 @@ private struct SuggestionsSection: View {
                 Text("From the analysis of \(latest.createdAt, format: .dateTime.day().month().year()) (\(latest.periodLabel))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ForEach(suggestions.topLeaks) { leak in
-                    LeakCard(leak: leak, note: nil)
+                if (suggestions.topLeaks + suggestions.recurring.map(\.item)).contains(where: { $0.progress != nil }) {
+                    Text("Progress compares the stat at the time of the analysis with your last \(Format.integer(PlayerProfile.recentWindow)) hands.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(suggestions.topLeaks) { item in
+                    LeakCard(item: item, note: nil)
                 }
                 if !suggestions.plan.isEmpty {
                     Text("Plan for the next session").font(.headline)
@@ -263,7 +268,7 @@ private struct SuggestionsSection: View {
                 if !suggestions.recurring.isEmpty {
                     Text("Recurring leaks").font(.headline).padding(.top, 6)
                     ForEach(suggestions.recurring) { item in
-                        LeakCard(leak: item.leak, note: "In \(item.occurrences) of the last \(CoachSuggestions.window) analyses")
+                        LeakCard(item: item.item, note: "In \(item.occurrences) of the last \(CoachSuggestions.window) analyses")
                     }
                 }
             } else {
@@ -275,8 +280,9 @@ private struct SuggestionsSection: View {
 }
 
 private struct LeakCard: View {
-    let leak: CoachAdvice.Leak
+    let item: CoachSuggestions.Item
     let note: LocalizedStringKey?
+    private var leak: CoachAdvice.Leak { item.leak }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -288,11 +294,49 @@ private struct LeakCard: View {
                 Text(verbatim: leak.title).font(.headline)
             }
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+            if let progress = item.progress {
+                ProgressLine(progress: progress)
+            }
             Text(verbatim: leak.fix)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+/// "Fold to 3bet: 72,0% → 70,0%  [Melhorando]".
+private struct ProgressLine: View {
+    let progress: LeakProgress
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "\(progress.key.metricName): \(progress.key.formatted(progress.then)) → \(progress.key.formatted(progress.now))")
+                .font(.callout.monospacedDigit())
+            Label(progress.trend.localizedName, systemImage: symbol)
+                .font(.caption.bold())
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(color.opacity(0.18), in: Capsule())
+                .foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var color: Color {
+        switch progress.trend {
+        case .resolved, .improved: .green
+        case .unchanged: .secondary
+        case .worsened: .red
+        }
+    }
+
+    private var symbol: String {
+        switch progress.trend {
+        case .resolved: "checkmark.circle.fill"
+        case .improved: "chart.line.uptrend.xyaxis"
+        case .unchanged: "equal"
+        case .worsened: "chart.line.downtrend.xyaxis"
+        }
     }
 }
 
