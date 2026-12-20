@@ -81,7 +81,7 @@ enum ShareRenderer {
             .environment(\.colorScheme, .light)
     }
 
-    static func fileSafe(_ name: String) -> String {
+    nonisolated static func fileSafe(_ name: String) -> String {
         name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined(separator: "-")
     }
 }
@@ -152,7 +152,12 @@ struct ReportShareCard: View {
                                 .font(.caption.bold())
                                 .foregroundStyle(CoachReportView.verdictColor(note.verdict))
                                 .frame(width: 64, alignment: .leading)
-                            Text(note.note).font(.callout)
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let hand = report.export.keyHands.first(where: { $0.id == note.handID }) {
+                                    Text(verbatim: Self.handLine(hand)).font(.caption.weight(.semibold)).monospacedDigit()
+                                }
+                                Text(note.note).font(.callout)
+                            }
                         }
                     }
                 }
@@ -169,6 +174,12 @@ struct ReportShareCard: View {
         }
         .padding(32)
         .foregroundStyle(.black)
+    }
+
+    /// "BTN · As Kd · +12.5 bb" para o leitor saber de qual mão a nota fala.
+    static func handLine(_ hand: CoachExport.KeyHand) -> String {
+        let net = (hand.netBB >= 0 ? "+" : "") + Format.decimal(hand.netBB) + " bb"
+        return [hand.position, hand.cards, net].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func metric(_ title: LocalizedStringKey, _ value: String, color: Color = .black) -> some View {
@@ -199,7 +210,7 @@ struct HandShareCard: View {
             HStack {
                 Text(verbatim: "NL\(replay.bigBlind.value)").font(.headline)
                 Spacer()
-                Text("Pot \(step.pot.description)").font(.headline).monospacedDigit()
+                Text("Pot \(displayedPot(step).description)").font(.headline).monospacedDigit()
             }
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(step.boards.enumerated()), id: \.offset) { _, board in
@@ -222,10 +233,11 @@ struct HandShareCard: View {
                         if player.committed.value > 0 {
                             Text(player.committed.description).monospacedDigit().foregroundStyle(.orange)
                         }
-                        Text(verbatim: replay.bigBlind.value > 0
-                             ? "\(Format.decimal(Double(player.stack.value) / Double(replay.bigBlind.value))) bb" : player.stack.description)
+                        Text(verbatim: stackText(player.stack))
                             .monospacedDigit()
-                            .frame(width: 70, alignment: .trailing)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minWidth: 84, alignment: .trailing)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -238,5 +250,17 @@ struct HandShareCard: View {
         }
         .padding(20)
         .foregroundStyle(.black)
+    }
+
+    /// Depois do pagamento o pote do passo é zero; para quem recebe a imagem, mostra o maior pote da mão.
+    private func displayedPot(_ step: HandReplay.Step) -> Cents {
+        step.pot.value > 0 ? step.pot : (replay.steps.map(\.pot).max { $0.value < $1.value } ?? step.pot)
+    }
+
+    /// Ponto decimal fixo, igual aos valores em dólar (`Cents.description`), para a imagem não misturar separadores.
+    private func stackText(_ stack: Cents) -> String {
+        guard replay.bigBlind.value > 0 else { return stack.description }
+        return String(format: "%.1f bb", locale: Locale(identifier: "en_US_POSIX"),
+                      Double(stack.value) / Double(replay.bigBlind.value))
     }
 }

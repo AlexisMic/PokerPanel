@@ -48,6 +48,7 @@ struct AnalysisProfileCard: View {
                     Text(details(sample))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(12)
