@@ -327,12 +327,16 @@ extension ReportPeriod {
             Calendar.current.date(from: DateComponents(year: year, month: month))
                 .map { $0.formatted(.dateTime.month(.wide).year()) } ?? id
         case let .custom(from, to):
-            let (first, last) = from <= to ? (from, to) : (to, from)
-            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
-            first == last
-                ? first.date().formatted(style)
-                : "\(first.date().formatted(style)) – \(last.date().formatted(style))"
+            Self.customTitle(from, to)
         }
+    }
+
+    private static func customTitle(_ from: CalendarDay, _ to: CalendarDay) -> String {
+        let (first, last) = from <= to ? (from, to) : (to, from)
+        let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
+        return first == last
+            ? first.date().formatted(style)
+            : "\(first.date().formatted(style)) – \(last.date().formatted(style))"
     }
 
     static let presets: [ReportPeriod] = [.today, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
