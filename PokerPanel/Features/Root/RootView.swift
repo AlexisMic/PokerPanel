@@ -95,7 +95,7 @@ struct RootView: View {
             .alert("Error", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(model.errorMessage ?? "")
+                Text(verbatim: model.errorMessage ?? "")
             }
             .macFrame(minWidth: 860, minHeight: 560)
     }

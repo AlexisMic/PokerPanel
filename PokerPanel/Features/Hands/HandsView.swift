@@ -73,7 +73,7 @@ struct HandsView: View {
                         Text(Format.usd(row.netUSD)).monospacedDigit().foregroundStyle(Color.result(row.netUSD))
                     }
                     .width(70)
-                    TableColumn("SD") { Text($0.wentToShowdown ? "•" : "") }
+                    TableColumn("SD") { Text(verbatim: $0.wentToShowdown ? "•" : "") }
                         .width(28)
                     TableColumn("Luck (bb)") { row in
                         Text(row.isAllIn ? Format.signed(row.luckBB) : "").monospacedDigit().foregroundStyle(Color.result(row.luckBB))

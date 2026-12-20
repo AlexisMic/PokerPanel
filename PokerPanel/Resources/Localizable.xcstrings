@@ -1939,6 +1939,7 @@
       }
     },
     "Showdown" : {
+      "comment" : "Replayer step",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
