@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard, positions, hands, sessions
+    case dashboard, positions, hands, sessions, coach
     var id: Self { self }
 
     var title: String {
@@ -12,6 +12,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .positions: "Por posição"
         case .hands: "Mãos"
         case .sessions: "Sessões"
+        case .coach: "Coach"
         }
     }
 
@@ -21,6 +22,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .positions: "circle.grid.3x3"
         case .hands: "suit.spade"
         case .sessions: "list.bullet.rectangle"
+        case .coach: "sparkles"
         }
     }
 }
@@ -53,6 +55,7 @@ struct RootView: View {
                     case .positions: PositionsView()
                     case .hands: HandsView()
                     case .sessions: SessionsView()
+                    case .coach: CoachView()
                     }
                 }
             }

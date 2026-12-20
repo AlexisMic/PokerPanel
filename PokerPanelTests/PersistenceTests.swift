@@ -223,6 +223,35 @@ struct PersistenceTests {
         filter.position = .btn
         #expect(!filter.matches(row))
     }
+
+    @Test func coachKeyHandsAndExport() async throws {
+        let importer = try await AppFixtures.makeImporter()
+        for name in AppFixtures.sessionFiles { _ = try await importer.importText(try AppFixtures.text(name), parser: AppFixtures.parser) }
+        let range = ReportPeriod.all.range()
+        let keyHands = try await importer.coachKeyHands(in: range, limit: 10, parser: AppFixtures.parser)
+        #expect(keyHands.count == 10)
+        let dashboard = try await importer.dashboard(in: range)
+        let export = CoachExport(snapshot: DashboardSnapshot(counts: dashboard.counts), sessions: 3, period: "Tudo",
+                                 start: .distantPast, end: .now, keyHands: keyHands)
+        #expect(export.results.hands == 258)
+        #expect(export.keyHands.map(\.id) == keyHands.map(\.handID))
+    }
+
+    @Test func coachReportStoreRoundTrip() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "coach-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CoachReportStore(directory: directory)
+        let advice = try JSONDecoder().decode(CoachAdvice.self, from: Data("""
+        {"summary":"s","sampleWarning":"w","resultVsLuck":"r","leaks":[],"strengths":[],"handNotes":[],"nextSessionPlan":["p"]}
+        """.utf8))
+        let export = CoachExport(snapshot: .empty, sessions: 0, period: "Hoje", start: .now, end: .now, keyHands: [])
+        let report = CoachReport(id: UUID(), createdAt: Date(timeIntervalSince1970: 1_800_000_000), periodLabel: "Hoje",
+                                 export: export, advice: advice, costUSD: 0.05)
+        try store.save(report)
+        #expect(store.loadAll() == [report])
+        store.delete(report)
+        #expect(store.loadAll().isEmpty)
+    }
 }
 
 /// Coleta chamadas de progresso vindas do executor do importer.

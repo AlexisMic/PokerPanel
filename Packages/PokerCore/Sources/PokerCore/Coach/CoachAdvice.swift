@@ -1,0 +1,88 @@
+/// Resposta estruturada do coach (o schema abaixo é enviado em `output_config.format`).
+public struct CoachAdvice: Codable, Hashable, Sendable {
+    public struct Leak: Codable, Hashable, Sendable, Identifiable {
+        public let title: String
+        /// 1 = mais urgente.
+        public let priority: Int
+        /// Números do export que sustentam o diagnóstico.
+        public let evidence: String
+        public let fix: String
+        public let handIDs: [String]
+        public var id: String { title }
+    }
+
+    public struct HandNote: Codable, Hashable, Sendable, Identifiable {
+        public let handID: String
+        /// good, mistake, cooler ou variance.
+        public let verdict: String
+        public let note: String
+        public var id: String { handID }
+    }
+
+    public let summary: String
+    /// O quanto a amostra permite concluir (dita pelo modelo a partir dos mínimos).
+    public let sampleWarning: String
+    public let resultVsLuck: String
+    public let leaks: [Leak]
+    public let strengths: [String]
+    public let handNotes: [HandNote]
+    public let nextSessionPlan: [String]
+
+    /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
+    public static let jsonSchema = """
+    {"type":"object","additionalProperties":false,
+     "required":["summary","sampleWarning","resultVsLuck","leaks","strengths","handNotes","nextSessionPlan"],
+     "properties":{
+      "summary":{"type":"string"},
+      "sampleWarning":{"type":"string"},
+      "resultVsLuck":{"type":"string"},
+      "leaks":{"type":"array","items":{"type":"object","additionalProperties":false,
+        "required":["title","priority","evidence","fix","handIDs"],
+        "properties":{"title":{"type":"string"},"priority":{"type":"integer"},"evidence":{"type":"string"},
+          "fix":{"type":"string"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
+      "strengths":{"type":"array","items":{"type":"string"}},
+      "handNotes":{"type":"array","items":{"type":"object","additionalProperties":false,
+        "required":["handID","verdict","note"],
+        "properties":{"handID":{"type":"string"},"verdict":{"type":"string","enum":["good","mistake","cooler","variance"]},
+          "note":{"type":"string"}}}},
+      "nextSessionPlan":{"type":"array","items":{"type":"string"}}
+     }}
+    """
+}
+
+public enum CoachPrompt {
+    /// Prompt fixo (vai em cache). Não incluir nada variável aqui: qualquer byte diferente invalida o cache.
+    public static let system = """
+    Você é um coach de poker especializado em NL10 6-max cash (100bb) no GGPoker, falando com um jogador \
+    regular que domina o básico. Responda em português do Brasil, direto, sem explicar conceitos elementares.
+
+    Você recebe um JSON com: resultados (real e ajustado por all-in EV), stats com amostra, mínimo de amostra, \
+    faixa de referência e veredito, resultado por posição, red flags e mãos-chave em notação curta.
+
+    Notação das mãos: valores em big blinds; H(POS) é o Hero; oponentes aparecem pela posição. \
+    f=fold, x=check, c=call, b=bet, r=raise para (total na street), ai=all-in. \
+    "F [Ks 7d 2c] 16.5bb:" = flop com o pote antes da ação. "Board" lista o board que correu depois do all-in \
+    (vários boards = run it twice). luckBB = resultado real − EV (só em all-ins antes do river).
+
+    Referência NL10 6-max (faixa de vencedores): VPIP 21-27, PFR 17-23 (gap VPIP-PFR > 6 é leak passivo), \
+    3bet 6-10, fold to 3bet 52-65, 4bet 2-3.5, steal 35-45, BB fold vs steal 45-55, c-bet flop 55-70, \
+    turn 40-55, river 30-45, fold to c-bet flop 40-55, WTSD 26-30, W$SD 50-55, AF 2.5-3.5, bb/100 +3 a +8. \
+    RFI aproximado: UTG 14-16%, HJ 18-20%, CO 26-29%, BTN 43-48%, SB 38-45% (raise ou fold, sem limp). \
+    O pool de NL10 folda demais para steals e paga demais pós-flop com mãos fracas.
+
+    Regras:
+    - Respeite a amostra. Se `sample` < `minimumSample`, diga que o número é indicativo e não trate como leak \
+    confirmado. bb/100 só tem significado a partir de ~50 mil mãos.
+    - Separe resultado de decisão: use evNetBB e luckBB para dizer quanto do resultado foi variância.
+    - Leaks: no máximo 4, ordenados por impacto em bb/100. Cada um com a evidência numérica do JSON, a correção \
+    prática e, quando houver, os IDs das mãos-chave que ilustram.
+    - Comente as mãos-chave relevantes (good, mistake, cooler ou variance) com o porquê em 1-3 frases, \
+    citando a street e o sizing.
+    - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
+    - Não invente números nem mãos que não estejam no JSON.
+    """
+
+    public static func userMessage(exportJSON: String) -> String {
+        "Analise este período e devolva o JSON no formato pedido.\n\n" + exportJSON
+    }
+}

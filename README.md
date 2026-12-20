@@ -16,6 +16,7 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 - [x] M3: persistência e importação (SwiftData)
 - [x] M4: UI de importação (arquivos, pastas e arrastar), dashboard com faixas NL10 e resultado por posição
 - [x] M5: lista de mãos com filtros, replayer e all-in EV (curva real vs ajustada)
+- [x] M6: coach com IA (Claude Opus 5.5 via API, chave no Keychain, relatórios salvos, export JSON copiável)
 
 ## Testes
 

@@ -137,6 +137,76 @@ final class AppModel {
         }
     }
 
+    // MARK: Coach
+
+    private let reportStore = CoachReportStore()
+    private let advisor = AdvisorClient()
+    private(set) var coachReports: [CoachReport] = []
+    /// Caracteres recebidos da resposta em andamento; `nil` quando não há análise rodando.
+    private(set) var coachProgress: Int?
+    private(set) var hasAPIKey = KeychainStore.load() != nil
+    var isAdvising: Bool { coachProgress != nil }
+
+    func loadCoachReports() {
+        coachReports = reportStore.loadAll()
+    }
+
+    func saveAPIKey(_ key: String) {
+        do {
+            try KeychainStore.save(key)
+            hasAPIKey = true
+        } catch {
+            errorMessage = "Não foi possível salvar a chave: \(error.localizedDescription)"
+        }
+    }
+
+    func removeAPIKey() {
+        KeychainStore.delete()
+        hasAPIKey = false
+    }
+
+    /// Monta o export do período selecionado (stats, posições, EV e mãos-chave).
+    func buildCoachExport() async throws -> CoachExport {
+        let importer = await sharedImporter()
+        let range = period.range()
+        let dashboard = try await importer.dashboard(in: range)
+        let sessions = try await importer.sessions(in: range)
+        let keyHands = try await importer.coachKeyHands(in: range)
+        let start = sessions.last?.start ?? range.lowerBound
+        let end = sessions.first?.end ?? range.upperBound
+        return CoachExport(snapshot: DashboardSnapshot(counts: dashboard.counts), sessions: sessions.count,
+                           period: period.title, start: start, end: end, keyHands: keyHands)
+    }
+
+    func requestAdvice() async {
+        guard !isAdvising else { return }
+        coachProgress = 0
+        defer { coachProgress = nil }
+        do {
+            let export = try await buildCoachExport()
+            guard export.results.hands > 0 else {
+                errorMessage = "Não há mãos no período selecionado."
+                return
+            }
+            let outcome = try await advisor.advise(exportJSON: export.jsonString(), apiKey: KeychainStore.load()) { [weak self] chars in
+                Task { @MainActor in
+                    if self?.coachProgress != nil { self?.coachProgress = chars }
+                }
+            }
+            let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: period.title, export: export,
+                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD)
+            try reportStore.save(report)
+            coachReports.insert(report, at: 0)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deleteReport(_ report: CoachReport) {
+        reportStore.delete(report)
+        coachReports.removeAll { $0.id == report.id }
+    }
+
     /// Replayer e texto bruto da mão.
     func replay(for id: String) async -> (replay: HandReplay, rawText: String)? {
         guard let hand = try? await sharedImporter().parsedHand(id: id) else { return nil }
