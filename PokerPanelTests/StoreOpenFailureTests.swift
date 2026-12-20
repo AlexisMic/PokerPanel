@@ -39,7 +39,7 @@ struct StoreOpenFailureTests {
         do {
             _ = try PokerPanelStore.makeContainer(url: url)
         } catch {
-            failure = StoreOpenFailure(error)
+            failure = StoreOpenFailure(error, storeURL: url)
         }
         #expect(failure?.kind == .newerVersion)
         #expect(FileManager.default.fileExists(atPath: url.path()))
@@ -48,6 +48,28 @@ struct StoreOpenFailureTests {
 
     @Test func otherErrorsAreGeneric() {
         struct Boom: Error {}
-        #expect(StoreOpenFailure(Boom()).kind == .other)
+        let missing = FileManager.default.temporaryDirectory.appending(path: "missing-\(UUID().uuidString).store")
+        #expect(StoreOpenFailure(Boom(), storeURL: missing).kind == .other)
+    }
+
+    @Test func currentStoreWithAnotherErrorIsNotNewer() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PokerPanelTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "v3.store")
+        do { _ = try PokerPanelStore.makeContainer(url: url) }
+        #expect(StoreOpenFailure.storedVersions(at: url) == [SchemaV3.versionIdentifier])
+        struct Boom: Error {}
+        #expect(StoreOpenFailure(Boom(), storeURL: url).kind == .other)
+    }
+
+    @Test func versionParsingAndOrdering() throws {
+        let v3 = try #require(StoreOpenFailure.parse("3.0.0"))
+        #expect(v3 == SchemaV3.versionIdentifier)
+        #expect(StoreOpenFailure.parse("4") == Schema.Version(4, 0, 0))
+        #expect(StoreOpenFailure.parse("x.1") == nil)
+        #expect(StoreOpenFailure.isNewer(Schema.Version(3, 1, 0), than: v3))
+        #expect(!StoreOpenFailure.isNewer(Schema.Version(2, 9, 9), than: v3))
+        #expect(!StoreOpenFailure.isNewer(v3, than: v3))
     }
 }
