@@ -79,12 +79,20 @@ struct LeakKeyTests {
         #expect(abs((base.value(for: .stat(.vpip, .high)) ?? -1) - vpipLine / 100) < 1e-9)
         #expect(base.value(for: .other) == nil)
 
-        let newAdvice = CoachTests.sampleAdvice.replacingOccurrences(of: #""priority":1"#, with: #""leakKey":"vpip_high","priority":1"#)
-        let advice = try JSONDecoder().decode(CoachAdvice.self, from: Data(newAdvice.utf8))
-        let previous = CoachExport.PreviousLeak.from(advice: advice, export: base, date: Date(timeIntervalSince1970: 1_797_000_000))
+        // Leak que o verificador confirma neste export (stat do lado errado da faixa): os incertos não entram.
+        func advice(_ key: LeakKey) throws -> CoachAdvice {
+            let json = CoachTests.sampleAdvice.replacingOccurrences(of: #""priority":1"#, with: #""leakKey":"\#(key.rawValue)","priority":1"#)
+            return try JSONDecoder().decode(CoachAdvice.self, from: Data(json.utf8))
+        }
+        let key = try #require(LeakKey.all.first { key in
+            guard case .stat = key, let advice = try? advice(key) else { return false }
+            return CoachVerifier.verify(advice, export: base).leakChecks.first?.isUncertain == false
+        })
+        guard case let .stat(stat, _) = key else { Issue.record("chave sem stat"); return }
+        let previous = CoachExport.PreviousLeak.from(advice: try advice(key), export: base, date: Date(timeIntervalSince1970: 1_797_000_000))
         #expect(previous.count == 1)
-        #expect(previous.first?.leakKey == "vpip_high")
-        #expect(previous.first?.valueThen == vpipLine)
+        #expect(previous.first?.leakKey == key.rawValue)
+        #expect(previous.first?.valueThen == base.stats.first { $0.id == stat.id }?.value)
         #expect(previous.first?.date == "2026-12-11")
         // Relatório antigo (sem leakKey) não entra.
         let old = try JSONDecoder().decode(CoachAdvice.self, from: Data(CoachTests.sampleAdvice.utf8))

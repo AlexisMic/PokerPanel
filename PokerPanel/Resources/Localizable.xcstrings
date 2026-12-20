@@ -2011,6 +2011,16 @@
         }
       }
     },
+    "New leak taken from a single session: confirm it over more hands." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leak novo tirado de uma sessão só: confirme em mais mãos."
+          }
+        }
+      }
+    },
     "New session: analyze it with the coach?" : {
       "localizations" : {
         "pt-BR" : {
@@ -2942,6 +2952,16 @@
         }
       }
     },
+    "Small sample: %@ of the %@ needed" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amostra pequena: %@ de %@ necessárias"
+          }
+        }
+      }
+    },
     "Small sample: your real level is on the Profile tab" : {
       "localizations" : {
         "pt-BR" : {
@@ -3143,12 +3163,42 @@
         }
       }
     },
+    "The stat is %@, inside the target range (%@): the numbers don't show this leak." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A stat está em %@, dentro da faixa-alvo (%@): os números não mostram este leak."
+          }
+        }
+      }
+    },
+    "The stat is %@, on the other side of the target range (%@)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A stat está em %@, do outro lado da faixa-alvo (%@)."
+          }
+        }
+      }
+    },
     "There are no hands in the selected period." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não há mãos no período selecionado."
+          }
+        }
+      }
+    },
+    "There is no data for this stat in the analyzed hands." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há dados desta stat nas mãos analisadas."
           }
         }
       }
@@ -3281,6 +3331,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O tipo e o nível vêm das últimas %@ mãos. O intervalo do EV tem 95%% de confiança, então fica largo com poucas mãos."
+          }
+        }
+      }
+    },
+    "Uncertain" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incerto"
           }
         }
       }

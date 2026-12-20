@@ -42,7 +42,7 @@ struct CoachSuggestions: Equatable, Sendable {
         }
 
         if let latest {
-            topLeaks = latest.advice.leaks.filter { $0.priority <= 2 }.sorted { $0.priority < $1.priority }
+            topLeaks = Self.confirmedLeaks(of: latest).filter { $0.priority <= 2 }.sorted { $0.priority < $1.priority }
                 .map { item($0, since: latest) }
         } else {
             topLeaks = []
@@ -54,7 +54,7 @@ struct CoachSuggestions: Equatable, Sendable {
         var order: [String] = []
         for report in recent {
             var seen: Set<String> = []
-            for leak in report.advice.leaks {
+            for leak in Self.confirmedLeaks(of: report) {
                 let key = Self.groupKey(leak)
                 guard seen.insert(key).inserted else { continue }
                 if let existing = groups[key] {
@@ -70,6 +70,12 @@ struct CoachSuggestions: Equatable, Sendable {
             return Recurring(item: item(group.leak, since: group.oldest), occurrences: group.count)
         }
         .sorted { ($0.occurrences, -$0.leak.priority) > ($1.occurrences, -$1.leak.priority) }
+    }
+
+    /// Leaks que o `CoachVerifier` não marcou como incertos: os incertos ficam fora das sugestões e da recorrência.
+    static func confirmedLeaks(of report: CoachReport) -> [CoachAdvice.Leak] {
+        let checks = CoachVerifier.verify(report.advice, export: report.export).leakChecks
+        return zip(report.advice.leaks, checks).filter { !$0.1.isUncertain }.map(\.0)
     }
 
     static func groupKey(_ leak: CoachAdvice.Leak) -> String {

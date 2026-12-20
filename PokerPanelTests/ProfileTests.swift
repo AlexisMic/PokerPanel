@@ -62,6 +62,18 @@ struct ProfileTests {
         #expect(CoachSuggestions(reports: reports, current: threeBet(600)).topLeaks.first?.progress?.trend == .resolved)
     }
 
+    @Test func uncertainLeaksStayOutOfSuggestions() throws {
+        // Fold to 3bet a 60%, dentro da faixa (52-65%): o verificador marca "fold_to_3bet_high" como incerto.
+        let inRange = StatCounts(counts: ["hands": 5_000, "vs_3bet_opp": 1_000, "vs_3bet_fold": 600], sums: [:])
+        let reports = try [
+            Self.report(daysAgo: 5, leaks: [("Overfold contra 3bet", 1)], keys: ["fold_to_3bet_high"], counts: inRange),
+            Self.report(daysAgo: 0, leaks: [("Fold to 3bet alto", 1), ("Tilt", 2)], keys: ["fold_to_3bet_high", "other"], counts: inRange),
+        ]
+        let suggestions = CoachSuggestions(reports: reports, current: inRange)
+        #expect(suggestions.topLeaks.map(\.leak.title) == ["Tilt"])
+        #expect(suggestions.recurring.isEmpty)
+    }
+
     @Test func importerProfileUsesAllHandsAndMonths() async throws {
         let importer = try await AppFixtures.makeImporter()
         let urls = try AppFixtures.sessionFiles.map(AppFixtures.url)

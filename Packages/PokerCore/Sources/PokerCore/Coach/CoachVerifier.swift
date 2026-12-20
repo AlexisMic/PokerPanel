@@ -1,0 +1,184 @@
+import Foundation
+
+/// Resultado da conferência determinística de uma resposta do coach contra o export que a gerou.
+///
+/// O verificador não reescreve a resposta: só marca. Um leak "incerto" é um leak que os números do próprio
+/// export contradizem; ele aparece com selo na UI e não entra no acompanhamento (`previousLeaks`, Perfil).
+/// Amostra pequena não torna o leak incerto (a análise por sessão depende de repetir leaks com pouca amostra),
+/// só fica registrada em `LeakCheck.lowSample` para a UI avisar.
+public struct CoachVerification: Hashable, Sendable {
+    /// Por que um leak é incerto. Sem texto: a UI traduz.
+    public enum Issue: Hashable, Sendable {
+        /// A stat do leak está dentro da faixa-alvo.
+        case statInRange
+        /// A stat está errada, mas do outro lado (ex.: `vpip_high` com VPIP abaixo do piso).
+        case oppositeSide
+        /// O export não tem valor para a stat do leak.
+        case statMissing
+        /// Leak de stat que não estava em `previousLeaks`, tirado de uma sessão só.
+        case newFromSingleSession
+    }
+
+    public struct LeakCheck: Hashable, Sendable {
+        public let issues: [Issue]
+        /// Valor da métrica no export, na escala de `stats` (porcentagem com 1 casa, AF com 2).
+        public let value: Double?
+        /// Faixa-alvo como texto do export (ex.: "21-27%"); "0-6" para o gap VPIP-PFR.
+        public let target: String?
+        /// Amostra abaixo do mínimo: (amostra, mínimo).
+        public let lowSample: LowSample?
+        /// IDs citados que existem em `keyHands`, na ordem da resposta.
+        public let validHandIDs: [String]
+        /// IDs citados que não existem no export.
+        public let unknownHandIDs: [String]
+
+        public var isUncertain: Bool { !issues.isEmpty }
+    }
+
+    public struct LowSample: Hashable, Sendable {
+        public let sample: Int
+        public let minimum: Int
+    }
+
+    /// Avisos de forma e de números. Não mudam o status dos leaks; servem para a avaliação do prompt.
+    public enum Warning: Hashable, Sendable {
+        case tooManyLeaks(Int)
+        case priorities([Int])
+        case planSize(Int)
+        /// Notas de mão cujo ID não existe no export (descartadas).
+        case droppedHandNotes([String])
+        /// Números citados em `evidence` ou `resultVsLuck` que não aparecem no export.
+        case numbersNotFound([String])
+    }
+
+    /// Um por leak, na ordem de `advice.leaks`.
+    public let leakChecks: [LeakCheck]
+    /// Notas de mão com ID que existe no export.
+    public let validHandNotes: [CoachAdvice.HandNote]
+    public let warnings: [Warning]
+
+    public var uncertainCount: Int { leakChecks.filter(\.isUncertain).count }
+}
+
+public enum CoachVerifier {
+    /// Limites da regra de forma (os mesmos do prompt).
+    static let maxLeaks = 4
+    static let planRange = 2...4
+
+    public static func verify(_ advice: CoachAdvice, export: CoachExport) -> CoachVerification {
+        let known = Set(export.keyHands.map(\.id))
+        let previousKeys = Set(export.previousLeaks?.map(\.leakKey) ?? [])
+
+        let checks = advice.leaks.map { leak in
+            check(leak, export: export, knownHands: known, previousKeys: previousKeys)
+        }
+
+        var warnings: [CoachVerification.Warning] = []
+        if advice.leaks.count > maxLeaks { warnings.append(.tooManyLeaks(advice.leaks.count)) }
+        let priorities = advice.leaks.map(\.priority).sorted()
+        if !priorities.isEmpty, priorities != Array(1...priorities.count) { warnings.append(.priorities(priorities)) }
+        if !planRange.contains(advice.nextSessionPlan.count) { warnings.append(.planSize(advice.nextSessionPlan.count)) }
+        let notes = advice.handNotes.filter { known.contains($0.handID) }
+        let dropped = advice.handNotes.map(\.handID).filter { !known.contains($0) }
+        if !dropped.isEmpty { warnings.append(.droppedHandNotes(dropped)) }
+        let missing = numbersNotFound(in: advice.leaks.map(\.evidence) + [advice.resultVsLuck], export: export)
+        if !missing.isEmpty { warnings.append(.numbersNotFound(missing)) }
+
+        return CoachVerification(leakChecks: checks, validHandNotes: notes, warnings: warnings)
+    }
+
+    // MARK: Leaks
+
+    static func check(_ leak: CoachAdvice.Leak, export: CoachExport, knownHands: Set<String>,
+                      previousKeys: Set<String>) -> CoachVerification.LeakCheck {
+        let valid = leak.handIDs.filter { knownHands.contains($0) }
+        let unknown = leak.handIDs.filter { !knownHands.contains($0) }
+        // Relatórios antigos (sem leakKey) e `other` não têm stat para conferir.
+        guard let key = leak.leakKey, key != .other else {
+            return .init(issues: [], value: nil, target: nil, lowSample: nil, validHandIDs: valid, unknownHandIDs: unknown)
+        }
+
+        let line: CoachExport.StatLine? = switch key {
+        case let .stat(stat, _): export.stats.first { $0.id == stat.id }
+        case .vpipPfrGap: export.stats.first { $0.id == Stat.vpip.id }
+        case .other: nil
+        }
+        let lowSample = line.flatMap { $0.sample < $0.minimumSample ? CoachVerification.LowSample(sample: $0.sample, minimum: $0.minimumSample) : nil }
+        let value = export.value(for: key)
+        let scale: Double = isPercentage(key) ? 100 : 1
+        let shownValue = value.map { CoachExport.round($0 * scale, isPercentage(key) ? 1 : 2) }
+        let targetText: String? = switch key {
+        case .vpipPfrGap: "0-\(CoachExport.trim(LeakKey.gapTarget.upperBound * 100))"
+        default: line?.target
+        }
+
+        var issues: [CoachVerification.Issue] = []
+        if let value, let target = key.target() {
+            // Compara na escala do export (já arredondada), para não marcar como fora um valor que o usuário vê na borda.
+            let lower = CoachExport.round(target.lowerBound * scale, 2), upper = CoachExport.round(target.upperBound * scale, 2)
+            let shown = shownValue ?? value
+            switch key.direction {
+            case .high: if shown < lower { issues.append(.oppositeSide) } else if shown <= upper { issues.append(.statInRange) }
+            case .low: if shown > upper { issues.append(.oppositeSide) } else if shown >= lower { issues.append(.statInRange) }
+            case nil: break
+            }
+        } else {
+            issues.append(.statMissing)
+        }
+        if export.isSession, !previousKeys.contains(key.rawValue) { issues.append(.newFromSingleSession) }
+
+        return .init(issues: issues, value: shownValue, target: targetText, lowSample: lowSample,
+                     validHandIDs: valid, unknownHandIDs: unknown)
+    }
+
+    private static func isPercentage(_ key: LeakKey) -> Bool {
+        switch key {
+        case let .stat(stat, _): stat.kind == .percentage
+        case .vpipPfrGap: true
+        case .other: false
+        }
+    }
+
+    // MARK: Números no texto
+
+    /// Números de `texts` (ignorando inteiros de 0 a 10, que costumam ser contagens e prioridades) que não
+    /// aparecem no JSON do export, com tolerância de arredondamento.
+    static func numbersNotFound(in texts: [String], export: CoachExport) -> [String] {
+        let available = numbers(in: export.jsonString()).map(\.value)
+        var missing: [String] = []
+        for text in texts {
+            for number in numbers(in: text) {
+                if number.value == number.value.rounded(), (0...10).contains(abs(number.value)) { continue }
+                let found = available.contains { abs(abs($0) - abs(number.value)) <= max(0.051, abs($0) * 0.005) }
+                if !found, !missing.contains(number.text) { missing.append(number.text) }
+            }
+        }
+        return missing
+    }
+
+    /// Números soltos de um texto: aceita sinal, decimal com ponto ou vírgula, e ignora números colados em
+    /// letras ("3bet", "100bb", "HD123").
+    static func numbers(in text: String) -> [(text: String, value: Double)] {
+        let chars = Array(text)
+        var result: [(String, Double)] = []
+        var i = 0
+        while i < chars.count {
+            guard chars[i].isASCII, chars[i].isNumber else { i += 1; continue }
+            let start = i
+            let precededByWord = start > 0 && (chars[start - 1].isLetter || chars[start - 1].isNumber || chars[start - 1] == "_")
+            while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
+            if i + 1 < chars.count, chars[i] == "." || chars[i] == ",", chars[i + 1].isASCII, chars[i + 1].isNumber {
+                i += 1
+                while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
+            }
+            let followedByLetter = i < chars.count && chars[i].isLetter
+            guard !precededByWord, !followedByLetter else { continue }
+            var literal = String(chars[start..<i])
+            if start > 0, chars[start - 1] == "-" || chars[start - 1] == "−" { literal = "-" + literal }
+            if let value = Double(literal.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")) {
+                result.append((literal, value))
+            }
+        }
+        return result
+    }
+}

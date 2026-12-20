@@ -98,12 +98,14 @@ public struct CoachExport: Codable, Hashable, Sendable {
         /// Valor da stat naquela análise, na escala de `stats` (porcentagem com 1 casa, AF com 2).
         public let valueThen: Double?
 
-        /// Leaks com `leakKey` do relatório anterior (os de antes da fase 3 ficam de fora).
+        /// Leaks com `leakKey` do relatório anterior. Ficam de fora os de antes da fase 3 e os que o
+        /// `CoachVerifier` marcou como incertos (um leak contradito pelos números não pode virar "leak que continua").
         public static func from(advice: CoachAdvice, export: CoachExport, date: Date) -> [PreviousLeak] {
             let iso = ISO8601DateFormatter()
             iso.formatOptions = [.withFullDate]
-            return advice.leaks.compactMap { leak in
-                guard let key = leak.leakKey else { return nil }
+            let checks = CoachVerifier.verify(advice, export: export).leakChecks
+            return zip(advice.leaks, checks).compactMap { leak, check in
+                guard let key = leak.leakKey, !check.isUncertain else { return nil }
                 let line: StatLine? = switch key {
                 case let .stat(stat, _): export.stats.first { $0.id == stat.id }
                 case .vpipPfrGap, .other: nil
