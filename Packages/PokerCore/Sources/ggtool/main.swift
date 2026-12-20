@@ -4,8 +4,10 @@ import PokerCore
 // Uso: ggtool parse [--strict] [--verbose] <arquivo ou pasta>...
 let arguments = Array(CommandLine.arguments.dropFirst())
 let command = arguments.first ?? ""
+if command == "eval" { exit(await EvalCommand.run(Array(arguments.dropFirst()))) }
 guard ["parse", "stats", "facts", "ev", "profile"].contains(command) else {
     print("uso: ggtool parse|stats|facts|ev|profile [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
+    print("     ggtool eval manifest|build|run|fetch|report ... (ggtool eval para ajuda)")
     exit(2)
 }
 let monthFilter = arguments.first { $0.hasPrefix("--month=") }.map { String($0.dropFirst("--month=".count)) }
