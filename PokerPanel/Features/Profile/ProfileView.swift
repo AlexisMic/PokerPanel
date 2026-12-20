@@ -47,7 +47,7 @@ extension PlayerType {
         }
     }
 
-    /// Fallback enquanto os assets `player_*` do PkrCoach não estão no catálogo.
+    /// Fallback se um asset `player_*` faltar no catálogo.
     var symbol: String {
         switch self {
         case .nit: "tortoise.fill"
@@ -109,7 +109,7 @@ struct PlayerAvatar: View {
                 .overlay(Circle().strokeBorder(.quaternary))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(type.name), \(experience.name)"))
+        .accessibilityLabel(Text(verbatim: "\(type.localizedName), \(experience.localizedName)"))
     }
 }
 
@@ -123,30 +123,30 @@ private struct ProfileHeader: View {
         HStack(alignment: .top, spacing: 20) {
             PlayerAvatar(type: type.type, experience: experience.level)
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(type.type.name) · \(experience.level.name)")
+                Text(verbatim: "\(type.type.localizedName) · \(experience.level.localizedName)")
                     .font(.largeTitle.bold())
-                Text("Últimas \(Format.integer(type.hands)) mãos")
+                Text("Last \(Format.integer(type.hands)) hands")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if let runnerUp = type.runnerUp, type.type != .unknown {
                     Label {
-                        Text("Confiança \(confidenceLabel), puxando para \(runnerUp.name)")
+                        Text("\(confidenceLabel) confidence, leaning toward \(runnerUp.localizedName)")
                     } icon: {
                         Image(systemName: "scope")
                     }
                     .font(.callout)
                 }
-                Text(verbatim: type.type.summary).font(.callout)
-                Text(verbatim: experience.level.summary).font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: type.type.localizedSummary).font(.callout)
+                Text(verbatim: experience.level.localizedSummary).font(.callout).foregroundStyle(.secondary)
             }
         }
     }
 
     private var confidenceLabel: String {
         switch type.confidence {
-        case 0.4...: String(localized: "alta")
-        case 0.15...: String(localized: "média")
-        default: String(localized: "baixa")
+        case 0.4...: String(localized: "High", comment: "Profile: classification confidence")
+        case 0.15...: String(localized: "Medium", comment: "Profile: classification confidence")
+        default: String(localized: "Low", comment: "Profile: classification confidence")
         }
     }
 }
@@ -156,23 +156,23 @@ private struct ProfileComparison: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Atual × histórico").font(.title3.bold())
+            Text("Current vs. lifetime").font(.title3.bold())
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
                 GridRow {
-                    Text("")
-                    Text("Últimas \(Format.integer(profile.recentType.hands))").font(.caption.bold())
-                    Text("Histórico (\(Format.integer(profile.lifetimeType.hands)))").font(.caption.bold())
+                    Text(verbatim: "")
+                    Text("Last \(Format.integer(profile.recentType.hands))").font(.caption.bold())
+                    Text("Lifetime (\(Format.integer(profile.lifetimeType.hands)))").font(.caption.bold())
                 }
                 Divider().gridCellColumns(3)
-                row("Tipo", profile.recentType.type.name, profile.lifetimeType.type.name)
-                row("Nível", "\(profile.recentExperience.level.icon) \(profile.recentExperience.level.name)",
-                    "\(profile.lifetimeExperience.level.icon) \(profile.lifetimeExperience.level.name)")
+                row("Type", profile.recentType.type.localizedName, profile.lifetimeType.type.localizedName)
+                row("Level", "\(profile.recentExperience.level.icon) \(profile.recentExperience.level.localizedName)",
+                    "\(profile.lifetimeExperience.level.icon) \(profile.lifetimeExperience.level.localizedName)")
                 row("VPIP", Format.percent(profile.recentType.vpip), Format.percent(profile.lifetimeType.vpip))
                 row("PFR", Format.percent(profile.recentType.pfr), Format.percent(profile.lifetimeType.pfr))
                 row("AF", af(profile.recentType.aggressionFactor), af(profile.lifetimeType.aggressionFactor))
                 row("EV bb/100", ev(profile.recentExperience), ev(profile.lifetimeExperience))
             }
-            Text("O tipo e o nível vêm das últimas \(Format.integer(PlayerProfile.recentWindow)) mãos. O intervalo do EV é de 95%: com poucas mãos ele é largo.")
+            Text("Type and level come from the last \(Format.integer(PlayerProfile.recentWindow)) hands. The EV range is a 95 percent confidence interval, so it is wide with few hands.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -205,29 +205,35 @@ private struct NextLevelSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let next = experience.level.next {
-                Text("Para chegar a \(next.icon) \(next.name)").font(.title3.bold())
+                Text("To reach \(next.icon) \(next.localizedName)").font(.title3.bold())
             } else {
-                Text("Próximo nível").font(.title3.bold())
+                Text("Next level").font(.title3.bold())
             }
             if experience.toNextLevel.isEmpty {
-                Text(experience.level == .shark ? "Você está no nível mais alto. Mantenha a amostra crescendo." : "Nada pendente.")
-                    .foregroundStyle(.secondary)
+                Group {
+                    if experience.level == .shark {
+                        Text("You are at the top level. Keep the sample growing.")
+                    } else {
+                        Text("Nothing pending.")
+                    }
+                }
+                .foregroundStyle(.secondary)
             } else {
                 ForEach(experience.toNextLevel, id: \.self) { requirement in
                     Label {
-                        Text(verbatim: requirement.text)
+                        Text(verbatim: requirement.localizedText)
                     } icon: {
                         Image(systemName: "arrow.up.circle").foregroundStyle(.tint)
                     }
                 }
             }
             if !experience.redFlags.isEmpty {
-                Text("Red flags: \(experience.redFlags.map(\.name).joined(separator: ", "))")
+                Text("Red flags: \(experience.redFlags.map(\.name).formatted(.list(type: .and)))")
                     .font(.callout)
                     .foregroundStyle(.red)
             }
             if let prototype = PlayerClassifier.prototypes.first(where: { $0.type == type.type }) {
-                Text("Referência de \(type.type.name): VPIP \(Format.percent(prototype.vpip)), PFR \(Format.percent(prototype.pfr)), AF \(prototype.af.formatted(.number.precision(.fractionLength(1))))")
+                Text("\(type.type.localizedName) reference: VPIP \(Format.percent(prototype.vpip)), PFR \(Format.percent(prototype.pfr)), AF \(prototype.af.formatted(.number.precision(.fractionLength(1))))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -240,28 +246,28 @@ private struct SuggestionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Sugestões principais").font(.title3.bold())
+            Text("Top suggestions").font(.title3.bold())
             if let latest = suggestions.latest {
-                Text("Da análise de \(latest.createdAt, format: .dateTime.day().month().year()) (\(latest.periodLabel))")
+                Text("From the analysis of \(latest.createdAt, format: .dateTime.day().month().year()) (\(latest.periodLabel))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 ForEach(suggestions.topLeaks) { leak in
                     LeakCard(leak: leak, note: nil)
                 }
                 if !suggestions.plan.isEmpty {
-                    Text("Plano para a próxima sessão").font(.headline)
+                    Text("Plan for the next session").font(.headline)
                     ForEach(Array(suggestions.plan.enumerated()), id: \.offset) { index, item in
                         Text(verbatim: "\(index + 1). \(item)")
                     }
                 }
                 if !suggestions.recurring.isEmpty {
-                    Text("Leaks que se repetem").font(.headline).padding(.top, 6)
+                    Text("Recurring leaks").font(.headline).padding(.top, 6)
                     ForEach(suggestions.recurring) { item in
-                        LeakCard(leak: item.leak, note: "Em \(item.occurrences) das últimas \(CoachSuggestions.window) análises")
+                        LeakCard(leak: item.leak, note: "In \(item.occurrences) of the last \(CoachSuggestions.window) analyses")
                     }
                 }
             } else {
-                Text("Ainda não há análises do coach. Gere a primeira na aba Coach.")
+                Text("No coach analyses yet. Generate the first one in the Coach tab.")
                     .foregroundStyle(.secondary)
             }
         }
@@ -295,12 +301,12 @@ private struct EvolutionChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Evolução mensal").font(.title3.bold())
-            Text("Barra = EV bb/100 do mês; cor = tipo do mês (cinza com menos de \(Format.integer(PlayerClassifier.minimumHandsForType)) mãos).")
+            Text("Monthly evolution").font(.title3.bold())
+            Text("Bar = EV bb/100 for the month; color = type for the month (gray below \(Format.integer(PlayerClassifier.minimumHandsForType)) hands).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Chart(months) { month in
-                BarMark(x: .value("Mês", date(month)), y: .value("EV bb/100", month.evBBPer100 ?? 0))
+                BarMark(x: .value("Month", date(month)), y: .value("EV bb/100", month.evBBPer100 ?? 0))
                     .foregroundStyle(month.type.color.gradient)
             }
             .chartXAxis { AxisMarks(values: .stride(by: .month, count: max(1, months.count / 8))) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits)) } }
@@ -308,7 +314,7 @@ private struct EvolutionChart: View {
             HStack(spacing: 12) {
                 ForEach(PlayerType.allCases) { type in
                     Label {
-                        Text(verbatim: type.name)
+                        Text(verbatim: type.localizedName)
                     } icon: {
                         Circle().fill(type.color).frame(width: 8, height: 8)
                     }

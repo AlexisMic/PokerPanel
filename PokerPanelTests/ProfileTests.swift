@@ -49,4 +49,17 @@ struct ProfileTests {
         await importer.invalidateCaches()
         #expect(try await importer.profile() == data)
     }
+
+    @Test func profileTextsComeFromTheApp() {
+        // O PokerCore só tem os enums; cada caso precisa de nome e descrição próprios no app.
+        #expect(Set(PlayerType.allCases.map(\.localizedName)).count == PlayerType.allCases.count)
+        #expect(Set(PlayerExperience.allCases.map(\.localizedName)).count == PlayerExperience.allCases.count)
+        #expect(PlayerType.allCases.allSatisfy { !$0.localizedSummary.isEmpty })
+        #expect(PlayerExperience.allCases.allSatisfy { !$0.localizedSummary.isEmpty })
+
+        let all = ExperienceRequirement.fixRedFlags([.steal, .cbetFlop], count: 2).localizedText
+        let some = ExperienceRequirement.fixRedFlags([.steal, .cbetFlop], count: 1).localizedText
+        #expect(all.contains("Steal") && all.contains("C-bet flop"))
+        #expect(some != all && some.contains("1"))
+    }
 }
