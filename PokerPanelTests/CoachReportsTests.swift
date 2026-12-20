@@ -100,4 +100,23 @@ struct CoachReportsTests {
         try await importer.saveCoachReport(report)
         #expect(try await importer.coachReports() == [report])
     }
+
+    @Test func sessionsHaveStableKeysForTheirAnalysis() async throws {
+        let importer = try await AppFixtures.makeImporter()
+        _ = try await importer.importFiles(at: try AppFixtures.sessionFiles.map(AppFixtures.url), parser: AppFixtures.parser)
+        let sessions = try await importer.sessions()
+        #expect(!sessions.isEmpty)
+        let hands = AppFixtures.sessionFiles.flatMap { (try? AppFixtures.parser.parse(AppFixtures.text($0)).hands) ?? [] }
+        for session in sessions {
+            // A chave é uma mão do início da sessão.
+            #expect(hands.first { $0.handID == session.key }?.playedAt == session.start)
+        }
+        // Recalcular as sessões não muda as chaves.
+        try await importer.rebuildSessions()
+        #expect(try await importer.sessions().map(\.key) == sessions.map(\.key))
+
+        let report = try Self.report(0, sessionKey: sessions[0].key)
+        try await importer.saveCoachReport(report)
+        #expect(try await importer.coachReports().first?.sessionKey == sessions[0].key)
+    }
 }

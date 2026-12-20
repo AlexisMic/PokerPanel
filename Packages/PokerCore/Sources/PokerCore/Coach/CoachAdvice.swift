@@ -94,6 +94,9 @@ public enum CoachPrompt {
     - `previousLeaks`, quando vier, são os leaks da análise anterior com o valor da stat naquela época \
     (`valueThen`, mesma escala dos stats). Diga no `summary` quais melhoraram, pioraram ou continuam, comparando com \
     os stats deste período, e repita o leak (mesmo `leakKey`) só se ele continuar.
+    - `scope.kind` = "session": o JSON é uma única sessão (duração, mesas e mãos por hora em `scope`). Com algumas \
+    centenas de mãos as stats são só indicativas: foque nas mãos-chave e diga se os leaks de `previousLeaks` \
+    apareceram ou não nesta sessão. Não declare leak novo só pela stat de uma sessão.
     - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
     - Não invente números nem mãos que não estejam no JSON.
     """

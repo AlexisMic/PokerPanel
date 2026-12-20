@@ -10,6 +10,9 @@ struct DashboardView: View {
         let snapshot = model.snapshot
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if let session = model.sessionOffer {
+                    SessionOfferBanner(session: session)
+                }
                 SummaryTiles(snapshot: snapshot)
 
                 if model.curve.points.count > 1 {
@@ -38,7 +41,7 @@ struct DashboardView: View {
                         Text("No sessions in this period.").foregroundStyle(.secondary)
                     } else {
                         ForEach(model.sessions.prefix(Self.sessionLimit)) { session in
-                            SessionRow(session: session)
+                            SessionRow(session: session, analyzed: model.report(for: session) != nil)
                             Divider()
                         }
                         if model.sessions.count > Self.sessionLimit {

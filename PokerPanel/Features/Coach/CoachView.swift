@@ -9,6 +9,35 @@ struct CoachView: View {
     @State private var selection: CoachReport.ID?
     @State private var replayHandID: String?
     @State private var copied = false
+    @State private var filter: ReportFilter = .all
+
+    enum ReportFilter: String, CaseIterable, Identifiable {
+        case all, sessions, periods
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .all: String(localized: "All", comment: "Coach reports filter")
+            case .sessions: String(localized: "Sessions", comment: "Coach reports filter")
+            case .periods: String(localized: "Periods", comment: "Coach reports filter")
+            }
+        }
+    }
+
+    private var reports: [CoachReport] {
+        switch filter {
+        case .all: model.coachReports
+        case .sessions: model.coachReports.filter { $0.sessionKey != nil }
+        case .periods: model.coachReports.filter { $0.sessionKey == nil }
+        }
+    }
+
+    private var filterPicker: some View {
+        Picker("Show", selection: $filter) {
+            ForEach(ReportFilter.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
 
     var body: some View {
         Group {
@@ -44,8 +73,9 @@ struct CoachView: View {
         List {
             // Sem `.borderless`, um toque na linha dispara todos os botões dela.
             Section { actions.buttonStyle(.borderless) }
-            Section("Analyses") {
-                ForEach(model.coachReports) { report in
+            Section {
+                filterPicker
+                ForEach(reports) { report in
                     NavigationLink(value: report.id) { CoachReportRow(report: report) }
                         .swipeActions {
                             Button("Delete", role: .destructive) { model.deleteReport(report) }
@@ -55,6 +85,8 @@ struct CoachView: View {
                     Text("No analyses yet. Pick a period and run the first one.")
                         .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("Analyses")
             }
         }
         .navigationDestination(for: CoachReport.ID.self) { id in
@@ -79,8 +111,9 @@ struct CoachView: View {
         HSplitView {
             VStack(alignment: .leading, spacing: 0) {
                 actions.padding(12)
+                filterPicker.padding(.horizontal, 12).padding(.bottom, 8)
                 Divider()
-                List(model.coachReports, selection: $selection) { report in
+                List(reports, selection: $selection) { report in
                     CoachReportRow(report: report)
                         .contextMenu {
                             Button("Delete", role: .destructive) { model.deleteReport(report) }
@@ -96,7 +129,7 @@ struct CoachView: View {
             .frame(minWidth: 240, idealWidth: 260, maxWidth: 320, maxHeight: .infinity)
 
             Group {
-                if let report = model.coachReports.first(where: { $0.id == selection }) ?? (selection == nil ? model.coachReports.first : nil) {
+                if let report = reports.first(where: { $0.id == selection }) ?? (selection == nil ? reports.first : nil) {
                     CoachReportView(report: report) { replayHandID = $0 }
                 } else {
                     ContentUnavailableView("Select an analysis", systemImage: "text.bubble")
@@ -150,7 +183,8 @@ struct CoachReportRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(report.periodLabel).font(.headline)
+            Label(report.periodLabel, systemImage: report.sessionKey == nil ? "calendar" : "suit.spade")
+                .font(.headline)
             Text(report.createdAt, format: .dateTime.day().month().hour().minute())
                 .font(.caption).foregroundStyle(.secondary)
             Text("\(report.export.results.hands) hands · US$\(String(format: "%.3f", report.costUSD))")

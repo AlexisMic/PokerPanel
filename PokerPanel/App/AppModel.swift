@@ -293,6 +293,8 @@ final class AppModel {
         let time = Date.now.formatted(date: .omitted, time: .shortened)
         guard !changed.isEmpty else {
             autoImportStatus = String(localized: "Watching the folder · checked at \(time)")
+            // Sem mãos novas a sessão pode ter acabado de "fechar" (30 min desde a última mão).
+            updateSessionOffer()
             return
         }
         guard let report = await runImport(changed) else { return }
@@ -332,6 +334,7 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "Failed to load data: \(error.localizedDescription)")
         }
+        updateSessionOffer()
         await loadHands()
     }
 
@@ -366,6 +369,7 @@ final class AppModel {
     func loadCoachReports() async {
         do {
             coachReports = try await sharedImporter().coachReports()
+            updateSessionOffer()
         } catch {
             errorMessage = String(localized: "Couldn't load coach reports: \(error.localizedDescription)")
         }
@@ -388,8 +392,19 @@ final class AppModel {
     /// Monta o export do período selecionado (stats, posições, EV e mãos-chave), com o perfil do Hero
     /// (últimas 10 mil mãos) e os leaks da análise anterior para o coach acompanhar a evolução.
     func buildCoachExport() async throws -> CoachExport {
+        try await buildCoachExport(range: period.range(), label: period.title, scope: .period)
+    }
+
+    /// Export de uma sessão: o mesmo recorte, nos horários da sessão.
+    func buildCoachExport(for session: SessionSummary) async throws -> CoachExport {
+        try await buildCoachExport(
+            range: session.start...session.end, label: Self.sessionLabel(session),
+            scope: .session(start: session.start, end: session.end, hands: session.handCount, tables: session.tables.count)
+        )
+    }
+
+    private func buildCoachExport(range: ClosedRange<Date>, label: String, scope: CoachExport.Scope) async throws -> CoachExport {
         let importer = await sharedImporter()
-        let range = period.range()
         let dashboard = try await importer.dashboard(in: range)
         let sessions = try await importer.sessions(in: range)
         let keyHands = try await importer.coachKeyHands(in: range)
@@ -397,36 +412,134 @@ final class AppModel {
         let previous = coachReports.first.map {
             CoachExport.PreviousLeak.from(advice: $0.advice, export: $0.export, date: $0.createdAt)
         } ?? []
-        let start = sessions.last?.start ?? range.lowerBound
-        let end = sessions.first?.end ?? range.upperBound
+        let start = sessions.first?.start ?? range.lowerBound
+        let end = sessions.last?.end ?? range.upperBound
         return CoachExport(snapshot: DashboardSnapshot(counts: dashboard.counts), sessions: sessions.count,
-                           period: period.title, start: start, end: end, keyHands: keyHands,
-                           profile: profile.recentType.type == .unknown ? nil : profile, previousLeaks: previous)
+                           period: label, start: start, end: end, keyHands: keyHands,
+                           profile: profile.recentType.type == .unknown ? nil : profile, previousLeaks: previous,
+                           scope: scope)
+    }
+
+    static func sessionLabel(_ session: SessionSummary) -> String {
+        let date = session.start.formatted(.dateTime.day().month(.abbreviated).hour().minute())
+        return String(localized: "Session \(date)", comment: "Coach report title for one session, with its start date and time")
     }
 
     func requestAdvice() async {
-        guard !isAdvising else { return }
+        await runAdvice(label: period.title, sessionKey: nil) { try await self.buildCoachExport() }
+    }
+
+    func analyzeSession(_ session: SessionSummary) async {
+        await runAdvice(label: Self.sessionLabel(session), sessionKey: session.key) {
+            try await self.buildCoachExport(for: session)
+        }
+        updateSessionOffer()
+    }
+
+    /// - Returns: o relatório salvo, ou `nil` se falhou (erro já mostrado).
+    @discardableResult
+    private func runAdvice(label: String, sessionKey: String?, export build: () async throws -> CoachExport) async -> CoachReport? {
+        guard !isAdvising else { return nil }
         coachProgress = 0
         defer { coachProgress = nil }
         do {
-            let export = try await buildCoachExport()
+            let export = try await build()
             guard export.results.hands > 0 else {
                 errorMessage = String(localized: "There are no hands in the selected period.")
-                return
+                return nil
             }
             let outcome = try await advisor.advise(exportJSON: export.jsonString(), apiKey: KeychainStore.load()) { [weak self] chars in
                 Task { @MainActor in
                     if self?.coachProgress != nil { self?.coachProgress = chars }
                 }
             }
-            let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: period.title, export: export,
-                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD)
+            let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: label, export: export,
+                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD, sessionKey: sessionKey)
             try await sharedImporter().saveCoachReport(report)
             coachReports.insert(report, at: 0)
+            return report
         } catch {
             errorMessage = error.localizedDescription
+            return nil
         }
     }
+
+    // MARK: Análise por sessão
+
+    /// Sessão recém-encerrada que o app oferece para analisar (só no Mac, para não pagar duas vezes com o iCloud).
+    private(set) var sessionOffer: SessionSummary?
+    private static let dismissedSessionsKey = "dismissedSessionCoach"
+    private static let autoRunsKey = "autoSessionCoachRuns"
+    static let autoAnalyzeKey = "autoAnalyzeSessions"
+
+    /// Gera a análise sozinho quando uma sessão termina (desligado por padrão; limite diário).
+    var autoAnalyzeSessions: Bool = UserDefaults.standard.bool(forKey: AppModel.autoAnalyzeKey) {
+        didSet {
+            UserDefaults.standard.set(autoAnalyzeSessions, forKey: Self.autoAnalyzeKey)
+            #if os(macOS)
+            if autoAnalyzeSessions { SessionNotifier.requestAuthorization() }
+            #endif
+        }
+    }
+
+    var analyzedSessionKeys: Set<String> { Set(coachReports.compactMap(\.sessionKey)) }
+
+    func report(for session: SessionSummary) -> CoachReport? {
+        coachReports.first { $0.sessionKey == session.key }
+    }
+
+    func dismissSessionOffer() {
+        guard let key = sessionOffer?.key else { return }
+        var dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedSessionsKey) ?? [])
+        dismissed.insert(key)
+        // Só as mais recentes importam: guarda as últimas 50.
+        UserDefaults.standard.set(Array(dismissed.sorted().suffix(50)), forKey: Self.dismissedSessionsKey)
+        sessionOffer = nil
+    }
+
+    /// Recalcula a oferta (e, no modo automático, gera a análise). Chamado depois de importar, de mudanças
+    /// do iCloud, de carregar relatórios e a cada checagem do auto-import (a sessão fecha 30 min depois da última mão).
+    func updateSessionOffer() {
+        #if os(macOS)
+        Task { await refreshSessionOffer() }
+        #endif
+    }
+
+    #if os(macOS)
+    private func refreshSessionOffer() async {
+        guard let all = try? await sharedImporter().sessions() else { return }
+        let candidates = all.map { SessionCoachPolicy.Candidate(key: $0.key, end: $0.end, hands: $0.handCount) }
+        let dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedSessionsKey) ?? [])
+        let chosen = SessionCoachPolicy.sessionToOffer(candidates, analyzed: analyzedSessionKeys, dismissed: dismissed, now: .now)
+        let session = chosen.flatMap { candidate in all.first { $0.key == candidate.key } }
+        sessionOffer = hasAPIKey ? session : nil
+        guard let session, hasAPIKey, autoAnalyzeSessions, !isAdvising,
+              SessionCoachPolicy.shouldAutoAnalyze(autoRunsToday: autoRunsToday()) else { return }
+        registerAutoRun()
+        let label = Self.sessionLabel(session)
+        let report = await runAdvice(label: label, sessionKey: session.key) { try await self.buildCoachExport(for: session) }
+        sessionOffer = nil
+        if let report { SessionNotifier.post(sessionLabel: label, summary: report.advice.summary) }
+    }
+
+    private func autoRunsToday() -> Int {
+        let runs = UserDefaults.standard.dictionary(forKey: Self.autoRunsKey) as? [String: Int] ?? [:]
+        return runs[Self.dayKey(.now)] ?? 0
+    }
+
+    private func registerAutoRun() {
+        let today = Self.dayKey(.now)
+        var runs = UserDefaults.standard.dictionary(forKey: Self.autoRunsKey) as? [String: Int] ?? [:]
+        runs = runs.filter { $0.key == today } // só o dia atual interessa
+        runs[today, default: 0] += 1
+        UserDefaults.standard.set(runs, forKey: Self.autoRunsKey)
+    }
+
+    private static func dayKey(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+    #endif
 
     func deleteReport(_ report: CoachReport) {
         coachReports.removeAll { $0.id == report.id }

@@ -145,6 +145,17 @@
         }
       }
     },
+    "%@ · %lld hands · %@" : {
+      "comment" : "Session banner: duration, hands, result",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld mãos · %3$@"
+          }
+        }
+      }
+    },
     "%@ · fees %@" : {
       "comment" : "Replayer payout followed by rake/jackpot",
       "localizations" : {
@@ -666,12 +677,62 @@
         }
       }
     },
+    "Analyze (~US$0.07)" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar (~US$ 0,07)"
+          }
+        }
+      }
+    },
+    "Analyze Again" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar de novo"
+          }
+        }
+      }
+    },
     "Analyze Period" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analisar período"
+          }
+        }
+      }
+    },
+    "Analyze Session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar sessão"
+          }
+        }
+      }
+    },
+    "Analyze new sessions automatically" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar sessões novas automaticamente"
+          }
+        }
+      }
+    },
+    "Analyzed by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisada pelo coach"
           }
         }
       }
@@ -895,6 +956,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coach (API da Anthropic)"
+          }
+        }
+      }
+    },
+    "Coach analysis ready" : {
+      "comment" : "System notification title",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análise do coach pronta"
           }
         }
       }
@@ -1799,6 +1871,16 @@
         }
       }
     },
+    "New session: analyze it with the coach?" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão nova: analisar com o coach?"
+          }
+        }
+      }
+    },
     "Newest" : {
       "localizations" : {
         "pt-BR" : {
@@ -1931,6 +2013,16 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        }
+      }
+    },
     "Not enough hands to assess yet." : {
       "localizations" : {
         "pt-BR" : {
@@ -1981,6 +2073,16 @@
         }
       }
     },
+    "Off: the app asks when a session with %lld or more hands ends. On: it analyzes by itself, up to %lld sessions a day, and notifies you." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligado: o app pergunta quando termina uma sessão com %1$lld mãos ou mais. Ligado: analisa sozinho, até %2$lld sessões por dia, e avisa você."
+          }
+        }
+      }
+    },
     "On. Last change received at %@." : {
       "localizations" : {
         "pt-BR" : {
@@ -1997,6 +2099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ligado. Aguardando mudanças de outros aparelhos."
+          }
+        }
+      }
+    },
+    "Open Analysis" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir análise"
           }
         }
       }
@@ -2057,6 +2169,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Período: %@"
+          }
+        }
+      }
+    },
+    "Periods" : {
+      "comment" : "Coach reports filter",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Períodos"
           }
         }
       }
@@ -2455,6 +2578,17 @@
         }
       }
     },
+    "Session %@" : {
+      "comment" : "Coach report title for one session, with its start date and time",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão %@"
+          }
+        }
+      }
+    },
     "Sessions" : {
       "localizations" : {
         "pt-BR" : {
@@ -2502,6 +2636,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tubarão"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
           }
         }
       }

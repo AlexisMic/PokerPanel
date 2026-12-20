@@ -1,3 +1,4 @@
+import PokerCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -94,6 +95,13 @@ struct SettingsView: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                #if os(macOS)
+                Toggle("Analyze new sessions automatically", isOn: $model.autoAnalyzeSessions)
+                    .disabled(!model.hasAPIKey)
+                Text("Off: the app asks when a session with \(SessionCoachPolicy.minimumHands) or more hands ends. On: it analyzes by itself, up to \(SessionCoachPolicy.dailyAutoLimit) sessions a day, and notifies you.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #endif
                 Text("Create the key at console.anthropic.com → API Keys. It stays only in this device's Keychain (it doesn't go to iCloud). Each analysis uses Claude Opus 5.5 and costs about US$0.05 to $0.10.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
