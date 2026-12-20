@@ -8,7 +8,6 @@ struct CoachView: View {
     #endif
     @State private var selection: CoachReport.ID?
     @State private var replayHandID: String?
-    @State private var copied = false
     @State private var filter: ReportFilter = .all
 
     enum ReportFilter: String, CaseIterable, Identifiable {
@@ -164,16 +163,6 @@ struct CoachView: View {
                         .font(.caption)
                 }
             }
-            Button(copied ? "JSON Copied" : "Copy Period JSON", systemImage: copied ? "checkmark" : "doc.on.doc") {
-                Task {
-                    guard let export = try? await model.buildCoachExport() else { return }
-                    Pasteboard.copy(CoachPrompt.userMessage(exportJSON: export.jsonString(), language: .current))
-                    copied = true
-                    try? await Task.sleep(for: .seconds(2))
-                    copied = false
-                }
-            }
-            .help("Copies the period data to paste into any chat, without using the API.")
         }
     }
 }
@@ -213,7 +202,14 @@ struct CoachReportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(report.periodLabel).font(.title2.bold())
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(report.periodLabel).font(.title2.bold())
+                        Spacer()
+                        ShareLink(item: CoachReportShare(report: report), preview: SharePreview(report.periodLabel)) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        .help("Share this analysis as a PDF")
+                    }
                     AnalysisProfileCard(export: report.export)
                     Text(advice.summary)
                     Label(advice.sampleWarning, systemImage: "chart.bar.doc.horizontal")

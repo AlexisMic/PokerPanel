@@ -1052,16 +1052,6 @@
         }
       }
     },
-    "Copies the period data to paste into any chat, without using the API." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia os dados do período para colar em qualquer chat, sem usar a API."
-          }
-        }
-      }
-    },
     "Copy Error Details" : {
       "localizations" : {
         "pt-BR" : {
@@ -1072,12 +1062,12 @@
         }
       }
     },
-    "Copy Period JSON" : {
+    "Couldn't create the file to share." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar JSON do período"
+            "value" : "Não foi possível criar o arquivo para compartilhar."
           }
         }
       }
@@ -1758,16 +1748,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chave da API inválida (401). Confira em Ajustes."
-          }
-        }
-      }
-    },
-    "JSON Copied" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JSON copiado"
           }
         }
       }
@@ -2869,6 +2849,36 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar"
+          }
+        }
+      }
+    },
+    "Share this analysis as a PDF" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar esta análise em PDF"
+          }
+        }
+      }
+    },
+    "Share this moment of the hand as an image" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar este momento da mão como imagem"
+          }
+        }
+      }
+    },
     "Shark" : {
       "comment" : "Player level: strongest",
       "localizations" : {
@@ -3695,6 +3705,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "linha desconhecida: %@"
+          }
+        }
+      }
+    },
+    "· poker analysis and coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· análise e coach de poker"
           }
         }
       }

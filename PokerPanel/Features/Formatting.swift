@@ -21,6 +21,11 @@ enum Format {
 
     static func integer(_ value: Int) -> String { value.formatted(.number) }
 
+    /// Valor em dólar no locale do app, sem sinal (replayer e imagens de compartilhar).
+    static func money(_ cents: Cents) -> String {
+        (Double(cents.value) / 100).formatted(.currency(code: "USD"))
+    }
+
     static func reading(_ reading: StatReading) -> String {
         switch reading.stat.kind {
         case .percentage: percent(reading.value)

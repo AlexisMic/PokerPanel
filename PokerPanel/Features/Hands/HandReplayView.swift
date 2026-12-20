@@ -40,7 +40,7 @@ struct HandReplayView: View {
             HStack {
                 Text(handID).font(.headline).textSelection(.enabled)
                 Spacer()
-                Text("Pot \(step.pot.description)").font(.headline).monospacedDigit()
+                Text("Pot \(Format.money(step.pot))").font(.headline).monospacedDigit()
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -69,6 +69,12 @@ struct HandReplayView: View {
                 Button("Next", systemImage: "chevron.right") { stepIndex = min(replay.steps.count - 1, stepIndex + 1) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
                 Button("End", systemImage: "forward.end.fill") { stepIndex = replay.steps.count - 1 }
+                Spacer()
+                ShareLink(item: HandShare(replay: replay, stepIndex: stepIndex),
+                          preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .help("Share this moment of the hand as an image")
             }
             .labelStyle(.iconOnly)
 
@@ -103,9 +109,9 @@ private struct PlayerRow: View {
                 .frame(width: 64, alignment: .leading)
             Spacer()
             if player.committed.value > 0 {
-                Text(player.committed.description).monospacedDigit().foregroundStyle(.orange)
+                Text(verbatim: Format.money(player.committed)).monospacedDigit().foregroundStyle(.orange)
             }
-            Text(player.stack.description)
+            Text(verbatim: Format.money(player.stack))
                 .monospacedDigit()
                 .frame(width: 70, alignment: .trailing)
             Text(verbatim: bigBlind.value > 0 ? "\(Format.decimal(Double(player.stack.value) / Double(bigBlind.value))) bb" : "")
