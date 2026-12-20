@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "player_calling_station.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
