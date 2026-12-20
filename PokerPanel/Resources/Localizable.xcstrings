@@ -870,6 +870,16 @@
         }
       }
     },
+    "Can't open your PokerPanel data" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir os dados do PokerPanel"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "pt-BR" : {
@@ -988,6 +998,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copia os dados do período para colar em qualquer chat, sem usar a API."
+          }
+        }
+      }
+    },
+    "Copy Error Details" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar detalhes do erro"
           }
         }
       }
@@ -1168,6 +1188,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apagar"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes"
           }
         }
       }
@@ -2204,6 +2234,16 @@
         }
       }
     },
+    "PokerPanel couldn't open its database. Copy the error details and try again after restarting the app." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PokerPanel não conseguiu abrir o banco. Copie os detalhes do erro e tente de novo depois de reiniciar o app."
+          }
+        }
+      }
+    },
     "Pos" : {
       "localizations" : {
         "pt-BR" : {
@@ -2301,6 +2341,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O progresso compara a stat na época da análise com as suas últimas %@ mãos."
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sair"
           }
         }
       }
@@ -2646,6 +2696,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar"
+          }
+        }
+      }
+    },
+    "Show Database in Finder" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar banco no Finder"
           }
         }
       }
@@ -3174,6 +3234,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Você está no nível mais alto. Mantenha a amostra crescendo."
+          }
+        }
+      }
+    },
+    "Your database was updated by a newer version of PokerPanel, and this version can't read it. Open the latest version of the app." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu banco foi atualizado por uma versão mais nova do PokerPanel, e esta versão não consegue lê-lo. Abra a versão mais recente do app."
+          }
+        }
+      }
+    },
+    "Your hands and reports were not changed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas mãos e relatórios não foram alterados."
           }
         }
       }

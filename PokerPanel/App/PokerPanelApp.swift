@@ -3,8 +3,9 @@ import SwiftUI
 
 @main
 struct PokerPanelApp: App {
-    let container: ModelContainer
-    @State private var model: AppModel
+    let container: ModelContainer?
+    let storeFailure: StoreOpenFailure?
+    @State private var model: AppModel?
 
     init() {
         let syncRequested = UserDefaults.standard.bool(forKey: AppModel.syncKey)
@@ -18,36 +19,48 @@ struct PokerPanelApp: App {
                 syncError = String(localized: "iCloud unavailable, using this device only: \(error.localizedDescription)")
             }
         }
-        let container: ModelContainer
-        if let cloudContainer {
-            container = cloudContainer
-        } else {
+        var container = cloudContainer
+        var storeFailure: StoreOpenFailure?
+        if container == nil {
             do {
                 container = try PokerPanelStore.makeContainer()
             } catch {
-                fatalError("Não foi possível abrir o banco do PokerPanel: \(error)")
+                // Ex.: banco migrado por uma versão mais nova (unknownDataStoreSchema). Mostra a tela de erro,
+                // sem tocar no arquivo.
+                storeFailure = StoreOpenFailure(error)
             }
         }
         self.container = container
-        _model = State(initialValue: AppModel(container: container, syncActive: cloudContainer != nil, syncError: syncError))
+        self.storeFailure = storeFailure
+        _model = State(initialValue: container.map {
+            AppModel(container: $0, syncActive: cloudContainer != nil, syncError: syncError)
+        })
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(model)
-                .task { await model.start() }
+            if let model, let container {
+                RootView()
+                    .environment(model)
+                    .task { await model.start() }
+                    .modelContainer(container)
+            } else if let storeFailure {
+                StoreErrorView(failure: storeFailure)
+            }
         }
-        .modelContainer(container)
         .commands {
             CommandGroup(after: .newItem) {
-                ImportCommand(model: model)
+                if let model {
+                    ImportCommand(model: model)
+                }
             }
         }
         #if os(macOS)
         Settings {
-            SettingsView()
-                .environment(model)
+            if let model {
+                SettingsView()
+                    .environment(model)
+            }
         }
         #endif
     }
