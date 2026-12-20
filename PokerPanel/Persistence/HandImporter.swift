@@ -34,6 +34,22 @@ struct ImportReport: Sendable, Equatable {
     }
 }
 
+/// Perfil do Hero pronto para a UI.
+struct ProfileData: Sendable, Equatable {
+    struct Month: Sendable, Equatable, Identifiable {
+        let period: ReportPeriod
+        let hands: Int
+        /// `unknown` em meses com menos de `PlayerClassifier.minimumHandsForType` mãos.
+        let type: PlayerType
+        let evBBPer100: Double?
+        var id: String { period.id }
+    }
+
+    let profile: PlayerProfile
+    /// Mais antigo primeiro.
+    let months: [Month]
+}
+
 struct SessionSummary: Sendable, Equatable, Identifiable {
     var id: Date { start }
     let start: Date
@@ -59,6 +75,8 @@ actor HandImporter {
     private var knownIDs: Set<String>?
     /// Sessões derivadas das mãos (ordem cronológica). `nil` = recalcular na próxima consulta.
     private var sessionCache: [SessionSummary]?
+    /// Perfil do Hero (não depende do período). Invalida junto com as sessões.
+    private var profileCache: ProfileData?
 
     // MARK: Importação
 
@@ -204,6 +222,7 @@ actor HandImporter {
     /// é dado derivado e, no CloudKit, duplicaria entre aparelhos.
     func rebuildSessions() throws {
         sessionCache = nil
+        profileCache = nil
         _ = try allSessions()
     }
 
@@ -226,6 +245,48 @@ actor HandImporter {
         }
         sessionCache = sessions
         return sessions
+    }
+
+    // MARK: Perfil
+
+    /// Perfil das últimas `PlayerProfile.recentWindow` mãos e do histórico, mais a evolução mensal.
+    /// Lê os facts de todas as mãos uma vez e guarda em cache até a próxima importação ou mudança remota.
+    func profile() throws -> ProfileData {
+        if let profileCache { return profileCache }
+        var descriptor = FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.playedAt, order: .reverse)])
+        descriptor.propertiesToFetch = [\.facts, \.playedAt]
+        var recent = StatCounts(), lifetime = StatCounts()
+        var recentEV: [Double] = [], lifetimeEV: [Double] = []
+        var byMonth: [DateComponents: StatCounts] = [:]
+        let calendar = Calendar.current
+        for (index, record) in try modelContext.fetch(descriptor).enumerated() {
+            let facts = FactsCodec.decode(record.facts)
+            let ev = facts.sum("ev_net_bb")
+            lifetime.merge(facts)
+            lifetimeEV.append(ev)
+            if index < PlayerProfile.recentWindow {
+                recent.merge(facts)
+                recentEV.append(ev)
+            }
+            byMonth[calendar.dateComponents([.year, .month], from: record.playedAt), default: StatCounts()].merge(facts)
+        }
+        let profile = PlayerProfile(
+            recent: recent, lifetime: lifetime,
+            recentStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: recentEV),
+            lifetimeStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: lifetimeEV)
+        )
+        let months = byMonth.compactMap { key, counts -> ProfileData.Month? in
+            guard let year = key.year, let month = key.month else { return nil }
+            return ProfileData.Month(
+                period: .month(year: year, month: month), hands: counts["hands"],
+                type: PlayerClassifier.type(for: counts).type,
+                evBBPer100: counts["hands"] > 0 ? counts.sum("ev_net_bb") / Double(counts["hands"]) * 100 : nil
+            )
+        }
+        .sorted { $0.period.id < $1.period.id }
+        let data = ProfileData(profile: profile, months: months)
+        profileCache = data
+        return data
     }
 
     // MARK: Sync
@@ -282,6 +343,7 @@ actor HandImporter {
     func invalidateCaches() {
         knownIDs = nil
         sessionCache = nil
+        profileCache = nil
     }
 
     // MARK: Consultas
@@ -424,6 +486,7 @@ actor HandImporter {
             }
             try modelContext.save()
         }
+        if updated > 0 { profileCache = nil }
         return updated
     }
 

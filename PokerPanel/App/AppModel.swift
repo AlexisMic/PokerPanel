@@ -41,6 +41,8 @@ final class AppModel {
     private(set) var sessions: [SessionSummary] = []
     private(set) var months: [ReportPeriod] = []
     private(set) var totalHands = 0
+    /// Perfil do Hero (últimas 10 mil mãos e histórico). Não segue o filtro de período.
+    private(set) var profileData: ProfileData?
     private(set) var isLoading = false
     private(set) var importProgress: ImportProgress?
     var lastReport: ImportReport?
@@ -176,6 +178,7 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "Failed to recalculate stats: \(error.localizedDescription)")
         }
+        loadCoachReports()
         await refresh()
         #if os(macOS)
         resumeAutoImport()
@@ -312,7 +315,9 @@ final class AppModel {
             let sessions = try await importer.sessions(in: range)
             let months = try await importer.availableMonths()
             let total = try await importer.handCount()
+            let profile = try await importer.profile()
             guard current == generation else { return }
+            profileData = profile
             snapshot = DashboardSnapshot(counts: dashboard.counts)
             curve = dashboard.curve
             self.sessions = sessions
@@ -350,6 +355,7 @@ final class AppModel {
     private(set) var coachProgress: Int?
     private(set) var hasAPIKey = KeychainStore.load() != nil
     var isAdvising: Bool { coachProgress != nil }
+    var coachSuggestions: CoachSuggestions { CoachSuggestions(reports: coachReports) }
 
     func loadCoachReports() {
         coachReports = reportStore.loadAll()
