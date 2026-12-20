@@ -429,6 +429,36 @@ final class AppModel {
         await runAdvice(label: period.title, sessionKey: nil) { try await self.buildCoachExport() }
     }
 
+    // MARK: Consentimento
+
+    /// Aceite para enviar dados ao coach, salvo só neste aparelho.
+    private(set) var coachConsent: CoachConsent? = CoachConsent.load(from: .standard)
+    var hasCoachConsent: Bool { CoachConsent.allowsSending(coachConsent) }
+    /// Análise pedida sem consentimento: abre a tela de consentimento e roda se o usuário aceitar.
+    var pendingConsent: CoachConsentRequest?
+
+    /// Grava o aceite e roda a análise que estava esperando, se houver.
+    func acceptCoachConsent() async {
+        let consent = CoachConsent(acceptedAt: .now)
+        consent.save(to: .standard)
+        coachConsent = consent
+        guard let request = pendingConsent else { return }
+        pendingConsent = nil
+        await runAdvice(label: request.label, sessionKey: request.sessionKey, export: request.export)
+        if request.sessionKey != nil { updateSessionOffer() }
+    }
+
+    func declineCoachConsent() {
+        pendingConsent = nil
+    }
+
+    /// Revoga o aceite. A próxima análise volta a pedir; a análise automática desliga.
+    func revokeCoachConsent() {
+        CoachConsent.revoke(in: .standard)
+        coachConsent = nil
+        autoAnalyzeSessions = false
+    }
+
     func analyzeSession(_ session: SessionSummary) async {
         await runAdvice(label: Self.sessionLabel(session), sessionKey: session.key) {
             try await self.buildCoachExport(for: session)
@@ -436,10 +466,18 @@ final class AppModel {
         updateSessionOffer()
     }
 
-    /// - Returns: o relatório salvo, ou `nil` se falhou (erro já mostrado).
+    /// - Parameter automatic: análise que o usuário não pediu agora (modo automático do Mac). Sem consentimento
+    ///   ela não roda e não abre a tela de consentimento.
+    /// - Returns: o relatório salvo, ou `nil` se falhou (erro já mostrado) ou se ficou esperando o consentimento.
     @discardableResult
-    private func runAdvice(label: String, sessionKey: String?, export build: () async throws -> CoachExport) async -> CoachReport? {
+    private func runAdvice(label: String, sessionKey: String?, automatic: Bool = false,
+                           export build: @escaping @MainActor () async throws -> CoachExport) async -> CoachReport? {
         guard !isAdvising else { return nil }
+        // Único ponto de envio para a Anthropic: o consentimento (App Store 5.1.2(i)) é checado aqui.
+        guard hasCoachConsent else {
+            if !automatic { pendingConsent = CoachConsentRequest(label: label, sessionKey: sessionKey, export: build) }
+            return nil
+        }
         coachProgress = 0
         defer { coachProgress = nil }
         do {
@@ -513,11 +551,13 @@ final class AppModel {
         let chosen = SessionCoachPolicy.sessionToOffer(candidates, analyzed: analyzedSessionKeys, dismissed: dismissed, now: .now)
         let session = chosen.flatMap { candidate in all.first { $0.key == candidate.key } }
         sessionOffer = hasAPIKey ? session : nil
-        guard let session, hasAPIKey, autoAnalyzeSessions, !isAdvising,
+        guard let session, hasAPIKey, hasCoachConsent, autoAnalyzeSessions, !isAdvising,
               SessionCoachPolicy.shouldAutoAnalyze(autoRunsToday: autoRunsToday()) else { return }
         registerAutoRun()
         let label = Self.sessionLabel(session)
-        let report = await runAdvice(label: label, sessionKey: session.key) { try await self.buildCoachExport(for: session) }
+        let report = await runAdvice(label: label, sessionKey: session.key, automatic: true) {
+            try await self.buildCoachExport(for: session)
+        }
         sessionOffer = nil
         if let report { SessionNotifier.post(sessionLabel: label, summary: report.advice.summary) }
     }
@@ -586,4 +626,12 @@ extension ReportPeriod {
     }
 
     static let presets: [ReportPeriod] = [.today, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
+}
+
+/// Análise que espera o consentimento do coach.
+struct CoachConsentRequest: Identifiable {
+    let id = UUID()
+    let label: String
+    let sessionKey: String?
+    let export: @MainActor () async throws -> CoachExport
 }

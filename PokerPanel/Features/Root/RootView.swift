@@ -82,6 +82,11 @@ struct RootView: View {
                     ImportReportView(report: report)
                 }
             }
+            .sheet(item: $model.pendingConsent) { request in
+                CoachConsentView(acceptTitle: "Allow and Analyze", preview: request.export,
+                                 onAccept: { Task { await model.acceptCoachConsent() } },
+                                 onDecline: { model.declineCoachConsent() })
+            }
             #if os(iOS)
             .sheet(isPresented: $model.isShowingSettings) {
                 NavigationStack {

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var key = ""
     @State private var isPickingFolder = false
     @State private var language = AppLanguageStore().selection
+    @State private var isReviewingConsent = false
 
     var body: some View {
         @Bindable var model = model
@@ -76,6 +77,21 @@ struct SettingsView: View {
             }
 
             Section("Coach (Anthropic API)") {
+                LabeledContent("Data sharing") {
+                    if let consent = model.coachConsent, model.hasCoachConsent {
+                        HStack {
+                            Text("Allowed on \(consent.acceptedAt.formatted(date: .abbreviated, time: .omitted))")
+                                .foregroundStyle(.secondary)
+                            Button("Revoke", role: .destructive) { model.revokeCoachConsent() }
+                        }
+                    } else {
+                        HStack {
+                            Text("Not allowed").foregroundStyle(.secondary)
+                            Button("Review…") { isReviewingConsent = true }
+                        }
+                    }
+                }
+                Link("Privacy Policy", destination: PrivacyPolicy.url)
                 if model.hasAPIKey {
                     LabeledContent("Key") {
                         HStack {
@@ -97,7 +113,7 @@ struct SettingsView: View {
                 }
                 #if os(macOS)
                 Toggle("Analyze new sessions automatically", isOn: $model.autoAnalyzeSessions)
-                    .disabled(!model.hasAPIKey)
+                    .disabled(!model.hasAPIKey || !model.hasCoachConsent)
                 Text("Off: the app asks when a session with \(SessionCoachPolicy.minimumHands) or more hands ends. On: it analyzes by itself, up to \(SessionCoachPolicy.dailyAutoLimit) sessions a day, and notifies you.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -108,6 +124,14 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isReviewingConsent) {
+            CoachConsentView(acceptTitle: "Allow", preview: { try await model.buildCoachExport() },
+                             onAccept: {
+                                 isReviewingConsent = false
+                                 Task { await model.acceptCoachConsent() }
+                             },
+                             onDecline: { isReviewingConsent = false })
+        }
         #if os(macOS)
         .frame(width: 480)
         .padding()
