@@ -4,8 +4,8 @@ import PokerCore
 // Uso: ggtool parse [--strict] [--verbose] <arquivo ou pasta>...
 let arguments = Array(CommandLine.arguments.dropFirst())
 let command = arguments.first ?? ""
-guard ["parse", "stats", "facts", "ev"].contains(command) else {
-    print("uso: ggtool parse|stats|facts|ev [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
+guard ["parse", "stats", "facts", "ev", "profile"].contains(command) else {
+    print("uso: ggtool parse|stats|facts|ev|profile [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
     exit(2)
 }
 let monthFilter = arguments.first { $0.hasPrefix("--month=") }.map { String($0.dropFirst("--month=".count)) }
@@ -31,6 +31,8 @@ var heroHands = 0
 var stats = StatCounts()
 var evHands = 0, evMismatches = 0, replayMismatches = 0
 var evSum = Cents.zero, evActual = Cents.zero
+/// Para `profile`: (data, facts) de cada mão única.
+var profileHands: [(date: Date, facts: StatCounts)] = []
 let started = Date()
 
 for file in paths.flatMap(textFiles(at:)) {
@@ -54,6 +56,7 @@ for file in paths.flatMap(textFiles(at:)) {
             }
         }
         if command == "stats" { stats.merge(HandFacts.extract(from: hand)) }
+        if command == "profile" { profileHands.append((hand.playedAt, HandFacts.extract(from: hand))) }
         if command == "ev" {
             // Replayer: stacks finais = inicial − investido + coletado.
             if let last = HandReplay(hand: hand).steps.last {
@@ -109,6 +112,25 @@ if command == "stats" {
         let value = stat.value(in: stats).map { stat.kind == .percentage ? String(format: "%.1f%%", $0 * 100) : String(format: "%.2f", $0) } ?? "-"
         print("\(stat.name): \(value)  (n=\(stat.sampleSize(in: stats)))")
     }
+}
+if command == "profile" {
+    let sorted = profileHands.sorted { $0.date < $1.date }
+    let lifetime = sorted.map(\.facts)
+    let recent = Array(lifetime.suffix(PlayerProfile.recentWindow))
+    func std(_ facts: [StatCounts]) -> Double? { PlayerProfile.stdDevPer100(perHandBB: facts.map { $0.sum("ev_net_bb") }) }
+    let profile = PlayerProfile(recent: recent.merged(), lifetime: lifetime.merged(),
+                                recentStdDevPer100: std(recent), lifetimeStdDevPer100: std(lifetime))
+    func describe(_ label: String, _ type: TypeAssessment, _ exp: ExperienceAssessment, std: Double?) {
+        let pct = { (v: Double?) in v.map { String(format: "%.1f%%", $0 * 100) } ?? "-" }
+        print("== \(label): \(type.hands) mãos")
+        print("tipo: \(type.type.name) (conf. \(String(format: "%.2f", type.confidence)), depois \(type.runnerUp?.name ?? "-"))  VPIP \(pct(type.vpip)) PFR \(pct(type.pfr)) AF \(type.aggressionFactor.map { String(format: "%.2f", $0) } ?? "-")")
+        let interval = exp.evInterval.map { String(format: "[%.1f, %.1f]", $0.lowerBound, $0.upperBound) } ?? "-"
+        print("nível: \(exp.level.icon) \(exp.level.name)  EV bb/100 \(exp.evBBPer100.map { String(format: "%.2f", $0) } ?? "-") \(interval)  σ/100 \(std.map { String(format: "%.0f", $0) } ?? "-")")
+        print("red flags: \(exp.redFlags.map(\.name).joined(separator: ", "))")
+        print("para subir: \(exp.toNextLevel.map(\.text).joined(separator: "; "))")
+    }
+    describe("últimas \(PlayerProfile.recentWindow)", profile.recentType, profile.recentExperience, std: std(recent))
+    describe("histórico", profile.lifetimeType, profile.lifetimeExperience, std: std(lifetime))
 }
 let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")
