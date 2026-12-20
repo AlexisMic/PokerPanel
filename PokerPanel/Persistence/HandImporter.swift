@@ -54,6 +54,8 @@ struct ProfileData: Sendable, Equatable {
 
 struct SessionSummary: Sendable, Equatable, Identifiable {
     var id: Date { start }
+    /// Identificador estável da sessão (ID da primeira mão), usado para ligar a análise do coach.
+    let key: String
     let start: Date
     let end: Date
     let handCount: Int
@@ -243,7 +245,8 @@ actor HandImporter {
                 count += 1
                 tables.insert(hand.table)
             }
-            return SessionSummary(start: group.start, end: group.end, handCount: count, netCents: net, tables: tables.sorted())
+            return SessionSummary(key: group.handIDs.first ?? "", start: group.start, end: group.end,
+                                  handCount: count, netCents: net, tables: tables.sorted())
         }
         sessionCache = sessions
         return sessions

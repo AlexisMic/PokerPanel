@@ -115,6 +115,23 @@ public struct CoachExport: Codable, Hashable, Sendable {
         }
     }
 
+    /// Recorte analisado: uma sessão ou um período do filtro.
+    public struct Scope: Codable, Hashable, Sendable {
+        /// "session" ou "period".
+        public let kind: String
+        public let durationMinutes: Int?
+        public let tables: Int?
+        public let handsPerHour: Double?
+
+        public static let period = Scope(kind: "period", durationMinutes: nil, tables: nil, handsPerHour: nil)
+
+        public static func session(start: Date, end: Date, hands: Int, tables: Int) -> Scope {
+            let minutes = max(1, Int((end.timeIntervalSince(start) / 60).rounded()))
+            return Scope(kind: "session", durationMinutes: minutes, tables: tables,
+                         handsPerHour: CoachExport.round(Double(hands) / (Double(minutes) / 60), 0))
+        }
+    }
+
     public let schema: Int
     public let stakes: String
     public let period: Period
@@ -126,13 +143,15 @@ public struct CoachExport: Codable, Hashable, Sendable {
     /// Ausente em exports de antes da fase 3 e quando não há mãos para classificar.
     public let profile: ProfileLine?
     public let previousLeaks: [PreviousLeak]?
+    /// Ausente em exports de antes da análise por sessão (= período).
+    public let scope: Scope?
 
     /// 2: `profile`, `previousLeaks` e `leakKey` na resposta.
     public static let schemaVersion = 2
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
-                stakes: String = "NL10 6-max") {
+                scope: Scope? = nil, stakes: String = "NL10 6-max") {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withFullDate]
         schema = Self.schemaVersion
@@ -180,7 +199,10 @@ public struct CoachExport: Codable, Hashable, Sendable {
         keyHands = hands.map(Self.keyHand)
         self.profile = profile.map(ProfileLine.init)
         self.previousLeaks = previousLeaks.isEmpty ? nil : previousLeaks
+        self.scope = scope
     }
+
+    public var isSession: Bool { scope?.kind == "session" }
 
     public func jsonString() -> String {
         let encoder = JSONEncoder()
