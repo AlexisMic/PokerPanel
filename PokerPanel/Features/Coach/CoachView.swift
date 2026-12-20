@@ -210,6 +210,7 @@ struct CoachReportView: View {
 
     var body: some View {
         let advice = report.advice
+        let verification = CoachVerifier.verify(advice, export: report.export)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -222,23 +223,12 @@ struct CoachReportView: View {
                 }
 
                 section("Leaks") {
-                    ForEach(advice.leaks.sorted { $0.priority < $1.priority }) { leak in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(verbatim: "P\(leak.priority)")
-                                    .font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(leak.priority == 1 ? Color.red : leak.priority == 2 ? Color.orange : Color.yellow,
-                                                in: Capsule())
-                                    .foregroundStyle(.white)
-                                Text(leak.title).font(.headline)
-                            }
-                            Text(leak.evidence).font(.callout).foregroundStyle(.secondary)
-                            Text(leak.fix)
-                            handLinks(leak.handIDs)
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                    // Confirmados primeiro, por prioridade; os incertos (contraditos pelos números) vão para o fim.
+                    let leaks = zip(advice.leaks, verification.leakChecks).sorted {
+                        ($0.1.isUncertain ? 1 : 0, $0.0.priority) < ($1.1.isUncertain ? 1 : 0, $1.0.priority)
+                    }
+                    ForEach(Array(leaks.enumerated()), id: \.offset) { _, pair in
+                        leakCard(pair.0, check: pair.1)
                     }
                 }
 
@@ -248,9 +238,9 @@ struct CoachReportView: View {
                     }
                 }
 
-                if !advice.handNotes.isEmpty {
+                if !verification.validHandNotes.isEmpty {
                     section("Hand notes") {
-                        ForEach(advice.handNotes) { note in
+                        ForEach(verification.validHandNotes) { note in
                             HStack(alignment: .top) {
                                 Button(note.handID) { openHand(note.handID) }.linkButtonStyle()
                                 Text(Self.verdictLabel(note.verdict))
@@ -272,6 +262,45 @@ struct CoachReportView: View {
             .padding(20)
             .textSelection(.enabled)
         }
+    }
+
+    private func leakCard(_ leak: CoachAdvice.Leak, check: CoachVerification.LeakCheck) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(verbatim: "P\(leak.priority)")
+                    .font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(check.isUncertain ? Color.gray
+                                : leak.priority == 1 ? Color.red : leak.priority == 2 ? Color.orange : Color.yellow,
+                                in: Capsule())
+                    .foregroundStyle(.white)
+                Text(leak.title).font(.headline)
+                if check.isUncertain {
+                    Spacer(minLength: 4)
+                    Label("Uncertain", systemImage: "questionmark.diamond")
+                        .font(.caption.bold())
+                        .foregroundStyle(.orange)
+                }
+            }
+            if check.isUncertain {
+                ForEach(check.issues, id: \.self) { issue in
+                    Text(verbatim: issue.text(check)).font(.caption).foregroundStyle(.orange)
+                }
+            }
+            Group {
+                Text(leak.evidence).font(.callout).foregroundStyle(.secondary)
+                Text(leak.fix)
+            }
+            .opacity(check.isUncertain ? 0.7 : 1)
+            if let low = check.lowSample {
+                Label("Small sample: \(Format.integer(low.sample)) of the \(Format.integer(low.minimum)) needed",
+                      systemImage: "chart.bar.doc.horizontal")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            handLinks(check.validHandIDs)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
