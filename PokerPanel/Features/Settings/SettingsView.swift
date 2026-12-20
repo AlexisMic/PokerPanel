@@ -1,12 +1,45 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var key = ""
+    @State private var isPickingFolder = false
 
     var body: some View {
         @Bindable var model = model
         Form {
+            #if os(macOS)
+            Section("Importação automática") {
+                if let folder = model.autoImportFolder {
+                    LabeledContent("Pasta") {
+                        Text(folder.path(percentEncoded: false))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(folder.path(percentEncoded: false))
+                    }
+                    if let status = model.autoImportStatus {
+                        Label(status, systemImage: "eye").font(.callout).foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Button("Trocar pasta…") { isPickingFolder = true }
+                        Button("Desligar", role: .destructive) { model.stopAutoImport() }
+                    }
+                } else {
+                    if let status = model.autoImportStatus {
+                        Label(status, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    Button("Escolher pasta do PokerCraft…") { isPickingFolder = true }
+                }
+                Text("Com o app aberto, cada arquivo novo ou alterado na pasta (e subpastas) é importado sozinho. Mãos repetidas são ignoradas pelo hand ID.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .fileImporter(isPresented: $isPickingFolder, allowedContentTypes: [.folder]) { result in
+                if case let .success(url) = result { model.setAutoImportFolder(url) }
+            }
+            #endif
+
             Section("iCloud") {
                 Toggle("Sincronizar mãos entre Mac, iPhone e iPad", isOn: $model.syncRequested)
                 Label(model.syncStatus.text, systemImage: model.syncStatus.systemImage)

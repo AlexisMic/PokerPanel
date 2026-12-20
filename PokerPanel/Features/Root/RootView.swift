@@ -111,10 +111,18 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
             .safeAreaInset(edge: .bottom) {
-                Text("\(Format.integer(model.totalHands)) mãos no banco")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(Format.integer(model.totalHands)) mãos no banco")
+                    if model.autoImportFolder != nil, let status = model.autoImportStatus {
+                        Label(status, systemImage: "eye")
+                            .lineLimit(2)
+                            .help("Importação automática ligada. Configure em Ajustes.")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
             }
         } detail: {
             section(selection ?? .dashboard)

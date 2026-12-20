@@ -19,6 +19,8 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 - [x] M6: coach com IA (Claude Opus 5.5 via API, chave no Keychain, relatórios salvos, export JSON copiável)
 - [x] M7: iPhone/iPad (mesmo target, multiplataforma) e sync opcional pelo iCloud (SchemaV2 compatível com CloudKit)
 
+- [x] Importação automática no Mac: vigia a pasta do PokerCraft (escolhida uma vez em Ajustes) e importa arquivos novos
+
 ## iCloud (M7)
 
 O sync vem desligado e só funciona depois de ligar a capability com o seu time:
