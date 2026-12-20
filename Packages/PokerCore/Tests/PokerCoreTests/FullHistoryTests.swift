@@ -59,4 +59,15 @@ struct FullHistoryTests {
             }
         }
     }
+
+    /// Golden do Perfil (calibração de 2026-12-20): TAG passivo, nível mediano.
+    @Test func profileGolden() throws {
+        let facts = try Self.hands().sorted { $0.playedAt < $1.playedAt }.map { HandFacts.extract(from: $0) }
+        let profile = PlayerProfile(recent: Array(facts.suffix(PlayerProfile.recentWindow)).merged(), lifetime: facts.merged())
+        #expect(profile.lifetimeType.type == .TAG)
+        #expect(profile.lifetimeType.runnerUp == .nit)
+        #expect(profile.lifetimeExperience.level == .normal)
+        #expect(Set(profile.lifetimeExperience.redFlags.map(\.id)) == [Stat.steal.id, Stat.cbetFlop.id])
+        #expect(profile.recentExperience.level == .normal)
+    }
 }
