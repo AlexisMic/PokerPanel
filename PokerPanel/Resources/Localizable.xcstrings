@@ -637,6 +637,16 @@
         }
       }
     },
+    "Aggregate stats and results for the period or session, overall and by position" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats agregadas e resultados do período ou da sessão, no total e por posição"
+          }
+        }
+      }
+    },
     "All" : {
       "localizations" : {
         "pt-BR" : {
@@ -673,6 +683,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All-in antes do river"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizar"
+          }
+        }
+      }
+    },
+    "Allow and Analyze" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizar e analisar"
+          }
+        }
+      }
+    },
+    "Allowed on %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizado em %@"
           }
         }
       }
@@ -733,6 +773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analisar sessões novas automaticamente"
+          }
+        }
+      }
+    },
+    "Anthropic receives the data only to write the analysis and doesn't use it to train its models. The analysis comes back to this app and is saved with your hands." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Anthropic recebe os dados só para escrever a análise e não os usa para treinar seus modelos. A análise volta para este app e fica salva junto com as suas mãos."
           }
         }
       }
@@ -1182,6 +1232,16 @@
         }
       }
     },
+    "Data sharing" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envio de dados"
+          }
+        }
+      }
+    },
     "Date" : {
       "localizations" : {
         "pt-BR" : {
@@ -1536,6 +1596,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hero não recebeu cartas"
+          }
+        }
+      }
+    },
+    "Hide data" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar dados"
           }
         }
       }
@@ -1911,6 +1981,16 @@
         }
       }
     },
+    "Money amounts of individual hands" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores em dinheiro de cada mão"
+          }
+        }
+      }
+    },
     "Month" : {
       "localizations" : {
         "pt-BR" : {
@@ -2103,6 +2183,16 @@
         }
       }
     },
+    "Not allowed" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não autorizado"
+          }
+        }
+      }
+    },
     "Not enough hands to assess yet." : {
       "localizations" : {
         "pt-BR" : {
@@ -2189,6 +2279,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir análise"
+          }
+        }
+      }
+    },
+    "Opponents' names (they appear only by position)" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os nomes dos oponentes (eles aparecem só pela posição)"
           }
         }
       }
@@ -2371,6 +2471,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anterior"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de Privacidade"
           }
         }
       }
@@ -2608,6 +2718,26 @@
         }
       }
     },
+    "Review…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar…"
+          }
+        }
+      }
+    },
+    "Revoke" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revogar"
+          }
+        }
+      }
+    },
     "River" : {
       "localizations" : {
         "pt-BR" : {
@@ -2674,6 +2804,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selecione uma análise"
+          }
+        }
+      }
+    },
+    "Send data to the coach?" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar dados para o coach?"
           }
         }
       }
@@ -2756,6 +2896,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar banco no Finder"
+          }
+        }
+      }
+    },
+    "Show exactly what will be sent" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver exatamente o que será enviado"
           }
         }
       }
@@ -2933,6 +3083,16 @@
         }
       }
     },
+    "The leaks from your previous analysis" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os leaks da sua análise anterior"
+          }
+        }
+      }
+    },
     "The model declined the analysis (%@)." : {
       "localizations" : {
         "pt-BR" : {
@@ -3029,6 +3189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tight-agressivo. Joga menos mãos, mas aposta e aumenta com agressividade quando entra. O estilo mais lucrativo e consistente em stakes baixos."
+          }
+        }
+      }
+    },
+    "To analyze your game, PokerPanel sends a summary of your hands to Anthropic, the company that makes Claude. Nothing is sent until you allow it." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para analisar seu jogo, o PokerPanel envia um resumo das suas mãos para a Anthropic, a empresa que faz o Claude. Nada é enviado antes da sua autorização."
           }
         }
       }
@@ -3136,6 +3306,16 @@
         }
       }
     },
+    "Up to 15 key hands: your cards, position, actions in big blinds, cards shown and result" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até 15 mãos-chave: suas cartas, posição, ações em big blinds, cartas mostradas e resultado"
+          }
+        }
+      }
+    },
     "Updating stats for %@ hands…" : {
       "localizations" : {
         "pt-BR" : {
@@ -3228,12 +3408,42 @@
         }
       }
     },
+    "What is never sent" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que nunca é enviado"
+          }
+        }
+      }
+    },
+    "What is sent" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que é enviado"
+          }
+        }
+      }
+    },
     "While the app is open, every new or changed file in the folder (and subfolders) is imported automatically. Repeated hands are skipped by hand ID." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Com o app aberto, cada arquivo novo ou alterado na pasta (e subpastas) é importado sozinho. Mãos repetidas são ignoradas pelo hand ID."
+          }
+        }
+      }
+    },
+    "Who receives it" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem recebe"
           }
         }
       }
@@ -3308,6 +3518,16 @@
         }
       }
     },
+    "You can revoke this permission at any time in Settings → Coach." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode revogar esta autorização quando quiser em Ajustes → Coach."
+          }
+        }
+      }
+    },
     "Your database was updated by a newer version of PokerPanel, and this version can't read it. Open the latest version of the app." : {
       "localizations" : {
         "pt-BR" : {
@@ -3318,12 +3538,42 @@
         }
       }
     },
+    "Your hand history files" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus arquivos de histórico de mãos"
+          }
+        }
+      }
+    },
     "Your hands and reports were not changed." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suas mãos e relatórios não foram alterados."
+          }
+        }
+      }
+    },
+    "Your player type and level, as calculated by the app" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu tipo de jogador e nível, calculados pelo app"
+          }
+        }
+      }
+    },
+    "Your poker site username" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu nome de usuário no site de poker"
           }
         }
       }
