@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import Observation
 import PokerCore
@@ -41,9 +42,97 @@ final class AppModel {
     var errorMessage: String?
 
     var isImporting: Bool { importProgress != nil }
+    /// Só no iOS: ajustes abrem numa sheet (no Mac é a cena `Settings`).
+    var isShowingSettings = false
 
-    init(container: ModelContainer) {
+    // MARK: iCloud
+
+    static let syncKey = "iCloudSyncEnabled"
+
+    enum SyncStatus: Equatable {
+        case off
+        case active(lastChange: Date?)
+        case failed(String)
+        case restartNeeded(enabling: Bool)
+
+        var text: String {
+            switch self {
+            case .off: "Desligado. As mãos ficam só neste aparelho."
+            case .active(nil): "Ligado. Aguardando mudanças de outros aparelhos."
+            case let .active(date?): "Ligado. Última mudança recebida às \(date.formatted(date: .omitted, time: .shortened))."
+            case let .failed(message): message
+            case .restartNeeded(true): "Será ligado na próxima abertura do app."
+            case .restartNeeded(false): "Será desligado na próxima abertura do app."
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .off: "icloud.slash"
+            case .active: "checkmark.icloud"
+            case .failed: "exclamationmark.icloud"
+            case .restartNeeded: "arrow.clockwise.icloud"
+            }
+        }
+
+        var isError: Bool { if case .failed = self { true } else { false } }
+    }
+
+    /// O que o usuário escolheu (vale no próximo início). O container atual não muda em runtime.
+    var syncRequested: Bool {
+        didSet { UserDefaults.standard.set(syncRequested, forKey: Self.syncKey) }
+    }
+    /// O container atual foi aberto com CloudKit.
+    let syncActive: Bool
+    private let syncError: String?
+    private(set) var lastRemoteChange: Date?
+    private var remoteObserver: (any NSObjectProtocol)?
+    private var remoteRefreshTask: Task<Void, Never>?
+
+    var syncStatus: SyncStatus {
+        if syncActive { return syncRequested ? .active(lastChange: lastRemoteChange) : .restartNeeded(enabling: false) }
+        if syncRequested { return syncError.map(SyncStatus.failed) ?? .restartNeeded(enabling: true) }
+        return .off
+    }
+
+    init(container: ModelContainer, syncActive: Bool = false, syncError: String? = nil) {
         self.container = container
+        self.syncActive = syncActive
+        self.syncError = syncError
+        syncRequested = UserDefaults.standard.bool(forKey: Self.syncKey)
+    }
+
+    /// O CloudKit grava no store por baixo do SwiftData e avisa com `NSPersistentStoreRemoteChange`.
+    /// Várias notificações chegam em rajada durante a sincronização inicial: espera 3 s de silêncio.
+    private func observeRemoteChanges() {
+        guard remoteObserver == nil else { return }
+        remoteObserver = NotificationCenter.default.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.remoteChangeArrived() }
+        }
+    }
+
+    private func remoteChangeArrived() {
+        remoteRefreshTask?.cancel()
+        remoteRefreshTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            await self?.applyRemoteChanges()
+        }
+    }
+
+    /// Deduplica (dois aparelhos podem ter importado o mesmo arquivo antes de sincronizar) e recarrega a UI.
+    func applyRemoteChanges() async {
+        // Uma importação local em andamento chama `refresh()` no fim; depois dela, tenta de novo.
+        guard !isImporting else { return remoteChangeArrived() }
+        do {
+            _ = try await sharedImporter().deduplicate()
+            lastRemoteChange = .now
+        } catch {
+            errorMessage = "Falha ao aplicar dados do iCloud: \(error.localizedDescription)"
+        }
+        await refresh()
     }
 
     /// Cria o importer fora do main actor (senão o `@ModelActor` pode rodar na main queue).
@@ -61,6 +150,11 @@ final class AppModel {
     func start() async {
         do {
             let importer = await sharedImporter()
+            try await importer.backfillRecordUUIDs()
+            if syncActive {
+                observeRemoteChanges()
+                try await importer.deduplicate()
+            }
             let stored = UserDefaults.standard.string(forKey: Self.timeZoneKey) ?? "America/Sao_Paulo"
             let current = TimeZone.current
             if stored != current.identifier {

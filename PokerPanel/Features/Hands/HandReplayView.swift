@@ -13,7 +13,11 @@ struct HandReplayView: View {
     var body: some View {
         Group {
             if let replay, replay.steps.indices.contains(stepIndex) {
+                #if os(macOS)
                 content(replay, replay.steps[stepIndex])
+                #else
+                ScrollView { content(replay, replay.steps[stepIndex]) }
+                #endif
             } else if failed {
                 ContentUnavailableView("Não foi possível abrir a mão", systemImage: "exclamationmark.triangle")
             } else {

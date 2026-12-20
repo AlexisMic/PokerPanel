@@ -57,6 +57,8 @@ actor HandImporter {
     static let batchSize = 500
 
     private var knownIDs: Set<String>?
+    /// Sessões derivadas das mãos (ordem cronológica). `nil` = recalcular na próxima consulta.
+    private var sessionCache: [SessionSummary]?
 
     // MARK: Importação
 
@@ -76,7 +78,7 @@ actor HandImporter {
         for (index, url) in files.enumerated() {
             defer { progress?(index + 1, files.count) }
             report.files += 1
-            guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
+            guard let data = Self.readCoordinated(url), let text = String(data: data, encoding: .utf8) else {
                 report.unreadableFiles.append(url.lastPathComponent)
                 continue
             }
@@ -158,35 +160,128 @@ actor HandImporter {
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return [] }
             guard isDirectory.boolValue else { return url.pathExtension.lowercased() == "txt" ? [url] : [] }
-            let enumerator = FileManager.default.enumerator(
-                at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            )
-            let items = (enumerator?.allObjects as? [URL]) ?? []
-            return items.filter { $0.pathExtension.lowercased() == "txt" }.sorted { $0.path < $1.path }
+            // Sem `.skipsHiddenFiles`: no iOS, arquivo do iCloud Drive ainda não baixado aparece como ".nome.txt.icloud".
+            guard let enumerator = FileManager.default.enumerator(
+                at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsPackageDescendants]
+            ) else { return [] }
+            var files = Set<URL>()
+            while let item = enumerator.nextObject() as? URL {
+                let isHidden = item.lastPathComponent.hasPrefix(".")
+                if (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                    if isHidden { enumerator.skipDescendants() }
+                    continue
+                }
+                if let real = materializedURL(item), real.pathExtension.lowercased() == "txt" { files.insert(real) }
+            }
+            return files.sorted { $0.path < $1.path }
         }
+    }
+
+    /// URL real de um item listado na pasta: placeholder do iCloud (".x.txt.icloud") vira "x.txt";
+    /// outros arquivos ocultos são ignorados (`nil`).
+    static func materializedURL(_ url: URL) -> URL? {
+        let name = url.lastPathComponent
+        guard name.hasPrefix(".") else { return url }
+        let suffix = ".icloud"
+        guard name.hasSuffix(suffix), name.count > suffix.count + 1 else { return nil }
+        let real = String(name.dropFirst().dropLast(suffix.count))
+        return url.deletingLastPathComponent().appendingPathComponent(real)
+    }
+
+    /// Leitura coordenada: se o arquivo está só no iCloud, o sistema baixa antes de entregar.
+    static func readCoordinated(_ url: URL) -> Data? {
+        var data: Data?
+        var coordinationError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readURL in
+            data = try? Data(contentsOf: readURL)
+        }
+        return data
     }
 
     // MARK: Sessões
 
-    /// Refaz todas as sessões (30 min de intervalo entre mãos de qualquer mesa).
+    /// Recalcula as sessões (30 min de intervalo entre mãos de qualquer mesa). Sessão não é persistida:
+    /// é dado derivado e, no CloudKit, duplicaria entre aparelhos.
     func rebuildSessions() throws {
-        try modelContext.delete(model: SessionRecord.self)
-        let hands = try modelContext.fetch(FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.playedAt)]))
-        let byID = Dictionary(hands.map { ($0.handID, $0) }, uniquingKeysWith: { first, _ in first })
-        for group in SessionGrouping.group(hands.map { (id: $0.handID, playedAt: $0.playedAt) }) {
-            let session = SessionRecord(start: group.start, end: group.end)
-            modelContext.insert(session)
+        sessionCache = nil
+        _ = try allSessions()
+    }
+
+    private func allSessions() throws -> [SessionSummary] {
+        if let sessionCache { return sessionCache }
+        var descriptor = FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.playedAt)])
+        descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroNetCents, \.tableName]
+        let hands = try modelContext.fetch(descriptor)
+        let byID = Dictionary(hands.map { ($0.handID, (net: $0.heroNetCents, table: $0.tableName)) }, uniquingKeysWith: { first, _ in first })
+        let sessions = SessionGrouping.group(hands.map { (id: $0.handID, playedAt: $0.playedAt) }).map { group in
+            var net = 0, count = 0
             var tables = Set<String>()
             for id in group.handIDs {
                 guard let hand = byID[id] else { continue }
-                hand.session = session
-                session.handCount += 1
-                session.netCents += hand.heroNetCents
-                tables.insert(hand.tableName)
+                net += hand.net
+                count += 1
+                tables.insert(hand.table)
             }
-            session.tables = tables.sorted()
+            return SessionSummary(start: group.start, end: group.end, handCount: count, netCents: net, tables: tables.sorted())
         }
-        try modelContext.save()
+        sessionCache = sessions
+        return sessions
+    }
+
+    // MARK: Sync
+
+    /// Dá `recordUUID` às linhas migradas do V1 (default ""). Precisa rodar antes de qualquer deduplicação.
+    @discardableResult
+    func backfillRecordUUIDs() throws -> Int {
+        var updated = 0
+        while true {
+            var descriptor = FetchDescriptor<HandRecord>(predicate: #Predicate { $0.recordUUID == "" })
+            descriptor.fetchLimit = Self.batchSize
+            let batch = try modelContext.fetch(descriptor)
+            if batch.isEmpty { break }
+            for record in batch { record.recordUUID = UUID().uuidString }
+            updated += batch.count
+            try modelContext.save()
+        }
+        for batch in try modelContext.fetch(FetchDescriptor<ImportBatch>(predicate: #Predicate { $0.recordUUID == "" })) {
+            batch.recordUUID = UUID().uuidString
+        }
+        if modelContext.hasChanges { try modelContext.save() }
+        return updated
+    }
+
+    /// Remove cópias da mesma mão (e do mesmo arquivo) vindas de aparelhos que importaram antes de sincronizar.
+    /// Fica a cópia com menor `recordUUID`: a regra dá o mesmo resultado em todos os aparelhos, então nenhum
+    /// apaga a cópia que o outro manteve. Retorna quantas mãos foram removidas.
+    @discardableResult
+    func deduplicate() throws -> Int {
+        var descriptor = FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.handID), SortDescriptor(\.recordUUID)])
+        descriptor.propertiesToFetch = [\.handID, \.recordUUID]
+        var removed = 0
+        var previous: String?
+        for record in try modelContext.fetch(descriptor) {
+            if record.handID == previous {
+                modelContext.delete(record)
+                removed += 1
+            }
+            previous = record.handID
+        }
+        var previousHash: String?
+        let batches = FetchDescriptor<ImportBatch>(sortBy: [SortDescriptor(\.fileSHA256), SortDescriptor(\.recordUUID)])
+        for batch in try modelContext.fetch(batches) {
+            if batch.fileSHA256 == previousHash { modelContext.delete(batch) }
+            previousHash = batch.fileSHA256
+        }
+        // Salvar sem mudanças à toa geraria outra notificação de mudança no store.
+        if modelContext.hasChanges { try modelContext.save() }
+        invalidateCaches()
+        return removed
+    }
+
+    /// Outro aparelho pode ter mudado o store: esquece o que estava em memória.
+    func invalidateCaches() {
+        knownIDs = nil
+        sessionCache = nil
     }
 
     // MARK: Consultas
@@ -276,27 +371,16 @@ actor HandImporter {
 
     /// Sessões que começam no período, mais recentes primeiro.
     func sessions(in range: ClosedRange<Date>) throws -> [SessionSummary] {
-        let start = range.lowerBound, end = range.upperBound
-        let descriptor = FetchDescriptor<SessionRecord>(
-            predicate: #Predicate { $0.start >= start && $0.start <= end },
-            sortBy: [SortDescriptor(\.start, order: .reverse)]
-        )
-        return try modelContext.fetch(descriptor).map {
-            SessionSummary(start: $0.start, end: $0.end, handCount: $0.handCount, netCents: $0.netCents, tables: $0.tables)
-        }
+        try allSessions().filter { range.contains($0.start) }.reversed()
     }
 
     /// Meses com sessões, para o filtro de período.
     func availableMonths() throws -> [ReportPeriod] {
-        var descriptor = FetchDescriptor<SessionRecord>()
-        descriptor.propertiesToFetch = [\.start]
-        return ReportPeriod.months(in: try modelContext.fetch(descriptor).map(\.start))
+        ReportPeriod.months(in: try allSessions().map(\.start))
     }
 
     func sessions() throws -> [SessionSummary] {
-        try modelContext.fetch(FetchDescriptor<SessionRecord>(sortBy: [SortDescriptor(\.start)])).map {
-            SessionSummary(start: $0.start, end: $0.end, handCount: $0.handCount, netCents: $0.netCents, tables: $0.tables)
-        }
+        try allSessions()
     }
 
     // MARK: Reprocessamento

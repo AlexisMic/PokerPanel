@@ -49,7 +49,7 @@ struct ImportReportView: View {
             }
         }
         .padding(24)
-        .frame(minWidth: 420)
+        .macFrame(minWidth: 420)
     }
 
     private func row(_ title: String, _ value: Int) -> some View {

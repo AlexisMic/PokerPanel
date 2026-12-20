@@ -1,0 +1,53 @@
+import Foundation
+import PokerCore
+import SwiftData
+
+typealias HandRecord = SchemaV2.HandRecord
+typealias ImportBatch = SchemaV2.ImportBatch
+
+enum PokerPanelMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+
+    /// Leve: remove a entidade `SessionRecord` e o relacionamento, e adiciona `recordUUID` com default "".
+    /// O preenchimento de `recordUUID` fica no `HandImporter` (estágio custom do SwiftData tem bugs conhecidos
+    /// com fetch de tipos do schema novo dentro de `didMigrate`).
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
+}
+
+enum PokerPanelStore {
+    /// Container do iCloud. Precisa existir no time de desenvolvedor e estar na capability iCloud > CloudKit do target.
+    static let cloudKitContainerID = "iCloud.com.alexismic.PokerPanel"
+
+    /// - Parameters:
+    ///   - url: arquivo do store. `nil` = local padrão (Application Support/default.store, o mesmo do V1).
+    ///   - cloudSync: espelha no banco privado do CloudKit. Sem a capability, o init lança erro (ou o
+    ///     CloudKit loga falha de exportação); quem chama deve cair para `cloudSync: false`.
+    ///
+    /// O default do SwiftData é `.automatic`, que liga o CloudKit sozinho quando o app tem o entitlement.
+    /// Por isso o banco é sempre explícito: sync só quando o usuário liga.
+    static func makeContainer(inMemory: Bool = false, url: URL? = nil, cloudSync: Bool = false) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: SchemaV2.self)
+        let database: ModelConfiguration.CloudKitDatabase = (cloudSync && !inMemory) ? .private(cloudKitContainerID) : .none
+        let configuration: ModelConfiguration
+        if inMemory {
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        } else if let url {
+            configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: database)
+        } else {
+            configuration = ModelConfiguration(schema: schema, cloudKitDatabase: database)
+        }
+        return try ModelContainer(for: schema, migrationPlan: PokerPanelMigrationPlan.self, configurations: [configuration])
+    }
+}
+
+enum FactsCodec {
+    static func encode(_ counts: StatCounts) -> Data {
+        (try? JSONEncoder().encode(counts)) ?? Data()
+    }
+
+    static func decode(_ data: Data) -> StatCounts {
+        (try? JSONDecoder().decode(StatCounts.self, from: data)) ?? .empty
+    }
+}

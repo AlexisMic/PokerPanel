@@ -61,15 +61,23 @@ struct SummaryTiles: View {
     let snapshot: DashboardSnapshot
 
     var body: some View {
-        HStack(spacing: 12) {
-            Tile(title: "Mãos", value: Format.integer(snapshot.hands))
-            Tile(title: "Resultado", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
-            Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
-            Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0))
-            Tile(title: "Ajustado EV", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
-            Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0))
-            Tile(title: "Rake pago", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
-        }
+        #if os(macOS)
+        HStack(spacing: 12) { tiles }
+        #else
+        // No iPhone os 7 blocos não cabem numa linha.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) { tiles }
+        #endif
+    }
+
+    @ViewBuilder
+    private var tiles: some View {
+        Tile(title: "Mãos", value: Format.integer(snapshot.hands))
+        Tile(title: "Resultado", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
+        Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
+        Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0))
+        Tile(title: "Ajustado EV", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
+        Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0))
+        Tile(title: "Rake pago", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
     }
 }
 
