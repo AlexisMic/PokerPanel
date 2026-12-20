@@ -46,6 +46,8 @@ struct ProfileData: Sendable, Equatable {
     }
 
     let profile: PlayerProfile
+    /// Contadores da janela recente (últimas `PlayerProfile.recentWindow` mãos): base do progresso dos leaks.
+    let recentCounts: StatCounts
     /// Mais antigo primeiro.
     let months: [Month]
 }
@@ -284,7 +286,7 @@ actor HandImporter {
             )
         }
         .sorted { $0.period.id < $1.period.id }
-        let data = ProfileData(profile: profile, months: months)
+        let data = ProfileData(profile: profile, recentCounts: recent, months: months)
         profileCache = data
         return data
     }

@@ -8,6 +8,8 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
         public let evidence: String
         public let fix: String
         public let handIDs: [String]
+        /// Chave da taxonomia fixa. `nil` em relatórios de antes da fase 3 (schema sem o campo).
+        public let leakKey: LeakKey?
         public var id: String { title }
     }
 
@@ -29,7 +31,7 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
     public let nextSessionPlan: [String]
 
     /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
-    public static let jsonSchema = """
+    public static let jsonSchema = #"""
     {"type":"object","additionalProperties":false,
      "required":["summary","sampleWarning","resultVsLuck","leaks","strengths","handNotes","nextSessionPlan"],
      "properties":{
@@ -37,8 +39,9 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
       "sampleWarning":{"type":"string"},
       "resultVsLuck":{"type":"string"},
       "leaks":{"type":"array","items":{"type":"object","additionalProperties":false,
-        "required":["title","priority","evidence","fix","handIDs"],
-        "properties":{"title":{"type":"string"},"priority":{"type":"integer"},"evidence":{"type":"string"},
+        "required":["title","leakKey","priority","evidence","fix","handIDs"],
+        "properties":{"title":{"type":"string"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
+          "priority":{"type":"integer"},"evidence":{"type":"string"},
           "fix":{"type":"string"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
       "strengths":{"type":"array","items":{"type":"string"}},
       "handNotes":{"type":"array","items":{"type":"object","additionalProperties":false,
@@ -47,7 +50,10 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
           "note":{"type":"string"}}}},
       "nextSessionPlan":{"type":"array","items":{"type":"string"}}
      }}
-    """
+    """#
+
+    /// Valores aceitos em `leakKey`, já entre aspas e separados por vírgula.
+    static let leakKeyEnum = LeakKey.all.map { "\"\($0.rawValue)\"" }.joined(separator: ",")
 }
 
 public enum CoachPrompt {
@@ -79,6 +85,15 @@ public enum CoachPrompt {
     prática e, quando houver, os IDs das mãos-chave que ilustram.
     - Comente as mãos-chave relevantes (good, mistake, cooler ou variance) com o porquê em 1-3 frases, \
     citando a street e o sizing.
+    - Cada leak leva um `leakKey` da lista do schema: `<stat>_high` ou `<stat>_low` quando o leak é aquela stat \
+    alta ou baixa demais (ex.: fold_to_3bet_high), `vpip_pfr_gap_high` para preflop passivo e `other` quando nenhuma \
+    stat representa o leak. Use a mesma chave para o mesmo problema em análises diferentes.
+    - `profile`, quando vier, traz o tipo (nit, TAG, LAG, callingStation, maniac) e o nível (whale, fish, normal, \
+    reg, shark) que o app calcula nas últimas 10 mil mãos, os red flags e o que falta para o próximo nível. Não \
+    reclassifique o jogador: direcione os conselhos para chegar ao próximo nível.
+    - `previousLeaks`, quando vier, são os leaks da análise anterior com o valor da stat naquela época \
+    (`valueThen`, mesma escala dos stats). Diga no `summary` quais melhoraram, pioraram ou continuam, comparando com \
+    os stats deste período, e repita o leak (mesmo `leakKey`) só se ele continuar.
     - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
     - Não invente números nem mãos que não estejam no JSON.
     """

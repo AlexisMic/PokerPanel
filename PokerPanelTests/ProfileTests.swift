@@ -6,13 +6,17 @@ import Testing
 
 @Suite("Aba Perfil")
 struct ProfileTests {
-    private static func report(daysAgo: Int, leaks: [(String, Int)], plan: [String] = []) throws -> CoachReport {
-        let leakJSON = leaks.map { #"{"title":"\#($0.0)","priority":\#($0.1),"evidence":"e","fix":"f","handIDs":[]}"# }.joined(separator: ",")
+    private static func report(daysAgo: Int, leaks: [(String, Int)], keys: [String?] = [], plan: [String] = [],
+                               counts: StatCounts? = nil) throws -> CoachReport {
+        let leakJSON = leaks.enumerated().map { index, leak in
+            let key = index < keys.count ? keys[index].map { #""leakKey":"\#($0)","# } ?? "" : ""
+            return #"{"title":"\#(leak.0)",\#(key)"priority":\#(leak.1),"evidence":"e","fix":"f","handIDs":[]}"#
+        }.joined(separator: ",")
         let planJSON = plan.map { "\"\($0)\"" }.joined(separator: ",")
         let advice = try JSONDecoder().decode(CoachAdvice.self, from: Data("""
         {"summary":"s","sampleWarning":"w","resultVsLuck":"r","leaks":[\(leakJSON)],"strengths":[],"handNotes":[],"nextSessionPlan":[\(planJSON)]}
         """.utf8))
-        let export = CoachExport(snapshot: .empty, sessions: 0, period: "Tudo", start: .now, end: .now, keyHands: [])
+        let export = CoachExport(snapshot: counts.map { DashboardSnapshot(counts: $0) } ?? .empty, sessions: 0, period: "Tudo", start: .now, end: .now, keyHands: [])
         return CoachReport(id: UUID(), createdAt: Date(timeIntervalSince1970: 1_800_000_000 - Double(daysAgo) * 86_400),
                            periodLabel: "Tudo", export: export, advice: advice, costUSD: 0.05)
     }
@@ -25,11 +29,37 @@ struct ProfileTests {
         ]
         let suggestions = CoachSuggestions(reports: reports)
         #expect(suggestions.latest?.id == reports[1].id)
-        #expect(suggestions.topLeaks.map(\.title) == ["Steal baixo", "C-bet flop baixo"])
+        #expect(suggestions.topLeaks.map(\.leak.title) == ["Steal baixo", "C-bet flop baixo"])
         #expect(suggestions.plan == ["Abrir mais no BTN"])
         #expect(suggestions.recurring.map(\.leak.title) == ["Steal baixo", "fold to 3bet alto!"])
         #expect(suggestions.recurring.map(\.occurrences) == [3, 2])
         #expect(CoachSuggestions(reports: []).latest == nil)
+        #expect(suggestions.topLeaks.allSatisfy { $0.progress == nil }) // relatórios sem leakKey
+    }
+
+    @Test func leakKeyGroupsAcrossTitlesAndTracksProgress() throws {
+        let threeBet = { (fold: Int) in StatCounts(counts: ["hands": 5_000, "vs_3bet_opp": 1_000, "vs_3bet_fold": fold], sums: [:]) }
+        let reports = try [
+            // Primeira vez: 75%; títulos diferentes, mesma chave.
+            Self.report(daysAgo: 10, leaks: [("Overfold contra 3bet", 1)], keys: ["fold_to_3bet_high"], counts: threeBet(750)),
+            Self.report(daysAgo: 0, leaks: [("Fold to 3bet alto", 1), ("Tilt", 2)], keys: ["fold_to_3bet_high", "other"], counts: threeBet(720)),
+        ]
+        let suggestions = CoachSuggestions(reports: reports, current: threeBet(700))
+        let top = try #require(suggestions.topLeaks.first)
+        #expect(top.leak.leakKey == .stat(.foldToThreeBet, .high))
+        // Desde a última análise: 72% → 70%.
+        #expect(top.progress?.trend == .improved)
+        #expect(abs((top.progress?.then ?? 0) - 0.72) < 1e-9)
+        #expect(suggestions.topLeaks.last?.progress == nil) // other
+
+        let recurring = try #require(suggestions.recurring.first)
+        #expect(suggestions.recurring.count == 1)
+        #expect(recurring.occurrences == 2)
+        #expect(recurring.leak.title == "Fold to 3bet alto") // versão mais recente
+        #expect(abs((recurring.item.progress?.then ?? 0) - 0.75) < 1e-9) // desde a primeira vez
+
+        // Já dentro da faixa (52-65%).
+        #expect(CoachSuggestions(reports: reports, current: threeBet(600)).topLeaks.first?.progress?.trend == .resolved)
     }
 
     @Test func importerProfileUsesAllHandsAndMonths() async throws {

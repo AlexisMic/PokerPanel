@@ -1254,6 +1254,17 @@
         }
       }
     },
+    "Fixed" : {
+      "comment" : "Leak progress: stat is back in the target range",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolvido"
+          }
+        }
+      }
+    },
     "Flop" : {
       "localizations" : {
         "pt-BR" : {
@@ -1281,6 +1292,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Da análise de %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Getting worse" : {
+      "comment" : "Leak progress",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piorando"
           }
         }
       }
@@ -1443,6 +1465,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importar…"
+          }
+        }
+      }
+    },
+    "Improving" : {
+      "comment" : "Leak progress",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhorando"
           }
         }
       }
@@ -1797,6 +1830,17 @@
         }
       }
     },
+    "No change" : {
+      "comment" : "Leak progress",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem mudança"
+          }
+        }
+      }
+    },
     "No coach analyses yet. Generate the first one in the Coach tab." : {
       "localizations" : {
         "pt-BR" : {
@@ -2094,6 +2138,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Perfil"
+          }
+        }
+      }
+    },
+    "Progress compares the stat at the time of the analysis with your last %@ hands." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O progresso compara a stat na época da análise com as suas últimas %@ mãos."
           }
         }
       }
