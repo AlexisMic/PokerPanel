@@ -171,23 +171,127 @@ final class AppModel {
             errorMessage = "Falha ao recalcular estatísticas: \(error.localizedDescription)"
         }
         await refresh()
+        #if os(macOS)
+        resumeAutoImport()
+        #endif
     }
 
     func importFiles(_ urls: [URL]) async {
-        guard !isImporting, !urls.isEmpty else { return }
+        guard let report = await runImport(urls) else { return }
+        lastReport = report
+        await refresh()
+    }
+
+    /// Importa mostrando a barra de progresso. `nil` se já havia importação rodando ou se falhou.
+    private func runImport(_ urls: [URL]) async -> ImportReport? {
+        guard !isImporting, !urls.isEmpty else { return nil }
         importProgress = ImportProgress()
         defer { importProgress = nil }
         do {
-            let report = try await sharedImporter().importFiles(at: urls) { [weak self] done, total in
+            return try await sharedImporter().importFiles(at: urls) { [weak self] done, total in
                 Task { @MainActor in
                     self?.importProgress = ImportProgress(done: done, total: total)
                 }
             }
-            lastReport = report
         } catch {
             errorMessage = "Falha na importação: \(error.localizedDescription)"
+            return nil
         }
-        await refresh()
+    }
+
+    // MARK: Importação automática
+
+    /// Pasta vigiada (escolhida uma vez; o bookmark mantém o acesso do sandbox entre aberturas).
+    private(set) var autoImportFolder: URL?
+    private(set) var autoImportStatus: String?
+    private var folderWatcher: FolderWatcher?
+    private var autoScanTask: Task<Void, Never>?
+    /// Carimbos dos arquivos já importados nesta execução. No primeiro scan está vazio: todos os arquivos
+    /// passam pelo importer, que pula pelo SHA-256 os já conhecidos (572 arquivos levam ~1 s).
+    private var importedStamps: [URL: FileStamp] = [:]
+    /// Espera depois do último evento da pasta: o PokerCraft pode ainda estar gravando o arquivo.
+    var autoImportDebounce: Duration = .seconds(5)
+
+    func resumeAutoImport() {
+        do {
+            if let url = try FolderBookmark.resolve() { beginWatching(url) }
+        } catch {
+            autoImportStatus = "Não foi possível reabrir a pasta. Escolha de novo em Ajustes."
+        }
+    }
+
+    /// Chamado com a pasta escolhida no seletor (a URL já vem com escopo de segurança).
+    func setAutoImportFolder(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            try FolderBookmark.save(url)
+            let resolved = try FolderBookmark.resolve() ?? url
+            beginWatching(resolved)
+        } catch {
+            errorMessage = "Não foi possível guardar o acesso à pasta: \(error.localizedDescription)"
+        }
+    }
+
+    func stopAutoImport() {
+        endWatching()
+        FolderBookmark.clear()
+        autoImportStatus = nil
+    }
+
+    private func beginWatching(_ url: URL) {
+        endWatching()
+        // Fica aberto enquanto vigia; `endWatching()` fecha.
+        _ = url.startAccessingSecurityScopedResource()
+        autoImportFolder = url
+        autoImportStatus = "Vigiando a pasta"
+        folderWatcher = FolderWatcher(url: url) { [weak self] in self?.scheduleAutoScan() }
+        scheduleAutoScan(after: .zero)
+    }
+
+    private func endWatching() {
+        folderWatcher?.stop()
+        folderWatcher = nil
+        autoScanTask?.cancel()
+        autoScanTask = nil
+        autoImportFolder?.stopAccessingSecurityScopedResource()
+        autoImportFolder = nil
+        importedStamps = [:]
+    }
+
+    private func scheduleAutoScan(after delay: Duration? = nil) {
+        autoScanTask?.cancel()
+        let wait = delay ?? autoImportDebounce
+        autoScanTask = Task { [weak self] in
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled else { return }
+            await self?.autoScan()
+        }
+    }
+
+    /// Importa os arquivos novos ou alterados da pasta vigiada. Sem relatório em sheet: só o status.
+    func autoScan() async {
+        guard let folder = autoImportFolder else { return }
+        guard !isImporting else { return scheduleAutoScan() }
+        let current = await Task.detached { FolderScanner.scan(folder) }.value
+        let changed = FolderScanner.changed(previous: importedStamps, current: current)
+        let time = Date.now.formatted(date: .omitted, time: .shortened)
+        guard !changed.isEmpty else {
+            autoImportStatus = "Vigiando a pasta · verificada às \(time)"
+            return
+        }
+        guard let report = await runImport(changed) else { return }
+        // Só os arquivos lidos com sucesso ficam marcados; os ilegíveis voltam a ser tentados.
+        let unreadable = Set(report.unreadableFiles)
+        for url in changed where !unreadable.contains(url.lastPathComponent) {
+            importedStamps[url] = current[url]
+        }
+        if report.inserted > 0 {
+            autoImportStatus = "\(Format.integer(report.inserted)) mãos novas às \(time)"
+            await refresh()
+        } else {
+            autoImportStatus = "Vigiando a pasta · verificada às \(time)"
+        }
     }
 
     func refresh() async {
