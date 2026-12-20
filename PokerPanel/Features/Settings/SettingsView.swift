@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var key = ""
     @State private var isPickingFolder = false
+    @State private var language = AppLanguageStore().selection
 
     var body: some View {
         @Bindable var model = model
@@ -39,6 +40,29 @@ struct SettingsView: View {
                 if case let .success(url) = result { model.setAutoImportFolder(url) }
             }
             #endif
+
+            Section("Language") {
+                Picker("App language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+                }
+                .onChange(of: language) { _, newValue in AppLanguageStore().selection = newValue }
+                if AppLanguageStore.effective(language) != AppLanguageStore.running {
+                    #if os(macOS)
+                    HStack {
+                        Label("Reopen the app to apply the new language.", systemImage: "arrow.clockwise")
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Button("Reopen Now") { AppRelauncher.relaunch() }
+                    }
+                    #else
+                    Label("Close and reopen the app to apply the new language.", systemImage: "arrow.clockwise")
+                        .foregroundStyle(.orange)
+                    #endif
+                }
+                Text("The coach also answers in this language. \"System\" follows the language set in System Settings.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Section("iCloud") {
                 Toggle("Sync hands across Mac, iPhone and iPad", isOn: $model.syncRequested)

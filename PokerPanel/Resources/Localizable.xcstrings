@@ -676,6 +676,16 @@
         }
       }
     },
+    "App language" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma do app"
+          }
+        }
+      }
+    },
     "Apply" : {
       "localizations" : {
         "pt-BR" : {
@@ -855,6 +865,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fechar"
+          }
+        }
+      }
+    },
+    "Close and reopen the app to apply the new language." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feche e abra o app de novo para aplicar o novo idioma."
           }
         }
       }
@@ -1504,6 +1524,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LAG"
+          }
+        }
+      }
+    },
+    "Language" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
           }
         }
       }
@@ -2201,6 +2231,26 @@
         }
       }
     },
+    "Reopen Now" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir agora"
+          }
+        }
+      }
+    },
+    "Reopen the app to apply the new language." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabra o app para aplicar o novo idioma."
+          }
+        }
+      }
+    },
     "Replace key" : {
       "localizations" : {
         "pt-BR" : {
@@ -2454,6 +2504,16 @@
         }
       }
     },
+    "System" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema"
+          }
+        }
+      }
+    },
     "TAG" : {
       "comment" : "Player type: tight-aggressive",
       "localizations" : {
@@ -2491,6 +2551,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A API devolveu %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "The coach also answers in this language. \"System\" follows the language set in System Settings." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O coach também responde neste idioma. \"Sistema\" segue o idioma definido nos Ajustes do Sistema."
           }
         }
       }
