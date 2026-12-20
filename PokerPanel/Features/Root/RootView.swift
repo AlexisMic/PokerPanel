@@ -216,7 +216,7 @@ struct CustomPeriodSheet: View {
         NavigationStack {
             Form {
                 DatePicker("Início", selection: $start, in: ...end, displayedComponents: .date)
-                DatePicker("Fim", selection: $end, in: start..., displayedComponents: .date)
+                DatePicker("Fim", selection: $end, in: start...max(start, Date.now), displayedComponents: .date)
                 Text(preview.title).foregroundStyle(.secondary)
             }
             .formStyle(.grouped)
@@ -236,8 +236,9 @@ struct CustomPeriodSheet: View {
         .macFrame(minWidth: 360, minHeight: 240)
         .onAppear {
             if case let .custom(from, to) = model.lastCustomPeriod {
-                start = from.date()
-                end = to.date()
+                // Nunca além de hoje (o último intervalo pode ter sido escolhido antes de uma correção).
+                end = min(to.date(), .now)
+                start = min(from.date(), end)
             }
         }
     }
