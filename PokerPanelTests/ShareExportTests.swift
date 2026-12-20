@@ -21,6 +21,16 @@ struct ShareExportTests {
         #expect(data.starts(with: Data([0x89, 0x50, 0x4E, 0x47])))
     }
 
+    @Test func finalPotMatchesTotalPotWithoutUncalledBet() throws {
+        let hands = try AppFixtures.sessionFiles.flatMap { AppFixtures.parser.parse(try AppFixtures.text($0)).hands }
+        // "Total pot $4.73" no arquivo; $0.28 de uncalled voltaram para o Hero e não entram.
+        let showdown = try #require(hands.first { $0.handID == "HD3163432958" })
+        #expect(HandShareCard.finalPot(in: HandReplay(hand: showdown)) == Cents(473))
+        // Walk no BB: "Total pot $0.1", com $0.05 de uncalled devolvido.
+        let walk = try #require(hands.first { $0.handID == "HD3163432917" })
+        #expect(HandShareCard.finalPot(in: HandReplay(hand: walk)) == Cents(10))
+    }
+
     @Test func fileNamesAreSafe() {
         #expect(ShareRenderer.fileSafe("Sessão 20/12, 14:00") == "Sessão 20-12, 14-00")
     }
