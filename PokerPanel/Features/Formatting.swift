@@ -32,8 +32,8 @@ enum Format {
     static func target(_ reading: StatReading) -> String? {
         guard let target = reading.benchmark?.target else { return nil }
         switch reading.stat.kind {
-        case .percentage: return "\(percent(target.lowerBound)) a \(percent(target.upperBound))"
-        case .ratio, .per100: return "\(decimal(target.lowerBound)) a \(decimal(target.upperBound))"
+        case .percentage: return String(localized: "\(percent(target.lowerBound)) to \(percent(target.upperBound))", comment: "Benchmark range, e.g. 21% to 27%")
+        case .ratio, .per100: return String(localized: "\(decimal(target.lowerBound)) to \(decimal(target.upperBound))", comment: "Benchmark range, e.g. 21% to 27%")
         }
     }
 }

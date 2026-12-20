@@ -18,7 +18,7 @@ struct PositionsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             Chart(positions) { row in
                 BarMark(
-                    x: .value("Posição", row.position.rawValue),
+                    x: .value("Position", row.position.rawValue),
                     y: .value("bb", row.netBB)
                 )
                 .foregroundStyle(Color.result(row.netBB))
@@ -27,14 +27,14 @@ struct PositionsView: View {
                 }
             }
             .chartXScale(domain: Position.allCases.map(\.rawValue))
-            .chartYAxisLabel("Resultado (bb)")
+            .chartYAxisLabel("Result (bb)")
             .frame(height: 220)
 
             #if os(macOS)
             Table(positions) {
-                TableColumn("Posição") { Text($0.position.rawValue).bold() }
+                TableColumn("Position") { Text($0.position.rawValue).bold() }
                     .width(70)
-                TableColumn("Mãos") { Text(Format.integer($0.hands)).monospacedDigit() }
+                TableColumn("Hands") { Text(Format.integer($0.hands)).monospacedDigit() }
                 TableColumn("bb") { row in
                     Text(Format.signed(row.netBB)).monospacedDigit().foregroundStyle(Color.result(row.netBB))
                 }
@@ -52,11 +52,11 @@ struct PositionsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(row.position.rawValue).font(.headline)
-                        Text("\(Format.integer(row.hands)) mãos").font(.caption).foregroundStyle(.secondary)
+                        Text("\(row.hands) hands").font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(Format.signed(row.netBB)) bb").monospacedDigit().foregroundStyle(Color.result(row.netBB))
+                        Text(verbatim: "\(Format.signed(row.netBB)) bb").monospacedDigit().foregroundStyle(Color.result(row.netBB))
                     }
-                    Text("bb/100 \(Format.signed(row.bbPer100, digits: 2)) · VPIP \(Format.percent(row.vpip)) · PFR \(Format.percent(row.pfr)) · RFI \(Format.percent(row.rfi)) · 3bet \(Format.percent(row.threeBet))")
+                    Text(verbatim: "bb/100 \(Format.signed(row.bbPer100, digits: 2)) · VPIP \(Format.percent(row.vpip)) · PFR \(Format.percent(row.pfr)) · RFI \(Format.percent(row.rfi)) · 3bet \(Format.percent(row.threeBet))")
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)

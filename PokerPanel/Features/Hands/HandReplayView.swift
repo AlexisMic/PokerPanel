@@ -19,7 +19,7 @@ struct HandReplayView: View {
                 ScrollView { content(replay, replay.steps[stepIndex]) }
                 #endif
             } else if failed {
-                ContentUnavailableView("Não foi possível abrir a mão", systemImage: "exclamationmark.triangle")
+                ContentUnavailableView("Couldn't open the hand", systemImage: "exclamationmark.triangle")
             } else {
                 ProgressView()
             }
@@ -40,7 +40,7 @@ struct HandReplayView: View {
             HStack {
                 Text(handID).font(.headline).textSelection(.enabled)
                 Spacer()
-                Text("Pote \(step.pot.description)").font(.headline).monospacedDigit()
+                Text("Pot \(step.pot.description)").font(.headline).monospacedDigit()
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -51,7 +51,7 @@ struct HandReplayView: View {
                 }
             }
 
-            Text(step.title)
+            Text(ReplayText.caption(step.event))
                 .font(.title3.weight(.semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -62,17 +62,17 @@ struct HandReplayView: View {
             }
 
             HStack {
-                Button("Início", systemImage: "backward.end.fill") { stepIndex = 0 }
-                Button("Anterior", systemImage: "chevron.left") { stepIndex = max(0, stepIndex - 1) }
+                Button("Start", systemImage: "backward.end.fill") { stepIndex = 0 }
+                Button("Previous", systemImage: "chevron.left") { stepIndex = max(0, stepIndex - 1) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
-                Text("\(stepIndex + 1)/\(replay.steps.count)").monospacedDigit().frame(minWidth: 50)
-                Button("Próximo", systemImage: "chevron.right") { stepIndex = min(replay.steps.count - 1, stepIndex + 1) }
+                Text(verbatim: "\(stepIndex + 1)/\(replay.steps.count)").monospacedDigit().frame(minWidth: 50)
+                Button("Next", systemImage: "chevron.right") { stepIndex = min(replay.steps.count - 1, stepIndex + 1) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
-                Button("Fim", systemImage: "forward.end.fill") { stepIndex = replay.steps.count - 1 }
+                Button("End", systemImage: "forward.end.fill") { stepIndex = replay.steps.count - 1 }
             }
             .labelStyle(.iconOnly)
 
-            DisclosureGroup("Texto original", isExpanded: $showRaw) {
+            DisclosureGroup("Original text", isExpanded: $showRaw) {
                 ScrollView {
                     Text(rawText)
                         .font(.caption.monospaced())
@@ -108,7 +108,7 @@ private struct PlayerRow: View {
             Text(player.stack.description)
                 .monospacedDigit()
                 .frame(width: 70, alignment: .trailing)
-            Text(bigBlind.value > 0 ? "\(Format.decimal(Double(player.stack.value) / Double(bigBlind.value))) bb" : "")
+            Text(verbatim: bigBlind.value > 0 ? "\(Format.decimal(Double(player.stack.value) / Double(bigBlind.value))) bb" : "")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(width: 60, alignment: .trailing)

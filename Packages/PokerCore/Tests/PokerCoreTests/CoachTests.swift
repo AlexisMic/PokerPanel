@@ -80,6 +80,28 @@ struct CoachTests {
         #expect(headers["x-api-key"] == "k")
     }
 
+    @Test func idiomaVaiNaMensagemENaoNoSystem() throws {
+        func parts(_ language: CoachLanguage) throws -> (system: String, user: String) {
+            let body = try AnthropicMessages.coachRequestBody(exportJSON: "{}", language: language)
+            let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let system = try #require((object["system"] as? [[String: Any]])?.first?["text"] as? String)
+            let user = try #require((object["messages"] as? [[String: Any]])?.first?["content"] as? String)
+            return (system, user)
+        }
+        let en = try parts(.english), pt = try parts(.portuguese)
+        #expect(en.system == pt.system) // cache do system vale para os dois idiomas
+        #expect(en.user.contains("in English"))
+        #expect(pt.user.contains("português do Brasil"))
+    }
+
+    @Test func idiomaPelasLocalizacoesPreferidas() {
+        #expect(CoachLanguage(preferredLocalizations: ["pt-BR", "en"]) == .portuguese)
+        #expect(CoachLanguage(preferredLocalizations: ["pt-PT"]) == .portuguese)
+        #expect(CoachLanguage(preferredLocalizations: ["en"]) == .english)
+        #expect(CoachLanguage(preferredLocalizations: ["fr"]) == .english)
+        #expect(CoachLanguage(preferredLocalizations: []) == .english)
+    }
+
     static let sampleAdvice = """
     {"summary":"s","sampleWarning":"w","resultVsLuck":"r","leaks":[{"title":"Fold to 3bet alto","priority":1,\
     "evidence":"72%","fix":"defender mais","handIDs":["HD1"]}],"strengths":["steal"],\
@@ -127,7 +149,8 @@ struct CoachTests {
         #expect(truncated.advice() == .failure(.truncated))
 
         #expect(AnthropicMessages.StreamAccumulator().advice() == .failure(.emptyResponse))
-        #expect(AnthropicMessages.errorMessage(status: 401, body: Data()).contains("inválida"))
+        #expect(AnthropicMessages.errorDetail(body: Data()).isEmpty)
+        #expect(AnthropicMessages.errorDetail(body: Data(#"{"type":"error","error":{"type":"x","message":"bad"}}"#.utf8)) == "bad")
     }
 
     @Test func schemaEhJSONValido() throws {

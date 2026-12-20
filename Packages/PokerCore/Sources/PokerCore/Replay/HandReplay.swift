@@ -14,10 +14,27 @@ public struct HandReplay: Sendable {
         public var isHero: Bool { name == ParsedHand.heroName }
     }
 
+    /// O que aconteceu no passo. Sem texto: a UI monta a frase no idioma do app.
+    public enum Event: Hashable, Sendable {
+        case blinds
+        /// Street nova com as cartas visíveis até ela.
+        case street(Street, [Card])
+        case action(Action)
+        /// Showdown; `boards` > 1 em run it twice/three times.
+        case showdown(boards: Int)
+        /// Pagamento final: ganhadores do maior para o menor e taxas (rake + jackpot etc.).
+        case payout([Payout], fees: Cents)
+    }
+
+    public struct Payout: Hashable, Sendable {
+        public let player: String
+        public let amount: Cents
+    }
+
     public struct Step: Hashable, Sendable, Identifiable {
         public let index: Int
         public let street: Street
-        public let title: String
+        public let event: Event
         /// Board visível; em run-it-twice, todos os boards no passo final.
         public let boards: [[Card]]
         /// Pote total incluindo o que está na frente dos jogadores.
@@ -42,12 +59,12 @@ public struct HandReplay: Sendable {
         var steps: [Step] = []
         let board = hand.boards.first ?? []
 
-        func snapshot(_ street: Street, _ title: String, actor: String?, boards: [[Card]]? = nil) {
+        func snapshot(_ street: Street, _ event: Event, actor: String?, boards: [[Card]]? = nil) {
             var state = players
             for i in state.indices { state[i].isActor = state[i].name == actor }
             let pot = collectedPot + state.map(\.committed).sum()
             let visible = boards ?? [Array(board.prefix([0, 3, 4, 5][street.rawValue]))]
-            steps.append(Step(index: steps.count, street: street, title: title, boards: visible, pot: pot, players: state))
+            steps.append(Step(index: steps.count, street: street, event: event, boards: visible, pot: pot, players: state))
         }
 
         func put(_ name: String, _ amount: Cents, dead: Bool = false) {
@@ -74,13 +91,13 @@ public struct HandReplay: Sendable {
             case .smallBlind, .bigBlind: put(post.player, post.amount)
             }
         }
-        snapshot(.preflop, "Blinds", actor: nil)
+        snapshot(.preflop, .blinds, actor: nil)
 
         for streetActions in hand.streets.sorted(by: { $0.street < $1.street }) {
             if streetActions.street > .preflop {
                 endStreet()
                 let cards = Array(board.prefix([0, 3, 4, 5][streetActions.street.rawValue]))
-                snapshot(streetActions.street, Self.streetTitle(streetActions.street, cards), actor: nil)
+                snapshot(streetActions.street, .street(streetActions.street, cards), actor: nil)
             }
             for action in streetActions.actions {
                 guard let i = index(action.player) else { continue }
@@ -90,7 +107,7 @@ public struct HandReplay: Sendable {
                 case .call, .bet: put(action.player, action.amount)
                 case .raise: put(action.player, (action.toAmount ?? action.amount) - players[i].committed)
                 }
-                snapshot(streetActions.street, Self.describe(action, bigBlind: hand.bigBlind), actor: action.player)
+                snapshot(streetActions.street, .action(action), actor: action.player)
             }
         }
 
@@ -111,7 +128,7 @@ public struct HandReplay: Sendable {
         let lastStreet = steps.last?.street ?? .preflop
         let fullBoards = hand.boards.isEmpty ? [board] : hand.boards
         if hand.shownCards.count >= 2 || board.count > [0, 3, 4, 5][lastStreet.rawValue] {
-            snapshot(.river, hand.runCount > 1 ? "Showdown (\(hand.runCount) boards)" : "Showdown", actor: nil, boards: fullBoards)
+            snapshot(.river, .showdown(boards: max(1, hand.runCount)), actor: nil, boards: fullBoards)
         }
 
         // Pagamento.
@@ -120,31 +137,9 @@ public struct HandReplay: Sendable {
             if let i = index(name) { players[i].stack = players[i].stack + amount }
         }
         collectedPot = .zero
-        let summary = winners.sorted { $0.value > $1.value }.map { "\($0.key) leva \($0.value)" }.joined(separator: ", ")
-        let fees = hand.pot.totalFees
+        let payouts = winners.sorted { $0.value > $1.value }.map { Payout(player: $0.key, amount: $0.value) }
         snapshot(lastStreet == .preflop && fullBoards.first?.isEmpty != false ? .preflop : .river,
-                 summary + (fees.value > 0 ? " · taxas \(fees)" : ""), actor: nil, boards: fullBoards.filter { !$0.isEmpty }.isEmpty ? [[]] : fullBoards)
+                 .payout(payouts, fees: hand.pot.totalFees), actor: nil, boards: fullBoards.filter { !$0.isEmpty }.isEmpty ? [[]] : fullBoards)
         self.steps = steps
-    }
-
-    static func streetTitle(_ street: Street, _ cards: [Card]) -> String {
-        let name = switch street {
-        case .preflop: "Pré-flop"
-        case .flop: "Flop"
-        case .turn: "Turn"
-        case .river: "River"
-        }
-        return "\(name) " + cards.map(\.description).joined(separator: " ")
-    }
-
-    static func describe(_ action: Action, bigBlind: Cents) -> String {
-        let allIn = action.isAllIn ? " (all-in)" : ""
-        switch action.kind {
-        case .fold: return "\(action.player) folda"
-        case .check: return "\(action.player) passa"
-        case .call: return "\(action.player) paga \(action.amount)\(allIn)"
-        case .bet: return "\(action.player) aposta \(action.amount)\(allIn)"
-        case .raise: return "\(action.player) aumenta para \(action.toAmount ?? action.amount)\(allIn)"
-        }
     }
 }

@@ -15,7 +15,7 @@ struct PokerPanelApp: App {
                 cloudContainer = try PokerPanelStore.makeContainer(cloudSync: true)
             } catch {
                 // Sem a capability iCloud/CloudKit (ou sem conta iCloud): abre local e mostra o motivo nos ajustes.
-                syncError = "iCloud indisponível, usando só este aparelho: \(error.localizedDescription)"
+                syncError = String(localized: "iCloud unavailable, using this device only: \(error.localizedDescription)")
             }
         }
         let container: ModelContainer

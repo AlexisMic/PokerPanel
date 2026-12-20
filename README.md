@@ -21,6 +21,17 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 
 - [x] Importação automática no Mac: vigia a pasta do PokerCraft (escolhida uma vez em Ajustes) e importa arquivos novos
 
+## Idiomas
+
+Inglês (base) e português do Brasil, num String Catalog (`PokerPanel/Resources/Localizable.xcstrings`).
+O app segue o idioma do sistema (ou o escolhido em Ajustes do Sistema → Geral → Idioma e Região → Apps).
+
+- Strings novas: escreva em inglês no código (`Text("Hands")`, `String(localized: "…")`) e traduza no catálogo.
+  O Xcode acrescenta a chave sozinho no build; o pt-BR fica como "New" até ser traduzido.
+- Contagens com plural (`"\(n) hands"`) usam variações por plural no catálogo.
+- O PokerCore não tem texto de UI: o replayer devolve `HandReplay.Event` e o app monta a frase (`ReplayText`).
+- O coach responde no idioma do app (`CoachLanguage`, vai na mensagem do usuário para não quebrar o cache do system).
+
 ## iCloud (M7)
 
 O sync vem desligado e só funciona depois de ligar a capability com o seu time:

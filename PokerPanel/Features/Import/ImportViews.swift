@@ -7,7 +7,7 @@ struct ImportProgressView: View {
         HStack(spacing: 12) {
             ProgressView(value: progress.fraction)
                 .frame(width: 220)
-            Text(progress.total > 0 ? "\(progress.done) de \(progress.total) arquivos" : "Preparando…")
+            Text(progress.total > 0 ? "\(progress.done) of \(progress.total) files" : "Preparing…")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
@@ -23,23 +23,23 @@ struct ImportReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Importação concluída").font(.title2.bold())
+            Text("Import finished").font(.title2.bold())
 
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
-                row("Arquivos lidos", report.files)
-                row("Arquivos já importados", report.skippedFiles.count)
-                row("Mãos no arquivo", report.parsedHands)
-                row("Mãos novas", report.inserted)
-                row("Duplicadas", report.duplicates)
-                row("Rejeitadas (não NLHE cash)", report.rejected)
-                row("Com avisos do parser", report.withWarnings)
+                row("Files read", report.files)
+                row("Files already imported", report.skippedFiles.count)
+                row("Hands in files", report.parsedHands)
+                row("New hands", report.inserted)
+                row("Duplicates", report.duplicates)
+                row("Rejected (not NLHE cash)", report.rejected)
+                row("With parser warnings", report.withWarnings)
             }
 
             if !report.unreadableFiles.isEmpty {
-                section("Não foi possível ler", report.unreadableFiles)
+                section("Couldn't read", report.unreadableFiles)
             }
             if !report.warningSamples.isEmpty {
-                section("Avisos", report.warningSamples)
+                section("Warnings", report.warningSamples)
             }
 
             HStack {
@@ -52,14 +52,14 @@ struct ImportReportView: View {
         .macFrame(minWidth: 420)
     }
 
-    private func row(_ title: String, _ value: Int) -> some View {
+    private func row(_ title: LocalizedStringKey, _ value: Int) -> some View {
         GridRow {
             Text(title).foregroundStyle(.secondary)
             Text(Format.integer(value)).monospacedDigit().gridColumnAlignment(.trailing)
         }
     }
 
-    private func section(_ title: String, _ lines: [String]) -> some View {
+    private func section(_ title: LocalizedStringKey, _ lines: [String]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.headline)
             ScrollView {

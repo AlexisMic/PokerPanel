@@ -9,7 +9,7 @@ struct SessionsView: View {
         }
         .overlay {
             if model.sessions.isEmpty {
-                ContentUnavailableView("Nenhuma sessão no período", systemImage: "calendar")
+                ContentUnavailableView("No sessions in this period", systemImage: "calendar")
             }
         }
     }
@@ -24,7 +24,7 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                     .font(.headline)
-                Text("\(Format.integer(session.handCount)) mãos · \(session.tables.count) mesas · \(duration)")
+                Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

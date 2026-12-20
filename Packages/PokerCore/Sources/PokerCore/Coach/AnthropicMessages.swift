@@ -19,14 +19,14 @@ public enum AnthropicMessages {
     }
 
     /// Corpo da requisição do coach: system em cache, saída estruturada, streaming e fallback.
-    public static func coachRequestBody(exportJSON: String, model: String = model, effort: String = "high") throws -> Data {
+    public static func coachRequestBody(exportJSON: String, language: CoachLanguage = .portuguese, model: String = model, effort: String = "high") throws -> Data {
         let schema = try JSONSerialization.jsonObject(with: Data(CoachAdvice.jsonSchema.utf8))
         let body: [String: Any] = [
             "model": model,
             "max_tokens": 32_000,
             "stream": true,
             "system": [["type": "text", "text": CoachPrompt.system, "cache_control": ["type": "ephemeral"]]],
-            "messages": [["role": "user", "content": CoachPrompt.userMessage(exportJSON: exportJSON)]],
+            "messages": [["role": "user", "content": CoachPrompt.userMessage(exportJSON: exportJSON, language: language)]],
             "output_config": ["effort": effort, "format": ["type": "json_schema", "schema": schema]],
             "fallbacks": "default",
         ]
@@ -129,17 +129,10 @@ public enum AnthropicMessages {
         }
     }
 
-    /// Mensagem de erro de uma resposta HTTP não-200 (`{"type":"error","error":{...}}`).
-    public static func errorMessage(status: Int, body: Data) -> String {
+    /// Mensagem da API numa resposta HTTP não-200 (`{"type":"error","error":{"message":...}}`), em inglês
+    /// como a API manda. O texto para o usuário, por status, fica na UI (localizado).
+    public static func errorDetail(body: Data) -> String {
         let info = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["error"] as? [String: Any]
-        let message = info?["message"] as? String ?? ""
-        switch status {
-        case 401: return "Chave da API inválida (401). Confira em Ajustes."
-        case 403: return "Chave sem permissão para este modelo (403). \(message)"
-        case 429: return "Limite de requisições atingido (429). Tente de novo em alguns segundos."
-        case 529: return "API sobrecarregada (529). Tente de novo em instantes."
-        case 400: return "Requisição recusada (400): \(message)"
-        default: return "Erro \(status) da API. \(message)"
-        }
+        return info?["message"] as? String ?? ""
     }
 }

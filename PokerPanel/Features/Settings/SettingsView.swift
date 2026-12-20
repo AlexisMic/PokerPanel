@@ -10,9 +10,9 @@ struct SettingsView: View {
         @Bindable var model = model
         Form {
             #if os(macOS)
-            Section("Importação automática") {
+            Section("Auto-import") {
                 if let folder = model.autoImportFolder {
-                    LabeledContent("Pasta") {
+                    LabeledContent("Folder") {
                         Text(folder.path(percentEncoded: false))
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -22,16 +22,16 @@ struct SettingsView: View {
                         Label(status, systemImage: "eye").font(.callout).foregroundStyle(.secondary)
                     }
                     HStack {
-                        Button("Trocar pasta…") { isPickingFolder = true }
-                        Button("Desligar", role: .destructive) { model.stopAutoImport() }
+                        Button("Change Folder…") { isPickingFolder = true }
+                        Button("Turn Off", role: .destructive) { model.stopAutoImport() }
                     }
                 } else {
                     if let status = model.autoImportStatus {
                         Label(status, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
-                    Button("Escolher pasta do PokerCraft…") { isPickingFolder = true }
+                    Button("Choose PokerCraft Folder…") { isPickingFolder = true }
                 }
-                Text("Com o app aberto, cada arquivo novo ou alterado na pasta (e subpastas) é importado sozinho. Mãos repetidas são ignoradas pelo hand ID.")
+                Text("While the app is open, every new or changed file in the folder (and subfolders) is imported automatically. Repeated hands are skipped by hand ID.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -41,36 +41,36 @@ struct SettingsView: View {
             #endif
 
             Section("iCloud") {
-                Toggle("Sincronizar mãos entre Mac, iPhone e iPad", isOn: $model.syncRequested)
+                Toggle("Sync hands across Mac, iPhone and iPad", isOn: $model.syncRequested)
                 Label(model.syncStatus.text, systemImage: model.syncStatus.systemImage)
                     .foregroundStyle(model.syncStatus.isError ? .orange : .secondary)
                     .font(.callout)
-                Text("A mudança vale na próxima abertura do app. Vão para o iCloud as mãos e os arquivos importados; sessões e estatísticas são recalculadas em cada aparelho. Mãos importadas em dois aparelhos antes de sincronizar são deduplicadas pelo ID.")
+                Text("Takes effect the next time the app opens. Hands and imported files go to iCloud; sessions and stats are recalculated on each device. Hands imported on two devices before syncing are deduplicated by ID.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
-            Section("Coach (API da Anthropic)") {
+            Section("Coach (Anthropic API)") {
                 if model.hasAPIKey {
-                    LabeledContent("Chave") {
+                    LabeledContent("Key") {
                         HStack {
-                            Label("Salva no Keychain", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                            Button("Remover", role: .destructive) { model.removeAPIKey() }
+                            Label("Saved in Keychain", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                            Button("Remove", role: .destructive) { model.removeAPIKey() }
                         }
                     }
                 }
-                SecureField(model.hasAPIKey ? "Substituir chave" : "Chave da API (sk-ant-…)", text: $key)
+                SecureField(model.hasAPIKey ? "Replace key" : "API key (sk-ant-…)", text: $key)
                     .textContentType(.password)
                 HStack {
                     Spacer()
-                    Button("Salvar") {
+                    Button("Save") {
                         model.saveAPIKey(key)
                         key = ""
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                Text("Crie a chave em console.anthropic.com → API Keys. Ela fica só no Keychain deste aparelho (não vai para o iCloud). Cada análise usa o Claude Opus 5.5 e custa em torno de US$ 0,05 a 0,10.")
+                Text("Create the key at console.anthropic.com → API Keys. It stays only in this device's Keychain (it doesn't go to iCloud). Each analysis uses Claude Opus 5.5 and costs about US$0.05 to $0.10.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -80,7 +80,7 @@ struct SettingsView: View {
         .frame(width: 480)
         .padding()
         #else
-        .navigationTitle("Ajustes")
+        .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }

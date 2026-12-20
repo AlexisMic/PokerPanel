@@ -18,7 +18,7 @@ struct HandReplayTests {
                 #expect(player.committed == .zero)
             }
             // No showdown o uncalled já voltou: o pote é o Total pot do resumo.
-            if let showdown = replay.steps.first(where: { $0.title.hasPrefix("Showdown") }) {
+            if let showdown = replay.steps.first(where: { $0.isShowdown }) {
                 #expect(showdown.pot == hand.pot.total, "\(hand.handID)")
                 showdowns += 1
             }
@@ -30,9 +30,9 @@ struct HandReplayTests {
     @Test func passosDeUmaMaoSimples() throws {
         // BTN abre e ganha no showdown.
         let replay = HandReplay(hand: try #require(HandFactsTests.hands["HD3163432958"]))
-        #expect(replay.steps.first?.title == "Blinds")
-        #expect(replay.steps.contains { $0.title.hasPrefix("Flop ") && $0.boards[0].count == 3 })
-        #expect(replay.steps.contains { $0.title.hasPrefix("Showdown") })
+        #expect(replay.steps.first?.event == .blinds)
+        #expect(replay.steps.contains { if case let .street(.flop, cards) = $0.event { cards.count == 3 && $0.boards[0].count == 3 } else { false } })
+        #expect(replay.steps.contains { $0.isShowdown })
         let hero = try #require(replay.steps[0].players.first { $0.isHero })
         #expect(hero.cards.count == 2)
     }
@@ -40,7 +40,27 @@ struct HandReplayTests {
     @Test func runItTwiceMostraOsDoisBoards() throws {
         let hand = try #require(AllInEVTests.hands("run-it-twice-hero").first { $0.runCount == 2 })
         let replay = HandReplay(hand: hand)
-        let showdown = try #require(replay.steps.first { $0.title.hasPrefix("Showdown") })
+        let showdown = try #require(replay.steps.first { $0.isShowdown })
         #expect(showdown.boards.count == 2)
+        #expect(showdown.event == .showdown(boards: 2))
+    }
+}
+
+@Test("O último passo é o pagamento, com o maior ganhador primeiro")
+func pagamentoNoFim() throws {
+    for hand in HandReplayTests.hands.prefix(200) {
+        let last = try #require(HandReplay(hand: hand).steps.last)
+        guard case let .payout(payouts, fees) = last.event else {
+            Issue.record("\(hand.handID): último passo não é pagamento")
+            continue
+        }
+        #expect(payouts.map(\.amount) == payouts.map(\.amount).sorted(by: >))
+        #expect(fees == hand.pot.totalFees)
+    }
+}
+
+private extension HandReplay.Step {
+    var isShowdown: Bool {
+        if case .showdown = event { true } else { false }
     }
 }
