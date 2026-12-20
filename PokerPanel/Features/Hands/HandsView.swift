@@ -39,13 +39,13 @@ struct HandsView: View {
                 Menu {
                     HandFilterMenu()
                 } label: {
-                    Label("Filtros", systemImage: model.handFilter == HandFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    Label("Filters", systemImage: model.handFilter == HandFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }
             }
         }
         .overlay {
             if model.handRows.isEmpty {
-                ContentUnavailableView("Nenhuma mão no filtro", systemImage: "suit.club")
+                ContentUnavailableView("No hands match the filter", systemImage: "suit.club")
             }
         }
     }
@@ -59,11 +59,11 @@ struct HandsView: View {
                     .padding(10)
                 Divider()
                 Table(model.handRows, selection: $selection) {
-                    TableColumn("Data") { Text($0.playedAt, format: .dateTime.day().month().hour().minute()).monospacedDigit() }
+                    TableColumn("Date") { Text($0.playedAt, format: .dateTime.day().month().hour().minute()).monospacedDigit() }
                         .width(min: 90, ideal: 110)
                     TableColumn("Pos") { Text($0.position?.rawValue ?? "—") }
                         .width(40)
-                    TableColumn("Cartas") { CardsView(cards: $0.heroCards, size: 12) }
+                    TableColumn("Cards") { CardsView(cards: $0.heroCards, size: 12) }
                         .width(70)
                     TableColumn("bb") { row in
                         Text(Format.signed(row.netBB)).monospacedDigit().foregroundStyle(Color.result(row.netBB))
@@ -75,7 +75,7 @@ struct HandsView: View {
                     .width(70)
                     TableColumn("SD") { Text($0.wentToShowdown ? "•" : "") }
                         .width(28)
-                    TableColumn("Sorte (bb)") { row in
+                    TableColumn("Luck (bb)") { row in
                         Text(row.isAllIn ? Format.signed(row.luckBB) : "").monospacedDigit().foregroundStyle(Color.result(row.luckBB))
                     }
                     .width(70)
@@ -92,7 +92,7 @@ struct HandsView: View {
                     HandReplayView(handID: selection)
                         .id(selection)
                 } else {
-                    ContentUnavailableView("Selecione uma mão", systemImage: "suit.club")
+                    ContentUnavailableView("Select a hand", systemImage: "suit.club")
                 }
             }
             .frame(minWidth: 380, maxHeight: .infinity)
@@ -106,8 +106,8 @@ struct HandsView: View {
     private var footer: String {
         let shown = model.handRows.count
         return shown < model.handTotal
-            ? "\(Format.integer(shown)) de \(Format.integer(model.handTotal)) mãos (refine o filtro ou o período)"
-            : "\(Format.integer(model.handTotal)) mãos"
+            ? String(localized: "\(Format.integer(shown)) of \(Format.integer(model.handTotal)) hands (narrow the filter or period)")
+            : String(localized: "Hands: \(Format.integer(model.handTotal))")
     }
 }
 
@@ -118,32 +118,32 @@ struct HandFilterBar: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Picker("Posição", selection: $model.handFilter.position) {
-                    Text("Todas").tag(Position?.none)
+                Picker("Position", selection: $model.handFilter.position) {
+                    Text("All").tag(Position?.none)
                     ForEach(Position.allCases, id: \.self) { Text($0.rawValue).tag(Position?.some($0)) }
                 }
                 .frame(width: 150)
-                Picker("Resultado", selection: $model.handFilter.outcome) {
-                    Text("Todas").tag(HandFilter.Outcome.all)
-                    Text("Ganhas").tag(HandFilter.Outcome.won)
-                    Text("Perdidas").tag(HandFilter.Outcome.lost)
+                Picker("Result", selection: $model.handFilter.outcome) {
+                    Text("All").tag(HandFilter.Outcome.all)
+                    Text("Won").tag(HandFilter.Outcome.won)
+                    Text("Lost").tag(HandFilter.Outcome.lost)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 230)
                 Spacer()
-                Picker("Ordem", selection: $model.handFilter.sort) {
-                    Text("Mais recentes").tag(HandFilter.Sort.newest)
-                    Text("Maiores ganhos").tag(HandFilter.Sort.biggestWin)
-                    Text("Maiores perdas").tag(HandFilter.Sort.biggestLoss)
-                    Text("Mais azaradas").tag(HandFilter.Sort.unluckiest)
+                Picker("Sort", selection: $model.handFilter.sort) {
+                    Text("Newest").tag(HandFilter.Sort.newest)
+                    Text("Biggest wins").tag(HandFilter.Sort.biggestWin)
+                    Text("Biggest losses").tag(HandFilter.Sort.biggestLoss)
+                    Text("Unluckiest").tag(HandFilter.Sort.unluckiest)
                 }
                 .frame(width: 190)
             }
             HStack(spacing: 16) {
                 Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
-                Toggle("All-in antes do river", isOn: $model.handFilter.allInOnly)
-                Toggle("Potes grandes (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
+                Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
+                Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
             }
             .checkboxToggleStyle()
         }
@@ -157,31 +157,31 @@ struct HandFilterMenu: View {
 
     var body: some View {
         @Bindable var model = model
-        Picker("Posição", selection: $model.handFilter.position) {
-            Text("Todas as posições").tag(Position?.none)
+        Picker("Position", selection: $model.handFilter.position) {
+            Text("All positions").tag(Position?.none)
             ForEach(Position.allCases, id: \.self) { Text($0.rawValue).tag(Position?.some($0)) }
         }
         .pickerStyle(.menu)
-        Picker("Resultado", selection: $model.handFilter.outcome) {
-            Text("Ganhas e perdidas").tag(HandFilter.Outcome.all)
-            Text("Ganhas").tag(HandFilter.Outcome.won)
-            Text("Perdidas").tag(HandFilter.Outcome.lost)
+        Picker("Result", selection: $model.handFilter.outcome) {
+            Text("Won and lost").tag(HandFilter.Outcome.all)
+            Text("Won").tag(HandFilter.Outcome.won)
+            Text("Lost").tag(HandFilter.Outcome.lost)
         }
         .pickerStyle(.menu)
-        Picker("Ordem", selection: $model.handFilter.sort) {
-            Text("Mais recentes").tag(HandFilter.Sort.newest)
-            Text("Maiores ganhos").tag(HandFilter.Sort.biggestWin)
-            Text("Maiores perdas").tag(HandFilter.Sort.biggestLoss)
-            Text("Mais azaradas").tag(HandFilter.Sort.unluckiest)
+        Picker("Sort", selection: $model.handFilter.sort) {
+            Text("Newest").tag(HandFilter.Sort.newest)
+            Text("Biggest wins").tag(HandFilter.Sort.biggestWin)
+            Text("Biggest losses").tag(HandFilter.Sort.biggestLoss)
+            Text("Unluckiest").tag(HandFilter.Sort.unluckiest)
         }
         .pickerStyle(.menu)
         Section {
             Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
-            Toggle("All-in antes do river", isOn: $model.handFilter.allInOnly)
-            Toggle("Potes grandes (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
+            Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
+            Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
         }
         if model.handFilter != HandFilter() {
-            Button("Limpar filtros", role: .destructive) { model.handFilter = HandFilter() }
+            Button("Clear Filters", role: .destructive) { model.handFilter = HandFilter() }
         }
     }
 }
@@ -197,7 +197,7 @@ struct HandRowView: View {
                 Text(row.playedAt, format: .dateTime.day().month().hour().minute())
                     .font(.subheadline)
                     .monospacedDigit()
-                Text([row.position?.rawValue ?? "—", row.wentToShowdown ? "showdown" : nil, row.tableName]
+                Text([row.position?.rawValue ?? "—", row.wentToShowdown ? String(localized: "showdown") : nil, row.tableName]
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -205,11 +205,11 @@ struct HandRowView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(Format.signed(row.netBB)) bb")
+                Text(verbatim: "\(Format.signed(row.netBB)) bb")
                     .monospacedDigit()
                     .foregroundStyle(Color.result(row.netBB))
                 if row.isAllIn {
-                    Text("sorte \(Format.signed(row.luckBB))")
+                    Text("luck \(Format.signed(row.luckBB))")
                         .font(.caption2)
                         .monospacedDigit()
                         .foregroundStyle(Color.result(row.luckBB))

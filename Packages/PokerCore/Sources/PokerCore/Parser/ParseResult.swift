@@ -14,14 +14,15 @@ public struct ParseWarning: Hashable, Sendable, Codable, CustomStringConvertible
     /// Linha dentro da mão, começando em 1. `nil` para avisos da mão inteira.
     public let line: Int?
 
+    /// Texto técnico em inglês (ggtool e logs). A UI traduz a partir de `kind`.
     public var description: String {
-        let prefix = line.map { "linha \($0): " } ?? ""
+        let prefix = line.map { "line \($0): " } ?? ""
         switch kind {
-        case .unknownLine(let text): return prefix + "linha desconhecida: \(text)"
-        case .potMismatch(let c, let t): return prefix + "contribuições \(c) != Total pot \(t)"
-        case .collectedMismatch(let e, let c): return prefix + "pote líquido \(e) != coletado \(c)"
-        case .missingHero: return prefix + "Hero não recebeu cartas"
-        case .invalidValue(let text): return prefix + "valor inválido: \(text)"
+        case .unknownLine(let text): return prefix + "unknown line: \(text)"
+        case .potMismatch(let c, let t): return prefix + "contributions \(c) != Total pot \(t)"
+        case .collectedMismatch(let e, let c): return prefix + "net pot \(e) != collected \(c)"
+        case .missingHero: return prefix + "Hero was not dealt in"
+        case .invalidValue(let text): return prefix + "invalid value: \(text)"
         }
     }
 }

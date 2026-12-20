@@ -10,19 +10,28 @@ actor AdvisorClient {
 
     enum AdvisorError: Error, LocalizedError {
         case missingKey
-        case http(String)
+        case http(status: Int, detail: String)
         case stream(AnthropicMessages.StreamError)
 
         var errorDescription: String? {
             switch self {
-            case .missingKey: "Configure a chave da API em Ajustes (⌘,)."
-            case let .http(message): message
+            case .missingKey: String(localized: "Set the API key in Settings (⌘,).")
+            case let .http(status, detail):
+                switch status {
+                case 401: String(localized: "Invalid API key (401). Check it in Settings.")
+                case 403: String(localized: "The key isn't allowed to use this model (403). \(detail)")
+                case 429: String(localized: "Rate limit reached (429). Try again in a few seconds.")
+                case 529: String(localized: "The API is overloaded (529). Try again in a moment.")
+                case 400: String(localized: "Request rejected (400): \(detail)")
+                default: String(localized: "API error \(status). \(detail)")
+                }
             case let .stream(error):
                 switch error {
-                case let .api(type, message): "A API devolveu \(type): \(message)"
-                case let .refusal(category): "O modelo recusou a análise" + (category.map { " (\($0))" } ?? "") + "."
-                case .truncated: "A resposta foi cortada pelo limite de tokens. Tente um período menor."
-                case .emptyResponse: "A resposta veio vazia ou fora do formato esperado."
+                case let .api(type, message): String(localized: "The API returned \(type): \(message)")
+                case let .refusal(category): category.map { String(localized: "The model declined the analysis (\($0)).") }
+                    ?? String(localized: "The model declined the analysis.")
+                case .truncated: String(localized: "The response was cut off by the token limit. Try a shorter period.")
+                case .emptyResponse: String(localized: "The response was empty or not in the expected format.")
                 }
             }
         }
@@ -41,14 +50,14 @@ actor AdvisorClient {
         request.httpMethod = "POST"
         request.timeoutInterval = 600
         for (field, value) in AnthropicMessages.headers(apiKey: apiKey) { request.setValue(value, forHTTPHeaderField: field) }
-        request.httpBody = try AnthropicMessages.coachRequestBody(exportJSON: exportJSON)
+        request.httpBody = try AnthropicMessages.coachRequestBody(exportJSON: exportJSON, language: .current)
 
         let (bytes, response) = try await session.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             var body = Data()
             for try await byte in bytes { body.append(byte) }
-            throw AdvisorError.http(AnthropicMessages.errorMessage(status: status, body: body))
+            throw AdvisorError.http(status: status, detail: AnthropicMessages.errorDetail(body: body))
         }
 
         var accumulator = AnthropicMessages.StreamAccumulator()
@@ -66,5 +75,12 @@ actor AdvisorClient {
         case let .success(advice): return Outcome(advice: advice, usage: accumulator.usage)
         case let .failure(error): throw AdvisorError.stream(error)
         }
+    }
+}
+
+extension CoachLanguage {
+    /// Idioma em que o app está rodando (en ou pt-BR), para o coach responder no mesmo.
+    static var current: CoachLanguage {
+        CoachLanguage(preferredLocalizations: Bundle.main.preferredLocalizations)
     }
 }

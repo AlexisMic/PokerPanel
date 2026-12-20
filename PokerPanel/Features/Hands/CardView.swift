@@ -9,13 +9,13 @@ struct CardView: View {
     var body: some View {
         Group {
             if let card {
-                Text("\(String(card.rank.symbol))\(Self.symbol(card.suit))")
+                Text(verbatim: "\(String(card.rank.symbol))\(Self.symbol(card.suit))")
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
                     .foregroundStyle(.white)
                     .background(Self.color(card.suit), in: RoundedRectangle(cornerRadius: 4))
             } else {
-                Text("??")
+                Text(verbatim: "??")
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
                     .foregroundStyle(.clear)

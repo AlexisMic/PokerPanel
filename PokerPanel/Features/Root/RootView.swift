@@ -8,11 +8,11 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .dashboard: "Dashboard"
-        case .positions: "Por posição"
-        case .hands: "Mãos"
-        case .sessions: "Sessões"
-        case .coach: "Coach"
+        case .dashboard: String(localized: "Dashboard")
+        case .positions: String(localized: "By position")
+        case .hands: String(localized: "Hands")
+        case .sessions: String(localized: "Sessions")
+        case .coach: String(localized: "Coach")
         }
     }
 
@@ -62,8 +62,8 @@ struct RootView: View {
                 if let count = model.recalculating {
                     VStack(spacing: 8) {
                         ProgressView()
-                        Text("Atualizando estatísticas de \(Format.integer(count)) mãos…")
-                        Text("Acontece uma vez quando uma definição de stat muda.").font(.caption).foregroundStyle(.secondary)
+                        Text("Updating stats for \(Format.integer(count)) hands…")
+                        Text("This happens once when a stat definition changes.").font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(24)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -92,7 +92,7 @@ struct RootView: View {
                 }
             }
             #endif
-            .alert("Erro", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            .alert("Error", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.errorMessage ?? "")
@@ -112,11 +112,11 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(Format.integer(model.totalHands)) mãos no banco")
+                    Text("Hands in library: \(Format.integer(model.totalHands))")
                     if model.autoImportFolder != nil, let status = model.autoImportStatus {
                         Label(status, systemImage: "eye")
                             .lineLimit(2)
-                            .help("Importação automática ligada. Configure em Ajustes.")
+                            .help("Auto-import is on. Configure it in Settings.")
                     }
                 }
                 .font(.footnote)
@@ -167,13 +167,13 @@ struct RootView: View {
             PeriodPicker()
         }
         ToolbarItem {
-            Button("Importar", systemImage: "square.and.arrow.down") { model.isPickingFiles = true }
+            Button("Import", systemImage: "square.and.arrow.down") { model.isPickingFiles = true }
                 .disabled(model.isImporting)
-                .help("Importar arquivos .txt ou uma pasta do PokerCraft")
+                .help("Import .txt files or a PokerCraft folder")
         }
         #if os(iOS)
         ToolbarItem {
-            Button("Ajustes", systemImage: "gearshape") { model.isShowingSettings = true }
+            Button("Settings", systemImage: "gearshape") { model.isShowingSettings = true }
         }
         #endif
     }
@@ -184,19 +184,19 @@ struct PeriodPicker: View {
 
     var body: some View {
         @Bindable var model = model
-        // Menu em vez de Picker: o Picker não aceita um botão ("Personalizado…") entre as opções.
+        // Menu em vez de Picker: o Picker não aceita um botão ("Custom…") entre as opções.
         Menu {
-            Picker("Período", selection: $model.period) {
+            Picker("Period", selection: $model.period) {
                 ForEach(ReportPeriod.presets) { Text($0.title).tag($0) }
                 if case .custom = model.period {
                     Text(model.period.title).tag(model.period)
                 }
             }
             .pickerStyle(.inline)
-            Button("Personalizado…", systemImage: "calendar.badge.clock") { model.isPickingCustomPeriod = true }
+            Button("Custom…", systemImage: "calendar.badge.clock") { model.isPickingCustomPeriod = true }
             if !model.months.isEmpty {
-                Menu("Meses") {
-                    Picker("Mês", selection: $model.period) {
+                Menu("Months") {
+                    Picker("Month", selection: $model.period) {
                         ForEach(model.months) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.inline)
@@ -206,7 +206,7 @@ struct PeriodPicker: View {
             Label(model.period.title, systemImage: "calendar")
                 .labelStyle(.titleAndIcon)
         }
-        .help("Período das estatísticas, mãos, sessões e do coach")
+        .help("Period for stats, hands, sessions and the coach")
         .sheet(isPresented: $model.isPickingCustomPeriod) {
             CustomPeriodSheet()
         }
@@ -223,18 +223,18 @@ struct CustomPeriodSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Início", selection: $start, in: ...end, displayedComponents: .date)
-                DatePicker("Fim", selection: $end, in: start...max(start, Date.now), displayedComponents: .date)
+                DatePicker("Start", selection: $start, in: ...end, displayedComponents: .date)
+                DatePicker("End", selection: $end, in: start...max(start, Date.now), displayedComponents: .date)
                 Text(preview.title).foregroundStyle(.secondary)
             }
             .formStyle(.grouped)
-            .navigationTitle("Período personalizado")
+            .navigationTitle("Custom period")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Aplicar") {
+                    Button("Apply") {
                         model.period = preview
                         dismiss()
                     }
@@ -260,7 +260,7 @@ struct ImportCommand: View {
     let model: AppModel
 
     var body: some View {
-        Button("Importar mãos…") { model.isPickingFiles = true }
+        Button("Import Hands…") { model.isPickingFiles = true }
             .keyboardShortcut("i", modifiers: .command)
             .disabled(model.isImporting)
     }
@@ -271,15 +271,15 @@ struct EmptyLibraryView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Nenhuma mão importada", systemImage: "tray.and.arrow.down")
+            Label("No hands imported", systemImage: "tray.and.arrow.down")
         } description: {
             #if os(macOS)
-            Text("Arraste os .txt do PokerCraft ou a pasta de históricos para esta janela.")
+            Text("Drag PokerCraft .txt files or your hand history folder into this window.")
             #else
-            Text("Importe os .txt do PokerCraft ou a pasta de históricos pelo app Arquivos. Com o iCloud ligado, as mãos do Mac aparecem aqui sozinhas.")
+            Text("Import PokerCraft .txt files or your hand history folder from the Files app. With iCloud on, hands from your Mac show up here automatically.")
             #endif
         } actions: {
-            Button("Importar…") { model.isPickingFiles = true }
+            Button("Import…") { model.isPickingFiles = true }
                 .buttonStyle(.borderedProminent)
         }
     }

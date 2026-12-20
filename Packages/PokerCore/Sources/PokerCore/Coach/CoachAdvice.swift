@@ -54,7 +54,8 @@ public enum CoachPrompt {
     /// Prompt fixo (vai em cache). Não incluir nada variável aqui: qualquer byte diferente invalida o cache.
     public static let system = """
     Você é um coach de poker especializado em NL10 6-max cash (100bb) no GGPoker, falando com um jogador \
-    regular que domina o básico. Responda em português do Brasil, direto, sem explicar conceitos elementares.
+    regular que domina o básico. Responda no idioma pedido na mensagem do usuário, direto, sem explicar \
+    conceitos elementares. Os nomes de stats (VPIP, PFR, c-bet, WTSD...) ficam como estão.
 
     Você recebe um JSON com: resultados (real e ajustado por all-in EV), stats com amostra, mínimo de amostra, \
     faixa de referência e veredito, resultado por posição, red flags e mãos-chave em notação curta.
@@ -82,7 +83,27 @@ public enum CoachPrompt {
     - Não invente números nem mãos que não estejam no JSON.
     """
 
-    public static func userMessage(exportJSON: String) -> String {
-        "Analise este período e devolva o JSON no formato pedido.\n\n" + exportJSON
+    /// O idioma vai aqui, e não no system, para o system continuar idêntico (cache) em qualquer idioma.
+    public static func userMessage(exportJSON: String, language: CoachLanguage = .portuguese) -> String {
+        "Analise este período e devolva o JSON no formato pedido. \(language.instruction)\n\n" + exportJSON
+    }
+}
+
+/// Idioma da resposta do coach (os textos do JSON de saída).
+public enum CoachLanguage: String, Sendable, Codable, CaseIterable {
+    case english = "en"
+    case portuguese = "pt-BR"
+
+    /// A partir dos idiomas preferidos do app (`Bundle.main.preferredLocalizations`). Qualquer `pt*` vira pt-BR;
+    /// o resto, inglês (o idioma base do app).
+    public init(preferredLocalizations: [String]) {
+        self = preferredLocalizations.first?.lowercased().hasPrefix("pt") == true ? .portuguese : .english
+    }
+
+    public var instruction: String {
+        switch self {
+        case .english: "Write every text field in English."
+        case .portuguese: "Escreva todos os campos de texto em português do Brasil."
+        }
     }
 }

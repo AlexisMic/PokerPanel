@@ -23,7 +23,7 @@ struct CoachView: View {
             #if os(macOS)
             VStack(spacing: 0) {
                 HandReplayView(handID: item.id)
-                HStack { Spacer(); Button("Fechar") { replayHandID = nil }.keyboardShortcut(.cancelAction) }.padding()
+                HStack { Spacer(); Button("Close") { replayHandID = nil }.keyboardShortcut(.cancelAction) }.padding()
             }
             .frame(minWidth: 520, minHeight: 560)
             #else
@@ -32,7 +32,7 @@ struct CoachView: View {
                     .navigationTitle("Replayer")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Fechar") { replayHandID = nil } }
+                        ToolbarItem(placement: .cancellationAction) { Button("Close") { replayHandID = nil } }
                     }
             }
             #endif
@@ -44,15 +44,15 @@ struct CoachView: View {
         List {
             // Sem `.borderless`, um toque na linha dispara todos os botões dela.
             Section { actions.buttonStyle(.borderless) }
-            Section("Análises") {
+            Section("Analyses") {
                 ForEach(model.coachReports) { report in
                     NavigationLink(value: report.id) { CoachReportRow(report: report) }
                         .swipeActions {
-                            Button("Apagar", role: .destructive) { model.deleteReport(report) }
+                            Button("Delete", role: .destructive) { model.deleteReport(report) }
                         }
                 }
                 if model.coachReports.isEmpty {
-                    Text("Nenhuma análise ainda. Escolha o período e gere a primeira.")
+                    Text("No analyses yet. Pick a period and run the first one.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -83,13 +83,13 @@ struct CoachView: View {
                 List(model.coachReports, selection: $selection) { report in
                     CoachReportRow(report: report)
                         .contextMenu {
-                            Button("Apagar", role: .destructive) { model.deleteReport(report) }
+                            Button("Delete", role: .destructive) { model.deleteReport(report) }
                         }
                 }
                 .overlay {
                     if model.coachReports.isEmpty {
-                        ContentUnavailableView("Nenhuma análise ainda", systemImage: "sparkles",
-                                               description: Text("Escolha o período na barra e gere a primeira."))
+                        ContentUnavailableView("No analyses yet", systemImage: "sparkles",
+                                               description: Text("Pick a period in the toolbar and run the first one."))
                     }
                 }
             }
@@ -99,7 +99,7 @@ struct CoachView: View {
                 if let report = model.coachReports.first(where: { $0.id == selection }) ?? (selection == nil ? model.coachReports.first : nil) {
                     CoachReportView(report: report) { replayHandID = $0 }
                 } else {
-                    ContentUnavailableView("Selecione uma análise", systemImage: "text.bubble")
+                    ContentUnavailableView("Select an analysis", systemImage: "text.bubble")
                 }
             }
             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
@@ -110,37 +110,37 @@ struct CoachView: View {
 
     private var actions: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Período: \(model.period.title)").font(.subheadline)
+            Text("Period: \(model.period.title)").font(.subheadline)
             if model.hasAPIKey {
                 Button {
                     Task { await model.requestAdvice() }
                 } label: {
-                    Label("Analisar período", systemImage: "sparkles").frame(maxWidth: .infinity)
+                    Label("Analyze Period", systemImage: "sparkles").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(model.isAdvising || model.snapshot.hands == 0)
             } else {
-                Button("Configurar chave da API…") { showSettings() }
+                Button("Set Up API Key…") { showSettings() }
                     .buttonStyle(.borderedProminent)
-                Text("Falta só a chave para o coach funcionar.").font(.caption).foregroundStyle(.secondary)
+                Text("The coach only needs the API key to work.").font(.caption).foregroundStyle(.secondary)
             }
             if let chars = model.coachProgress {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text(chars == 0 ? "Montando dados e pensando…" : "Recebendo resposta (\(Format.integer(chars)) caracteres)…")
+                    Text(chars == 0 ? "Preparing data and thinking…" : "Receiving response (\(Format.integer(chars)) characters)…")
                         .font(.caption)
                 }
             }
-            Button(copied ? "JSON copiado" : "Copiar JSON do período", systemImage: copied ? "checkmark" : "doc.on.doc") {
+            Button(copied ? "JSON Copied" : "Copy Period JSON", systemImage: copied ? "checkmark" : "doc.on.doc") {
                 Task {
                     guard let export = try? await model.buildCoachExport() else { return }
-                    Pasteboard.copy(CoachPrompt.userMessage(exportJSON: export.jsonString()))
+                    Pasteboard.copy(CoachPrompt.userMessage(exportJSON: export.jsonString(), language: .current))
                     copied = true
                     try? await Task.sleep(for: .seconds(2))
                     copied = false
                 }
             }
-            .help("Copia os dados do período para colar em qualquer chat, sem usar a API.")
+            .help("Copies the period data to paste into any chat, without using the API.")
         }
     }
 }
@@ -153,7 +153,7 @@ struct CoachReportRow: View {
             Text(report.periodLabel).font(.headline)
             Text(report.createdAt, format: .dateTime.day().month().hour().minute())
                 .font(.caption).foregroundStyle(.secondary)
-            Text("\(Format.integer(report.export.results.hands)) mãos · US$ \(String(format: "%.3f", report.costUSD))")
+            Text("\(report.export.results.hands) hands · US$\(String(format: "%.3f", report.costUSD))")
                 .font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -183,7 +183,7 @@ struct CoachReportView: View {
                     ForEach(advice.leaks.sorted { $0.priority < $1.priority }) { leak in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text("P\(leak.priority)")
+                                Text(verbatim: "P\(leak.priority)")
                                     .font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                                     .background(leak.priority == 1 ? Color.red : leak.priority == 2 ? Color.orange : Color.yellow,
                                                 in: Capsule())
@@ -201,13 +201,13 @@ struct CoachReportView: View {
                 }
 
                 if !advice.strengths.isEmpty {
-                    section("Pontos fortes") {
+                    section("Strengths") {
                         ForEach(advice.strengths, id: \.self) { Label($0, systemImage: "checkmark.circle").foregroundStyle(.green) }
                     }
                 }
 
                 if !advice.handNotes.isEmpty {
-                    section("Mãos comentadas") {
+                    section("Hand notes") {
                         ForEach(advice.handNotes) { note in
                             HStack(alignment: .top) {
                                 Button(note.handID) { openHand(note.handID) }.linkButtonStyle()
@@ -221,9 +221,9 @@ struct CoachReportView: View {
                     }
                 }
 
-                section("Plano para a próxima sessão") {
+                section("Plan for the next session") {
                     ForEach(Array(advice.nextSessionPlan.enumerated()), id: \.offset) { index, item in
-                        Text("\(index + 1). \(item)")
+                        Text(verbatim: "\(index + 1). \(item)")
                     }
                 }
             }
@@ -232,7 +232,7 @@ struct CoachReportView: View {
         }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold())
             content()
@@ -249,10 +249,10 @@ struct CoachReportView: View {
 
     static func verdictLabel(_ verdict: String) -> String {
         switch verdict {
-        case "good": "Boa"
-        case "mistake": "Erro"
-        case "cooler": "Cooler"
-        case "variance": "Variância"
+        case "good": String(localized: "Good", comment: "Coach verdict on a hand")
+        case "mistake": String(localized: "Mistake", comment: "Coach verdict on a hand")
+        case "cooler": String(localized: "Cooler", comment: "Coach verdict on a hand")
+        case "variance": String(localized: "Variance", comment: "Coach verdict on a hand")
         default: verdict
         }
     }

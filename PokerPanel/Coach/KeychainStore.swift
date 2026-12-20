@@ -10,7 +10,7 @@ enum KeychainStore {
         case status(OSStatus)
         var errorDescription: String? {
             if case let .status(code) = self {
-                return (SecCopyErrorMessageString(code, nil) as String?) ?? "Erro do Keychain \(code)"
+                return (SecCopyErrorMessageString(code, nil) as String?) ?? String(localized: "Keychain error \(code)")
             }
             return nil
         }

@@ -63,12 +63,12 @@ final class AppModel {
 
         var text: String {
             switch self {
-            case .off: "Desligado. As mãos ficam só neste aparelho."
-            case .active(nil): "Ligado. Aguardando mudanças de outros aparelhos."
-            case let .active(date?): "Ligado. Última mudança recebida às \(date.formatted(date: .omitted, time: .shortened))."
+            case .off: String(localized: "Off. Hands stay on this device only.")
+            case .active(nil): String(localized: "On. Waiting for changes from other devices.")
+            case let .active(date?): String(localized: "On. Last change received at \(date.formatted(date: .omitted, time: .shortened)).")
             case let .failed(message): message
-            case .restartNeeded(true): "Será ligado na próxima abertura do app."
-            case .restartNeeded(false): "Será desligado na próxima abertura do app."
+            case .restartNeeded(true): String(localized: "Will turn on the next time the app opens.")
+            case .restartNeeded(false): String(localized: "Will turn off the next time the app opens.")
             }
         }
 
@@ -136,7 +136,7 @@ final class AppModel {
             _ = try await sharedImporter().deduplicate()
             lastRemoteChange = .now
         } catch {
-            errorMessage = "Falha ao aplicar dados do iCloud: \(error.localizedDescription)"
+            errorMessage = String(localized: "Failed to apply iCloud data: \(error.localizedDescription)")
         }
         await refresh()
     }
@@ -174,7 +174,7 @@ final class AppModel {
                 _ = try await importer.recalculateFactsIfNeeded()
             }
         } catch {
-            errorMessage = "Falha ao recalcular estatísticas: \(error.localizedDescription)"
+            errorMessage = String(localized: "Failed to recalculate stats: \(error.localizedDescription)")
         }
         await refresh()
         #if os(macOS)
@@ -200,7 +200,7 @@ final class AppModel {
                 }
             }
         } catch {
-            errorMessage = "Falha na importação: \(error.localizedDescription)"
+            errorMessage = String(localized: "Import failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -222,7 +222,7 @@ final class AppModel {
         do {
             if let url = try FolderBookmark.resolve() { beginWatching(url) }
         } catch {
-            autoImportStatus = "Não foi possível reabrir a pasta. Escolha de novo em Ajustes."
+            autoImportStatus = String(localized: "Couldn't reopen the folder. Choose it again in Settings.")
         }
     }
 
@@ -235,7 +235,7 @@ final class AppModel {
             let resolved = try FolderBookmark.resolve() ?? url
             beginWatching(resolved)
         } catch {
-            errorMessage = "Não foi possível guardar o acesso à pasta: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't save access to the folder: \(error.localizedDescription)")
         }
     }
 
@@ -250,7 +250,7 @@ final class AppModel {
         // Fica aberto enquanto vigia; `endWatching()` fecha.
         _ = url.startAccessingSecurityScopedResource()
         autoImportFolder = url
-        autoImportStatus = "Vigiando a pasta"
+        autoImportStatus = String(localized: "Watching the folder")
         folderWatcher = FolderWatcher(url: url) { [weak self] in self?.scheduleAutoScan() }
         scheduleAutoScan(after: .zero)
     }
@@ -283,7 +283,7 @@ final class AppModel {
         let changed = FolderScanner.changed(previous: importedStamps, current: current)
         let time = Date.now.formatted(date: .omitted, time: .shortened)
         guard !changed.isEmpty else {
-            autoImportStatus = "Vigiando a pasta · verificada às \(time)"
+            autoImportStatus = String(localized: "Watching the folder · checked at \(time)")
             return
         }
         guard let report = await runImport(changed) else { return }
@@ -293,10 +293,10 @@ final class AppModel {
             importedStamps[url] = current[url]
         }
         if report.inserted > 0 {
-            autoImportStatus = "\(Format.integer(report.inserted)) mãos novas às \(time)"
+            autoImportStatus = String(localized: "\(report.inserted) new hands at \(time)")
             await refresh()
         } else {
-            autoImportStatus = "Vigiando a pasta · verificada às \(time)"
+            autoImportStatus = String(localized: "Watching the folder · checked at \(time)")
         }
     }
 
@@ -319,7 +319,7 @@ final class AppModel {
             self.months = months
             totalHands = total
         } catch {
-            errorMessage = "Falha ao carregar dados: \(error.localizedDescription)"
+            errorMessage = String(localized: "Failed to load data: \(error.localizedDescription)")
         }
         await loadHands()
     }
@@ -337,7 +337,7 @@ final class AppModel {
             handRows = result.rows
             handTotal = result.total
         } catch {
-            errorMessage = "Falha ao carregar mãos: \(error.localizedDescription)"
+            errorMessage = String(localized: "Failed to load hands: \(error.localizedDescription)")
         }
     }
 
@@ -360,7 +360,7 @@ final class AppModel {
             try KeychainStore.save(key)
             hasAPIKey = true
         } catch {
-            errorMessage = "Não foi possível salvar a chave: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't save the key: \(error.localizedDescription)")
         }
     }
 
@@ -389,7 +389,7 @@ final class AppModel {
         do {
             let export = try await buildCoachExport()
             guard export.results.hands > 0 else {
-                errorMessage = "Não há mãos no período selecionado."
+                errorMessage = String(localized: "There are no hands in the selected period.")
                 return
             }
             let outcome = try await advisor.advise(exportJSON: export.jsonString(), apiKey: KeychainStore.load()) { [weak self] chars in
@@ -421,12 +421,12 @@ final class AppModel {
 extension ReportPeriod {
     var title: String {
         switch self {
-        case .all: "Tudo"
-        case .today: "Hoje"
-        case .last7Days: "Últimos 7 dias"
-        case .last30Days: "Últimos 30 dias"
-        case .thisMonth: "Este mês"
-        case .thisYear: "Este ano"
+        case .all: String(localized: "All time")
+        case .today: String(localized: "Today")
+        case .last7Days: String(localized: "Last 7 days")
+        case .last30Days: String(localized: "Last 30 days")
+        case .thisMonth: String(localized: "This month")
+        case .thisYear: String(localized: "This year")
         case let .month(year, month):
             Calendar.current.date(from: DateComponents(year: year, month: month))
                 .map { $0.formatted(.dateTime.month(.wide).year()) } ?? id

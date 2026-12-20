@@ -17,14 +17,14 @@ struct DashboardView: View {
                 }
 
                 if let gap = snapshot.vpipPfrGap, gap > 6 {
-                    Label("Gap VPIP − PFR de \(Format.decimal(gap)) pontos: acima de 6 indica calls passivos demais.",
+                    Label("VPIP − PFR gap of \(Format.decimal(gap)) points: above 6 means too many passive calls.",
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Estatísticas").font(.title3.bold())
-                    Text("Faixa = winning NL10. Valores atenuados ainda não têm a amostra mínima.")
+                    Text("Stats").font(.title3.bold())
+                    Text("Range = winning NL10 player. Dimmed values don't have the minimum sample yet.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
@@ -33,16 +33,16 @@ struct DashboardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Sessões").font(.title3.bold())
+                    Text("Sessions").font(.title3.bold())
                     if model.sessions.isEmpty {
-                        Text("Nenhuma sessão no período.").foregroundStyle(.secondary)
+                        Text("No sessions in this period.").foregroundStyle(.secondary)
                     } else {
                         ForEach(model.sessions.prefix(Self.sessionLimit)) { session in
                             SessionRow(session: session)
                             Divider()
                         }
                         if model.sessions.count > Self.sessionLimit {
-                            Text("Mais \(model.sessions.count - Self.sessionLimit) sessões na aba Sessões.")
+                            Text("\(model.sessions.count - Self.sessionLimit) more sessions in the Sessions tab.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -71,18 +71,18 @@ struct SummaryTiles: View {
 
     @ViewBuilder
     private var tiles: some View {
-        Tile(title: "Mãos", value: Format.integer(snapshot.hands))
-        Tile(title: "Resultado", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
+        Tile(title: "Hands", value: Format.integer(snapshot.hands))
+        Tile(title: "Result", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
         Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
         Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0))
-        Tile(title: "Ajustado EV", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
+        Tile(title: "EV-adjusted", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
         Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0))
-        Tile(title: "Rake pago", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
+        Tile(title: "Rake paid", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
     }
 }
 
 struct Tile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     var color: Color = .primary
 
@@ -114,9 +114,9 @@ struct StatCard: View {
                 .font(.title.weight(.semibold))
                 .monospacedDigit()
             if let target = Format.target(reading) {
-                Text("Faixa: \(target)").font(.caption).foregroundStyle(.secondary)
+                Text("Range: \(target)").font(.caption).foregroundStyle(.secondary)
             }
-            Text("Amostra: \(Format.integer(reading.sample)) de \(Format.integer(reading.stat.minimumSample))")
+            Text("Sample: \(Format.integer(reading.sample)) of \(Format.integer(reading.stat.minimumSample))")
                 .font(.caption2)
                 .foregroundStyle(reading.hasEnoughSample ? Color.secondary : Color.orange)
         }
@@ -129,10 +129,10 @@ struct StatCard: View {
 
     private var verdictHelp: String {
         switch reading.verdict {
-        case .inRange: "Dentro da faixa"
-        case .outOfRange: "Fora da faixa"
-        case .redFlag: "Red flag"
-        case nil: "Sem dados"
+        case .inRange: String(localized: "In range")
+        case .outOfRange: String(localized: "Out of range")
+        case .redFlag: String(localized: "Red flag")
+        case nil: String(localized: "No data")
         }
     }
 }
@@ -144,24 +144,27 @@ struct ResultCurveChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Resultado acumulado").font(.title3.bold())
+                Text("Cumulative result").font(.title3.bold())
                 Spacer()
-                Text("\(Format.integer(allInHands)) all-ins antes do river")
+                Text("\(allInHands) all-ins before the river")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            let real = String(localized: "Actual")
+            let ev = String(localized: "EV-adjusted")
+            let series = String(localized: "Curve")
             Chart {
                 ForEach(curve.points) { point in
-                    LineMark(x: .value("Mão", point.hand), y: .value("bb", point.netBB), series: .value("Curva", "Real"))
-                        .foregroundStyle(by: .value("Curva", "Real"))
-                    LineMark(x: .value("Mão", point.hand), y: .value("bb", point.evNetBB), series: .value("Curva", "Ajustado EV"))
-                        .foregroundStyle(by: .value("Curva", "Ajustado EV"))
+                    LineMark(x: .value("Hand", point.hand), y: .value("bb", point.netBB), series: .value(series, real))
+                        .foregroundStyle(by: .value(series, real))
+                    LineMark(x: .value("Hand", point.hand), y: .value("bb", point.evNetBB), series: .value(series, ev))
+                        .foregroundStyle(by: .value(series, ev))
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
                 RuleMark(y: .value("Zero", 0)).foregroundStyle(.secondary.opacity(0.4))
             }
-            .chartForegroundStyleScale(["Real": Color.accentColor, "Ajustado EV": Color.orange])
-            .chartXAxisLabel("Mãos")
+            .chartForegroundStyleScale([real: Color.accentColor, ev: Color.orange])
+            .chartXAxisLabel("Hands")
             .chartYAxisLabel("bb")
             .frame(height: 220)
         }

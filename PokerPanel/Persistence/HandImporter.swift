@@ -131,7 +131,7 @@ actor HandImporter {
             if !hand.warnings.isEmpty {
                 report.withWarnings += 1
                 for warning in hand.warnings where report.warningSamples.count < 50 {
-                    report.warningSamples.append("\(hand.handID): \(warning)")
+                    report.warningSamples.append("\(hand.handID): \(warning.localizedDescription)")
                 }
             }
             modelContext.insert(HandRecord(hand: hand, facts: HandFacts.extract(from: hand)))
