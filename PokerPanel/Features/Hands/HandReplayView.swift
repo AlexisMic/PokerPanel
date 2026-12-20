@@ -40,7 +40,7 @@ struct HandReplayView: View {
             HStack {
                 Text(handID).font(.headline).textSelection(.enabled)
                 Spacer()
-                Text("Pot \(step.pot.description)").font(.headline).monospacedDigit()
+                Text("Pot \(Format.money(step.pot))").font(.headline).monospacedDigit()
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -109,9 +109,9 @@ private struct PlayerRow: View {
                 .frame(width: 64, alignment: .leading)
             Spacer()
             if player.committed.value > 0 {
-                Text(player.committed.description).monospacedDigit().foregroundStyle(.orange)
+                Text(verbatim: Format.money(player.committed)).monospacedDigit().foregroundStyle(.orange)
             }
-            Text(player.stack.description)
+            Text(verbatim: Format.money(player.stack))
                 .monospacedDigit()
                 .frame(width: 70, alignment: .trailing)
             Text(verbatim: bigBlind.value > 0 ? "\(Format.decimal(Double(player.stack.value) / Double(bigBlind.value))) bb" : "")

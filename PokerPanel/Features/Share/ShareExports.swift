@@ -214,7 +214,7 @@ struct HandShareCard: View {
             HStack {
                 Text(verbatim: "NL\(replay.bigBlind.value)").font(.headline)
                 Spacer()
-                Text("Pot \(Self.money(displayedPot(step)))").font(.headline).monospacedDigit()
+                Text("Pot \(Format.money(displayedPot(step)))").font(.headline).monospacedDigit()
             }
             if step.boards.contains(where: { !$0.isEmpty }) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -237,7 +237,7 @@ struct HandShareCard: View {
                         CardsView(cards: player.cards, size: 14)
                         Spacer()
                         if player.committed.value > 0 {
-                            Text(verbatim: Self.money(player.committed)).monospacedDigit().foregroundStyle(.orange)
+                            Text(verbatim: Format.money(player.committed)).monospacedDigit().foregroundStyle(.orange)
                         }
                         Text(verbatim: stackText(player.stack))
                             .monospacedDigit()
@@ -271,13 +271,9 @@ struct HandShareCard: View {
         return nil
     }
 
-    /// Valores no locale do app, como no PDF.
-    static func money(_ cents: Cents) -> String {
-        (Double(cents.value) / 100).formatted(.currency(code: "USD"))
-    }
 
     private func stackText(_ stack: Cents) -> String {
-        guard replay.bigBlind.value > 0 else { return Self.money(stack) }
+        guard replay.bigBlind.value > 0 else { return Format.money(stack) }
         return Format.decimal(Double(stack.value) / Double(replay.bigBlind.value)) + " bb"
     }
 }

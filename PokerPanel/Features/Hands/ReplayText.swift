@@ -17,10 +17,10 @@ enum ReplayText {
                 : String(localized: "Showdown", comment: "Replayer step")
         case let .payout(payouts, fees):
             let winners = payouts
-                .map { String(localized: "\($0.player) wins \($0.amount.description)", comment: "Replayer payout: player wins amount") }
+                .map { String(localized: "\($0.player) wins \(Format.money($0.amount))", comment: "Replayer payout: player wins amount") }
                 .formatted(.list(type: .and))
             guard fees.value > 0 else { return winners }
-            return String(localized: "\(winners) · fees \(fees.description)", comment: "Replayer payout followed by rake/jackpot")
+            return String(localized: "\(winners) · fees \(Format.money(fees))", comment: "Replayer payout followed by rake/jackpot")
         }
     }
 
@@ -35,7 +35,7 @@ enum ReplayText {
 
     static func describe(_ action: Action) -> String {
         let player = action.player
-        let amount = action.amount.description
+        let amount = Format.money(action.amount)
         switch (action.kind, action.isAllIn) {
         case (.fold, _):
             return String(localized: "\(player) folds")
@@ -50,7 +50,7 @@ enum ReplayText {
         case (.bet, true):
             return String(localized: "\(player) bets \(amount) (all-in)")
         case (.raise, let allIn):
-            let total = (action.toAmount ?? action.amount).description
+            let total = Format.money(action.toAmount ?? action.amount)
             return allIn
                 ? String(localized: "\(player) raises to \(total) (all-in)")
                 : String(localized: "\(player) raises to \(total)")
