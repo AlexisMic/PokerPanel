@@ -113,11 +113,17 @@ public enum PlayerClassifier {
     public static let minimumHandsForType = 1_000
 
     public static func type(for counts: StatCounts) -> TypeAssessment {
-        let hands = counts["hands"]
-        let vpip = Stat.vpip.value(in: counts)
-        let pfr = Stat.pfr.value(in: counts)
         let af = Stat.aggressionFactor.sampleSize(in: counts) >= 100 ? Stat.aggressionFactor.value(in: counts) : nil
-        guard hands >= minimumHandsForType, let vpip, let pfr else {
+        return type(hands: counts["hands"], vpip: Stat.vpip.value(in: counts), pfr: Stat.pfr.value(in: counts), aggressionFactor: af)
+    }
+
+    /// - Parameters:
+    ///   - vpip, pfr: frações (0.22 = 22%).
+    ///   - aggressionFactor: `nil` quando a amostra é pequena demais.
+    ///   - minimumHands: o Perfil usa 1.000; o retrato de uma análise (sessão) aceita menos.
+    public static func type(hands: Int, vpip: Double?, pfr: Double?, aggressionFactor af: Double?,
+                            minimumHands: Int = minimumHandsForType) -> TypeAssessment {
+        guard hands >= minimumHands, let vpip, let pfr else {
             return TypeAssessment(type: .unknown, runnerUp: nil, confidence: 0, hands: hands, vpip: vpip, pfr: pfr, aggressionFactor: af)
         }
         let ranked = prototypes.map { prototype -> (PlayerType, Double) in
@@ -165,6 +171,16 @@ public enum PlayerClassifier {
         let level = level(ev: ev, lower: interval.lowerBound, redFlags: flags.count, hands: hands)
         let missing = level.next.map { requirements(for: $0, ev: ev, lower: interval.lowerBound, flags: flags, hands: hands) } ?? []
         return ExperienceAssessment(level: level, hands: hands, evBBPer100: ev, evInterval: interval, redFlags: flags, toNextLevel: missing)
+    }
+
+    /// Nível "nesta amostra" (sessão ou período curto): só EV bb/100 e red flags, sem as exigências de volume
+    /// e de confiança estatística do Perfil. Descreve como o Hero jogou no recorte, não o nível real dele.
+    public static func sampleLevel(evBBPer100 ev: Double, redFlags: Int) -> PlayerExperience {
+        if ev >= 8 && redFlags == 0 { return .shark }
+        if ev >= 3 && redFlags <= 1 { return .reg }
+        if ev < -15 || redFlags >= 5 { return .whale }
+        if ev < -5 || redFlags >= 3 { return .fish }
+        return .normal
     }
 
     static func level(ev: Double, lower: Double, redFlags: Int, hands: Int) -> PlayerExperience {

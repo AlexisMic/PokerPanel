@@ -72,10 +72,7 @@ struct SessionRow: View {
                     Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                         .font(.headline)
                     if analyzed {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(.tint)
-                            .help("Analyzed by the coach")
-                            .accessibilityLabel("Analyzed by the coach")
+                        SessionResultBadge(netUSD: net, showsAmount: false)
                     }
                 }
                 Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")

@@ -82,6 +82,16 @@
         }
       }
     },
+    "%@ hands" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mãos"
+          }
+        }
+      }
+    },
     "%@ of %@ hands (narrow the filter or period)" : {
       "localizations" : {
         "pt-BR" : {
@@ -727,16 +737,6 @@
         }
       }
     },
-    "Analyzed by the coach" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analisada pelo coach"
-          }
-        }
-      }
-    },
     "App language" : {
       "localizations" : {
         "pt-BR" : {
@@ -845,6 +845,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blinds"
+          }
+        }
+      }
+    },
+    "Break-even session, analyzed by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão no zero a zero, analisada pelo coach"
           }
         }
       }
@@ -1192,6 +1202,16 @@
         }
       }
     },
+    "EV %@ bb/100" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV %@ bb/100"
+          }
+        }
+      }
+    },
     "EV bb/100" : {
       "localizations" : {
         "pt-BR" : {
@@ -1501,6 +1521,26 @@
         }
       }
     },
+    "How you played in this period" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como você jogou neste período"
+          }
+        }
+      }
+    },
+    "How you played in this session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como você jogou nesta sessão"
+          }
+        }
+      }
+    },
     "Import" : {
       "localizations" : {
         "pt-BR" : {
@@ -1763,6 +1803,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loose-passivo. Entra em mãos demais e paga mais do que aumenta. Difícil de blefar, mas perde no longo prazo pagando para ver cartas."
+          }
+        }
+      }
+    },
+    "Losing session, analyzed by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão perdedora, analisada pelo coach"
           }
         }
       }
@@ -2672,6 +2722,16 @@
         }
       }
     },
+    "Small sample: your real level is on the Profile tab" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amostra pequena: seu nível real está na aba Perfil"
+          }
+        }
+      }
+    },
     "Solid: knows the strategies and plays well consistently." : {
       "localizations" : {
         "pt-BR" : {
@@ -3134,6 +3194,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Será ligado na próxima abertura do app."
+          }
+        }
+      }
+    },
+    "Winning session, analyzed by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão vencedora, analisada pelo coach"
           }
         }
       }

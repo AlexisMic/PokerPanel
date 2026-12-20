@@ -182,13 +182,20 @@ struct CoachReportRow: View {
     let report: CoachReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(report.periodLabel, systemImage: report.sessionKey == nil ? "calendar" : "suit.spade")
-                .font(.headline)
-            Text(report.createdAt, format: .dateTime.day().month().hour().minute())
-                .font(.caption).foregroundStyle(.secondary)
-            Text("\(report.export.results.hands) hands · US$\(String(format: "%.3f", report.costUSD))")
-                .font(.caption2).foregroundStyle(.secondary)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(report.periodLabel, systemImage: report.sessionKey == nil ? "calendar" : "suit.spade")
+                    .font(.headline)
+                Text(report.createdAt, format: .dateTime.day().month().hour().minute())
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("\(report.export.results.hands) hands · US$\(String(format: "%.3f", report.costUSD))")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if report.sessionKey != nil {
+                Spacer(minLength: 4)
+                SessionResultBadge(netUSD: report.export.results.netUSD)
+                    .font(.callout.weight(.semibold))
+            }
         }
     }
 }
@@ -207,6 +214,7 @@ struct CoachReportView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(report.periodLabel).font(.title2.bold())
+                    AnalysisProfileCard(export: report.export)
                     Text(advice.summary)
                     Label(advice.sampleWarning, systemImage: "chart.bar.doc.horizontal")
                         .font(.callout).foregroundStyle(.secondary)
