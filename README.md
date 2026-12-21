@@ -36,7 +36,7 @@ O app segue o idioma do sistema (ou o escolhido em Ajustes do Sistema → Geral 
 
 O sync vem desligado e só funciona depois de ligar a capability com o seu time:
 
-1. Target PokerPanel → Signing & Capabilities: escolha o Team (precisa de conta Apple Developer paga para CloudKit).
+1. O Team já vem no projeto (`DEVELOPMENT_TEAM`, assinatura Apple Development; o `PokerPanel.entitlements` dá o keychain-access-group do Data Protection Keychain). CloudKit precisa de conta Apple Developer paga.
 2. `+ Capability` → iCloud → marque CloudKit e crie o container `iCloud.com.alexismic.PokerPanel`
    (é o `PokerPanelStore.cloudKitContainerID`; se usar outro nome, mude a constante).
 3. `+ Capability` → Background Modes (iOS) → Remote notifications, para receber mudanças com o app em segundo plano.
