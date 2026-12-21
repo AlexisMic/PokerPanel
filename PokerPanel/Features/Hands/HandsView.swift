@@ -85,12 +85,13 @@ struct HandsView: View {
                     .foregroundStyle(.secondary)
                     .padding(6)
             }
-            .frame(minWidth: 520, maxHeight: .infinity)
+            .frame(minWidth: 560, maxHeight: .infinity)
 
             Group {
                 if let selection {
+                    // Sem .id(selection): recriar o detalhe fazia o HSplitView voltar o divisor ao lugar antigo.
+                    // O replayer recarrega sozinho quando o handID muda (.task(id:)).
                     HandReplayView(handID: selection)
-                        .id(selection)
                 } else {
                     ContentUnavailableView("Select a hand", systemImage: "suit.club")
                 }
