@@ -56,6 +56,9 @@ public struct CoachVerification: Hashable, Sendable {
     /// Notas de mão com ID que existe no export.
     public let validHandNotes: [CoachAdvice.HandNote]
     public let warnings: [Warning]
+    /// Notas de mão que contradizem o fato pré-flop do export (schema 3), numa mão em que o Hero só agiu uma vez:
+    /// "good" com desvio do range, ou "mistake" num fold dentro do range. A UI marca como incerta.
+    public var contradictedNoteIDs: Set<String> = []
 
     public var uncertainCount: Int { leakChecks.filter(\.isUncertain).count }
 }
@@ -85,7 +88,9 @@ public enum CoachVerifier {
         let missing = numbersNotFound(in: texts, export: export)
         if !missing.isEmpty { warnings.append(.numbersNotFound(missing)) }
 
-        return CoachVerification(leakChecks: checks, validHandNotes: notes, warnings: warnings)
+        var result = CoachVerification(leakChecks: checks, validHandNotes: notes, warnings: warnings)
+        result.contradictedNoteIDs = contradictedNotes(notes, export: export)
+        return result
     }
 
     // MARK: Leaks
@@ -138,6 +143,25 @@ public enum CoachVerifier {
         case .vpipPfrGap: true
         case .other: false
         }
+    }
+
+    // MARK: Notas de mão x range pré-flop
+
+    static func contradictedNotes(_ notes: [CoachAdvice.HandNote], export: CoachExport) -> Set<String> {
+        let hands = Dictionary(export.keyHands.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var result: Set<String> = []
+        for note in notes {
+            guard let hand = hands[note.handID], let preflop = hand.preflop, endsAtFirstDecision(hand.line) else { continue }
+            let contradicts = (note.verdict == "good" && preflop.verdict.isDeviation)
+                || (note.verdict == "mistake" && preflop.action == .fold && preflop.verdict == .inRange)
+            if contradicts { result.insert(note.handID) }
+        }
+        return result
+    }
+
+    /// O Hero agiu uma vez só na mão: a nota só pode ser sobre a primeira decisão pré-flop.
+    static func endsAtFirstDecision(_ line: String) -> Bool {
+        line.components(separatedBy: "H(").count - 1 == 1
     }
 
     // MARK: Números no texto

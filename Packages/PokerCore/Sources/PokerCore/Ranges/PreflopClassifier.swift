@@ -162,3 +162,38 @@ public enum PreflopClassifier {
         }
     }
 }
+
+/// Contagem de um spot pré-flop num período, a partir dos contadores `pf_*` do HandFacts (versão 3).
+public struct PreflopSpotCounts: Hashable, Sendable {
+    public let spot: String
+    public let hands: Int
+    public let verdicts: [PreflopCheck.Verdict: Int]
+
+    public var deviations: Int { verdicts.filter { $0.key.isDeviation }.values.reduce(0, +) }
+
+    /// Spots com pelo menos uma mão, mais frequentes primeiro.
+    public static func from(_ counts: StatCounts) -> [PreflopSpotCounts] {
+        counts.counts.keys.filter { $0.hasPrefix("pf_spot|") }.map { key in
+            let spot = String(key.dropFirst("pf_spot|".count))
+            var verdicts: [PreflopCheck.Verdict: Int] = [:]
+            for verdict in PreflopCheck.Verdict.allCases {
+                let n = counts["pf_\(verdict.rawValue)|\(spot)"]
+                if n > 0 { verdicts[verdict] = n }
+            }
+            return PreflopSpotCounts(spot: spot, hands: counts[key], verdicts: verdicts)
+        }
+        .filter { $0.hands > 0 }
+        .sorted { ($0.hands, $1.spot) > ($1.hands, $0.spot) }
+    }
+
+    /// Spot com desvio numa mão só (contadores de uma mão), para escolher exemplos.
+    public static func deviationSpot(in handCounts: StatCounts) -> String? {
+        for verdict in PreflopCheck.Verdict.allCases where verdict.isDeviation {
+            let prefix = "pf_\(verdict.rawValue)|"
+            if let key = handCounts.counts.keys.first(where: { $0.hasPrefix(prefix) && handCounts[$0] > 0 }) {
+                return String(key.dropFirst(prefix.count))
+            }
+        }
+        return nil
+    }
+}

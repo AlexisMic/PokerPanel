@@ -104,8 +104,15 @@ public enum CoachPrompt {
     - `scope.kind` = "session": o JSON é uma única sessão (duração, mesas e mãos por hora em `scope`). Com algumas \
     centenas de mãos as stats são só indicativas: foque nas mãos-chave e diga se os leaks de `previousLeaks` \
     apareceram ou não nesta sessão. Não declare leak novo só pela stat de uma sessão.
+    - `keyHands[].preflop` e `preflopSummary` são fatos calculados pelo app: a primeira decisão pré-flop do Hero \
+    comparada com um range de referência 100bb (não é solver). `verdict`: in_range, borderline (mão mista, nunca é \
+    erro), too_loose (jogou mão fora do range), too_tight (foldou mão do núcleo), wrong_action (limp ou flat que o \
+    range não usa). Não reclassifique o pré-flop por conta própria: uma mão com preflop in_range ou borderline não é \
+    erro pré-flop, e uma com desvio não é "good" no pré-flop. Leak pré-flop só com desvios repetidos no mesmo spot \
+    do `preflopSummary`; cite `examples` como mãos ilustrativas.
     - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
-    - Não invente números nem mãos que não estejam no JSON.
+    - Não invente números nem mãos que não estejam no JSON. Não some resultados de várias mãos de cabeça: cite o \
+    netBB de cada mão.
     """
 
     /// O idioma vai aqui, e não no system, para o system continuar idêntico (cache) em qualquer idioma.

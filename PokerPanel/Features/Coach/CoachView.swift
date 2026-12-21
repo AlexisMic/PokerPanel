@@ -237,14 +237,24 @@ struct CoachReportView: View {
                 if !verification.validHandNotes.isEmpty {
                     section("Hand notes") {
                         ForEach(verification.validHandNotes) { note in
+                            let contradicted = verification.contradictedNoteIDs.contains(note.handID)
                             HStack(alignment: .top) {
                                 Button(note.handID) { openHand(note.handID) }.linkButtonStyle()
                                 Text(Self.verdictLabel(note.verdict))
                                     .font(.caption.bold())
                                     .foregroundStyle(Self.verdictColor(note.verdict))
                                     .frame(width: 70, alignment: .leading)
-                                Text(note.note)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(note.note)
+                                    if contradicted {
+                                        Label("Uncertain: this contradicts the reference range for the preflop decision.",
+                                              systemImage: "questionmark.diamond")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
                             }
+                            .opacity(contradicted ? 0.7 : 1)
                         }
                     }
                 }

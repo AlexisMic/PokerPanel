@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PokerCore
 
@@ -93,5 +94,67 @@ struct RangesTests {
         // BB contra BTN defende K8o; contra UTG não.
         #expect(PreflopRanges.vsOpen(hero: .bb, opener: .btn)!.call.all.contains(HoleCardClass("K8o")!))
         #expect(!PreflopRanges.vsOpen(hero: .bb, opener: .utg)!.call.all.contains(HoleCardClass("K8o")!))
+    }
+}
+
+@Suite("Export schema 3: pré-flop")
+struct PreflopExportTests {
+    @Test func exportLevaPreflopEResumo() throws {
+        let export = CoachTests.export(keyHands: CoachTests.hands)
+        #expect(export.schema == 3)
+        let summary = try #require(export.preflopSummary)
+        #expect(!summary.isEmpty)
+        for line in summary {
+            #expect(line.hands == line.inRange + line.borderline + line.tooLoose + line.tooTight + line.wrongAction)
+            #expect(line.examples.count <= 3)
+            for id in line.examples {
+                let hand = try #require(export.keyHands.first { $0.id == id })
+                #expect(hand.preflop?.spotKey == line.spot && hand.preflop?.verdict.isDeviation == true)
+            }
+        }
+        #expect(export.keyHands.contains { $0.preflop != nil })
+        // Spots do resumo somam as mesmas mãos que o classificador cobre.
+        let covered = CoachTests.hands.compactMap { PreflopClassifier.check($0) }.count
+        #expect(summary.reduce(0) { $0 + $1.hands } == covered)
+    }
+
+    @Test func exportDeSchema2AindaDecodifica() throws {
+        let export = CoachTests.export(keyHands: Array(CoachTests.hands.prefix(3)))
+        var object = try #require(try JSONSerialization.jsonObject(with: Data(export.jsonString().utf8)) as? [String: Any])
+        object["schema"] = 2
+        object.removeValue(forKey: "preflopSummary")
+        object["keyHands"] = (object["keyHands"] as? [[String: Any]])?.map { var h = $0; h.removeValue(forKey: "preflop"); return h }
+        let old = try JSONDecoder().decode(CoachExport.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(old.preflopSummary == nil && old.keyHands.allSatisfy { $0.preflop == nil })
+    }
+
+    @Test func maosComDesvioEntramComoExemplo() {
+        let candidates = (0..<30).map { (id: "H\($0)", netBB: Double(30 - $0), luckBB: Double?.none) }
+        let deviations = [(id: "H25", spot: "RFI BTN"), (id: "H26", spot: "RFI BTN"), (id: "H27", spot: "RFI BTN"),
+                          (id: "H28", spot: "RFI BTN"), (id: "H29", spot: "BB vs CO")]
+        let chosen = CoachExport.selectKeyHands(candidates, deviations: deviations, limit: 20)
+        #expect(chosen.count == 20)
+        #expect(Set(["H25", "H26", "H27", "H29"]).isSubset(of: Set(chosen)))
+        #expect(!chosen.contains("H28")) // no máximo 3 por spot
+    }
+
+    @Test func notaQueContradizORange() throws {
+        // Mão que acaba na primeira decisão do Hero: fold dentro do range chamado de "mistake".
+        #expect(CoachVerifier.endsAtFirstDecision("PF: UTG r2.5, H(CO) f, BTN c, BB c | F [Ks 7d 2c] 8bb: BB x, UTG b3"))
+        #expect(!CoachVerifier.endsAtFirstDecision("PF: H(BTN) r2.5, BB c | F [Ks 7d 2c] 5.5bb: BB x, H(BTN) b2"))
+        #expect(!CoachVerifier.endsAtFirstDecision("PF: H(CO) r2.5, BTN r8, H(CO) f"))
+
+        let export = CoachTests.export(keyHands: CoachTests.hands)
+        let target = export.keyHands.first { hand in
+            guard let p = hand.preflop, CoachVerifier.endsAtFirstDecision(hand.line) else { return false }
+            return p.verdict.isDeviation || (p.action == .fold && p.verdict == .inRange)
+        }
+        let hand = try #require(target)
+        let preflop = try #require(hand.preflop)
+        let wrongVerdict = preflop.verdict.isDeviation ? "good" : "mistake"
+        let note = CoachAdvice.HandNote(handID: hand.id, verdict: wrongVerdict, note: "n")
+        #expect(CoachVerifier.contradictedNotes([note], export: export) == [hand.id])
+        let fine = CoachAdvice.HandNote(handID: hand.id, verdict: "variance", note: "n")
+        #expect(CoachVerifier.contradictedNotes([fine], export: export).isEmpty)
     }
 }

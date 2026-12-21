@@ -72,7 +72,7 @@ struct LeakKeyTests {
         let base = CoachTests.export(keyHands: [])
         #expect(base.profile == nil && base.previousLeaks == nil)
         #expect(!base.jsonString().contains("previousLeaks"))
-        #expect(CoachExport.schemaVersion == 2)
+        #expect(CoachExport.schemaVersion == 3)
 
         // Valor de volta na escala de fração.
         let vpipLine = try #require(base.stats.first { $0.id == "vpip" }?.value)

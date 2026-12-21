@@ -21,7 +21,7 @@ struct CoachEvalTests {
         #expect(export.isSession)
         #expect(export.results.hands == session.handIDs.count)
         #expect(export.results.sessions == 1)
-        #expect(export.keyHands.count <= 15 && !export.keyHands.isEmpty)
+        #expect(export.keyHands.count <= 20 && !export.keyHands.isEmpty)
         #expect(Set(export.keyHands.map(\.id)).isSubset(of: Set(session.handIDs)))
         #expect(export.scope?.tables == session.tables)
         // Ida e volta pelo JSON, como fica no disco.

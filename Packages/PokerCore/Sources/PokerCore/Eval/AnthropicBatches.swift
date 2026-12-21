@@ -134,6 +134,8 @@ extension CoachEval {
         public var lowSampleLeaks = 0
         public var numbersNotFound = 0
         public var shapeWarnings = 0
+        /// Notas de mão que contradizem o fato pré-flop (schema 3).
+        public var notesContradictingRange = 0
         public var costUSD = 0.0
         public var outputTokens = 0
 
@@ -175,6 +177,7 @@ extension CoachEval {
                 }
                 citedHands += advice.handNotes.count
                 validCitedHands += check.validHandNotes.count
+                notesContradictingRange += check.contradictedNoteIDs.count
                 for warning in check.warnings {
                     switch warning {
                     case let .numbersNotFound(numbers): numbersNotFound += numbers.count
@@ -204,6 +207,7 @@ extension CoachEval {
                 ("Leaks com amostra pequena", { "\($0.lowSampleLeaks)" }),
                 ("Números fora do export", { "\($0.numbersNotFound)" }),
                 ("Avisos de forma", { "\($0.shapeWarnings)" }),
+                ("Notas contra o range", { "\($0.notesContradictingRange)" }),
                 ("Custo total (lote)", { usd($0.costUSD) }),
                 ("Custo médio", { usd($0.meanCostUSD) }),
                 ("Tokens de saída", { "\($0.outputTokens)" }),
