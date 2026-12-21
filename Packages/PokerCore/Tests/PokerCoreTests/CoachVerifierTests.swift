@@ -160,10 +160,46 @@ struct CoachVerifierTests {
         #expect(CoachVerifier.numbersNotFound(in: ["sobra 13,37"], export: export) == ["13,37"])
     }
 
+    @Test func evDeMaoDeAllIn() throws {
+        var object = try #require(try JSONSerialization.jsonObject(with: Data(Self.base.jsonString().utf8)) as? [String: Any])
+        var hands = try #require(object["keyHands"] as? [[String: Any]])
+        hands[0]["netBB"] = 98.5
+        hands[0]["luckBB"] = 164.2
+        object["keyHands"] = hands
+        let export = try JSONDecoder().decode(CoachExport.self, from: JSONSerialization.data(withJSONObject: object))
+        let without = String(format: "%.1f", export.results.evNetBB + 65.7)
+        // EV da mão (98.5 − 164.2) e o EV do período sem ela passam; um EV inventado não.
+        #expect(CoachVerifier.numbersNotFound(in: ["Essa mão tinha EV de -65.7bb; fora dela, \(without)bb"], export: export).isEmpty)
+        #expect(CoachVerifier.numbersNotFound(in: ["Essa mão tinha EV de -165.7bb"], export: export) == ["-165.7"])
+    }
+
     @Test func leakIncertoNaoViraPreviousLeak() throws {
         let export = try Self.export(stats: ["vpip": (24, 5_000), "af": (1.5, 20_000)])
         let advice = try Self.advice(leaks: [Self.leak("vpip_high"), Self.leak("af_low", priority: 2)])
         let previous = CoachExport.PreviousLeak.from(advice: advice, export: export, date: .now)
         #expect(previous.map(\.leakKey) == ["af_low"])
+    }
+
+    @Test func somaDeMaosCitadasETamanhoDeAposta() throws {
+        let export = Self.base
+        let hands = Array(export.keyHands.prefix(3))
+        let sum = String(format: "%.1f", hands.map(\.netBB).reduce(0, +))
+        // Soma das 3 mãos citadas por ID no leak: aceita.
+        let ok = CoachVerifier.numbersNotFound(in: [(text: "essas mãos somam \(sum)bb", handIDs: hands.map(\.id))], export: export)
+        #expect(ok.isEmpty)
+        // A mesma soma sem citar as mãos não é aceita (a não ser que exista no export por acaso).
+        let wrong = String(format: "%.1f", abs(hands.map(\.netBB).reduce(0, +)) + 9.7)
+        let bad = CoachVerifier.numbersNotFound(in: [(text: "custaram \(wrong)bb", handIDs: hands.map(\.id))], export: export)
+        #expect(bad == [wrong])
+        // Tamanho de aposta que só aparece na linha da mão.
+        #expect(CoachVerifier.betSizes(in: "PF: UTG b70.5, H(BB) 3b8, CO c | F [Ks 7d 2c] 16.5bb: H cb5.5") == [70.5, 8, 5.5])
+    }
+
+    @Test func maoCitadaPelasCartas() {
+        #expect(CoachVerifier.mentions("perdi com JTo e 66", cards: "Jh Td"))
+        #expect(CoachVerifier.mentions("perdi com JTo e 66", cards: "6c 6d"))
+        #expect(CoachVerifier.mentions("AKs no BTN", cards: "Ks As"))
+        #expect(!CoachVerifier.mentions("AJTs no BTN", cards: "Jh Td"))
+        #expect(!CoachVerifier.mentions("perdeu 66bb", cards: "6c 6d"))
     }
 }
