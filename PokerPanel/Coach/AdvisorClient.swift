@@ -43,9 +43,31 @@ actor AdvisorClient {
         self.session = session
     }
 
-    /// - Parameter progress: caracteres recebidos até agora (para a UI mostrar que está andando).
+    /// Pede a análise e repete uma vez se a resposta vier vazia (`AnthropicMessages.shouldRetry`).
+    /// O custo devolvido soma as tentativas.
+    /// - Parameter progress: caracteres recebidos até agora na tentativa atual (para a UI mostrar que está andando).
     func advise(exportJSON: String, apiKey: String?, progress: (@Sendable (Int) -> Void)? = nil) async throws -> Outcome {
         guard let apiKey, !apiKey.isEmpty else { throw AdvisorError.missingKey }
+        var usage = AnthropicMessages.Usage()
+        var attempt = 1
+        while true {
+            let (result, attemptUsage) = try await requestOnce(exportJSON: exportJSON, apiKey: apiKey, progress: progress)
+            usage = usage + attemptUsage
+            switch result {
+            case let .success(advice):
+                return Outcome(advice: advice, usage: usage)
+            case let .failure(error) where AnthropicMessages.shouldRetry(after: error, attempt: attempt):
+                attempt += 1
+                progress?(0)
+            case let .failure(error):
+                throw AdvisorError.stream(error)
+            }
+        }
+    }
+
+    private func requestOnce(exportJSON: String, apiKey: String,
+                             progress: (@Sendable (Int) -> Void)?) async throws
+        -> (Result<CoachAdvice, AnthropicMessages.StreamError>, AnthropicMessages.Usage) {
         var request = URLRequest(url: AnthropicMessages.endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 600
@@ -71,10 +93,7 @@ actor AdvisorClient {
             }
             if accumulator.isFinished { break }
         }
-        switch accumulator.advice() {
-        case let .success(advice): return Outcome(advice: advice, usage: accumulator.usage)
-        case let .failure(error): throw AdvisorError.stream(error)
-        }
+        return (accumulator.advice(), accumulator.usage)
     }
 }
 

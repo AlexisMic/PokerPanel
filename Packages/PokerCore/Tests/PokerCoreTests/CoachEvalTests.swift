@@ -162,4 +162,23 @@ struct CoachEvalTests {
         #expect(!CoachAdvice.jsonSchema.contains("\"pattern\""))
         #expect(!CoachAdvice.jsonSchema.contains("\"minLength\""))
     }
+
+    @Test func soRepeteRespostaVaziaUmaVez() {
+        #expect(AnthropicMessages.shouldRetry(after: .emptyResponse, attempt: 1))
+        #expect(!AnthropicMessages.shouldRetry(after: .emptyResponse, attempt: 2))
+        #expect(!AnthropicMessages.shouldRetry(after: .truncated, attempt: 1))
+        #expect(!AnthropicMessages.shouldRetry(after: .refusal(category: "cyber"), attempt: 1))
+        #expect(!AnthropicMessages.shouldRetry(after: .api(type: "overloaded_error", message: ""), attempt: 1))
+    }
+
+    @Test func custoSomaAsTentativas() {
+        var first = AnthropicMessages.Usage()
+        first.inputTokens = 1000; first.outputTokens = 2000; first.cacheWriteTokens = 3000
+        var second = AnthropicMessages.Usage()
+        second.inputTokens = 1000; second.outputTokens = 500; second.cacheReadTokens = 3000
+        let total = first + second
+        #expect(total.inputTokens == 2000 && total.outputTokens == 2500)
+        #expect(total.cacheReadTokens == 3000 && total.cacheWriteTokens == 3000)
+        #expect(abs(total.estimatedCostUSD - (first.estimatedCostUSD + second.estimatedCostUSD)) < 1e-12)
+    }
 }

@@ -39,11 +39,32 @@ public enum AnthropicMessages {
         public var cacheReadTokens = 0
         public var cacheWriteTokens = 0
 
+        public init() {}
+
+        /// Soma de duas tentativas (a repetida também é cobrada).
+        public static func + (lhs: Usage, rhs: Usage) -> Usage {
+            var sum = lhs
+            sum.inputTokens += rhs.inputTokens
+            sum.outputTokens += rhs.outputTokens
+            sum.cacheReadTokens += rhs.cacheReadTokens
+            sum.cacheWriteTokens += rhs.cacheWriteTokens
+            return sum
+        }
+
         /// Custo em US$ com os preços do Opus 5.5 (US$ 4 / 20 por milhão; cache: leitura 0,20, escrita 1,25×).
         public var estimatedCostUSD: Double {
             (Double(inputTokens) * 4 + Double(cacheWriteTokens) * 5 + Double(cacheReadTokens) * 0.2
                 + Double(outputTokens) * 20) / 1_000_000
         }
+    }
+
+    /// Quantas vezes o app pede a análise antes de mostrar o erro.
+    public static let maxCoachAttempts = 2
+
+    /// Só a resposta vazia (inclusive a disfarçada, ~10% na eval v3 com esforço alto) é repetida: é aleatória e
+    /// costuma vir certa na segunda vez. Recusa, corte por limite e erro da API se repetiriam ou custariam à toa.
+    public static func shouldRetry(after error: StreamError, attempt: Int) -> Bool {
+        error == .emptyResponse && attempt < maxCoachAttempts
     }
 
     public enum StreamError: Error, Hashable, Sendable {
