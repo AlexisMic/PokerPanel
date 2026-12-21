@@ -45,27 +45,27 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
     }
 
     /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
-    /// `minItems: 1` em leaks e plano impede a resposta toda em branco (1 em 10 na baseline com esforço alto) e
-    /// `pattern` (ancorado, vale lido como busca ou como casamento total) exige texto de verdade no resumo, nos
-    /// leaks e no plano. A API aceita `pattern` mas não `minLength`.
+    /// `minItems: 1` em leaks e plano impede a resposta toda em branco (1 em 10 na baseline com esforço alto).
+    /// Sem `pattern` nos textos: com ele em 5 campos a API recusa o pedido ("Schema is too complex", 400 em todas
+    /// as respostas da eval v3-pattern-2). A resposta vazia disfarçada é pega por `isBlank`.
     public static let jsonSchema = #"""
     {"type":"object","additionalProperties":false,
      "required":["summary","sampleWarning","resultVsLuck","leaks","strengths","handNotes","nextSessionPlan"],
      "properties":{
-      "summary":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},
+      "summary":{"type":"string"},
       "sampleWarning":{"type":"string"},
       "resultVsLuck":{"type":"string"},
       "leaks":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
         "required":["title","leakKey","priority","evidence","fix","handIDs"],
-        "properties":{"title":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
-          "priority":{"type":"integer"},"evidence":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},
-          "fix":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
+        "properties":{"title":{"type":"string"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
+          "priority":{"type":"integer"},"evidence":{"type":"string"},
+          "fix":{"type":"string"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
       "strengths":{"type":"array","items":{"type":"string"}},
       "handNotes":{"type":"array","items":{"type":"object","additionalProperties":false,
         "required":["handID","verdict","note"],
         "properties":{"handID":{"type":"string"},"verdict":{"type":"string","enum":["good","mistake","cooler","variance"]},
           "note":{"type":"string"}}}},
-      "nextSessionPlan":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"}}
+      "nextSessionPlan":{"type":"array","minItems":1,"items":{"type":"string"}}
      }}
     """#
 

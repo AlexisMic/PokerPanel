@@ -156,21 +156,10 @@ struct CoachEvalTests {
         #expect(AnthropicBatches.parseResults(line).first?.kind == .blank)
     }
 
-    @Test func schemaExigeTextoNosCamposPrincipais() throws {
-        let schema = try #require(JSONSerialization.jsonObject(with: Data(CoachAdvice.jsonSchema.utf8)) as? [String: Any])
-        let properties = try #require(schema["properties"] as? [String: [String: Any]])
-        let leak = try #require((properties["leaks"]?["items"] as? [String: Any])?["properties"] as? [String: [String: Any]])
-        let plan = try #require(properties["nextSessionPlan"]?["items"] as? [String: Any])
-        let patterns = [properties["summary"]?["pattern"], leak["title"]?["pattern"], leak["evidence"]?["pattern"],
-                        leak["fix"]?["pattern"], plan["pattern"]].map { $0 as? String }
-        #expect(patterns.allSatisfy { $0 != nil })
-        let regex = try NSRegularExpression(pattern: try #require(patterns[0]))
-        let matches = { (text: String) in
-            regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))?.range.length == (text as NSString).length
-        }
-        #expect(matches("Limp no SB"))
-        #expect(matches(" \nDuas\nlinhas "))
-        #expect(!matches(""))
-        #expect(!matches("  \n "))
+    /// `pattern` nos textos deixou o schema complexo demais para a API (400 "Schema is too complex" em todos os
+    /// pedidos). Este teste impede que ele volte sem uma rodada de eval que prove que a API aceita.
+    @Test func schemaSemPatternNemMinLength() {
+        #expect(!CoachAdvice.jsonSchema.contains("\"pattern\""))
+        #expect(!CoachAdvice.jsonSchema.contains("\"minLength\""))
     }
 }
