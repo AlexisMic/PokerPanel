@@ -52,13 +52,32 @@ struct ReportPeriodTests {
         #expect(months.map(\.id) == ["2026-12", "2026-07", "2023-01"])
     }
 
-    @Test func hojeVaiDaMeiaNoiteAteAMeiaNoite() {
+    @Test func ultimoDiaJogadoUsaADataDaUltimaSessao() {
+        let now = Self.date(2026, 12, 21, 15)
+        let session = Self.date(2026, 12, 19, 11)...Self.date(2026, 12, 19, 13)
+        let day = ReportPeriod.lastPlayedDay.range(now: now, lastSession: session, calendar: Self.calendar)
+        #expect(day.contains(Self.date(2026, 12, 19, 0)))
+        #expect(day.contains(Self.date(2026, 12, 19, 23)))
+        #expect(!day.contains(Self.date(2026, 12, 18, 23)))
+        #expect(!day.contains(Self.date(2026, 12, 20, 0)))
+        #expect(!day.contains(now))
+    }
+
+    @Test func ultimoDiaJogadoIncluiSessaoQuePassaDaMeiaNoite() {
+        let session = Self.date(2026, 12, 19, 23)...Self.date(2026, 12, 20, 1)
+        let day = ReportPeriod.lastPlayedDay.range(lastSession: session, calendar: Self.calendar)
+        #expect(day.contains(Self.date(2026, 12, 19, 0)))
+        #expect(day.contains(Self.date(2026, 12, 20, 23)))
+        #expect(!day.contains(Self.date(2026, 12, 21, 0)))
+    }
+
+    @Test func ultimoDiaJogadoSemMaosCaiNoDiaDeHoje() {
         let now = Self.date(2026, 12, 19, 22)
-        let today = ReportPeriod.today.range(now: now, calendar: Self.calendar)
-        #expect(today.contains(Self.date(2026, 12, 19, 0)))
-        #expect(today.contains(Self.date(2026, 12, 19, 23)))
-        #expect(!today.contains(Self.date(2026, 12, 18, 23)))
-        #expect(!today.contains(Self.date(2026, 12, 20, 0)))
+        let day = ReportPeriod.lastPlayedDay.range(now: now, calendar: Self.calendar)
+        #expect(day.contains(Self.date(2026, 12, 19, 0)))
+        #expect(day.contains(Self.date(2026, 12, 19, 23)))
+        #expect(!day.contains(Self.date(2026, 12, 18, 23)))
+        #expect(!day.contains(Self.date(2026, 12, 20, 0)))
     }
 
     @Test func timestampBrutoNoFusoDado() throws {

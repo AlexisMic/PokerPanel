@@ -3,7 +3,8 @@ import Foundation
 /// Filtro de período do dashboard. As datas das mãos já estão no fuso escolhido no parser.
 public enum ReportPeriod: Hashable, Sendable, Identifiable {
     case all
-    case today
+    /// Dia da última sessão jogada (não o calendário de hoje: um dia sem mãos deixaria o dashboard vazio).
+    case lastPlayedDay
     case last7Days
     case last30Days
     case thisMonth
@@ -15,7 +16,7 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
     public var id: String {
         switch self {
         case .all: "all"
-        case .today: "today"
+        case .lastPlayedDay: "last-day"
         case .last7Days: "7d"
         case .last30Days: "30d"
         case .thisMonth: "month"
@@ -26,12 +27,19 @@ public enum ReportPeriod: Hashable, Sendable, Identifiable {
     }
 
     /// Intervalo fechado `[start, end]`.
-    public func range(now: Date = .now, calendar: Calendar = .current) -> ClosedRange<Date> {
+    ///
+    /// - Parameter lastSession: início e fim da sessão mais recente, para `.lastPlayedDay`. O intervalo vai da
+    ///   meia-noite do dia em que ela começou ao fim do dia em que terminou, então uma sessão que passa da
+    ///   meia-noite entra inteira, junto com as outras sessões daquele dia. Sem sessões, vale o dia de `now`.
+    public func range(now: Date = .now, lastSession: ClosedRange<Date>? = nil, calendar: Calendar = .current) -> ClosedRange<Date> {
         switch self {
         case .all:
             return Date.distantPast...Date.distantFuture
-        case .today:
-            return Self.interval(of: .day, containing: now, calendar: calendar)
+        case .lastPlayedDay:
+            let session = lastSession ?? now...now
+            let start = Self.interval(of: .day, containing: session.lowerBound, calendar: calendar).lowerBound
+            let end = Self.interval(of: .day, containing: session.upperBound, calendar: calendar).upperBound
+            return start...end
         case .last7Days:
             return calendar.date(byAdding: .day, value: -7, to: now)!...now
         case .last30Days:

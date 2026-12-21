@@ -28,6 +28,15 @@ final class AppModel {
     }
     /// Último período personalizado, para reabrir o seletor com as mesmas datas.
     private(set) var lastCustomPeriod: ReportPeriod?
+    /// Sessão mais recente da biblioteca: define o dia de `.lastPlayedDay`.
+    private(set) var lastSession: ClosedRange<Date>?
+    /// Intervalo do período escolhido, já resolvido contra a última sessão.
+    var periodRange: ClosedRange<Date> { period.range(lastSession: lastSession) }
+    /// Título do período; "Último dia jogado" mostra também a data, para não parecer "hoje".
+    var periodTitle: String {
+        guard period == .lastPlayedDay, let lastSession else { return period.title }
+        return "\(period.title) · \(lastSession.lowerBound.formatted(.dateTime.day().month(.abbreviated)))"
+    }
     var isPickingCustomPeriod = false
     private(set) var snapshot = DashboardSnapshot.empty
     private(set) var curve = ResultCurve(perHand: [])
@@ -316,11 +325,15 @@ final class AppModel {
     func refresh() async {
         generation += 1
         let current = generation
-        let range = period.range()
         isLoading = true
         defer { if current == generation { isLoading = false } }
         do {
             let importer = await sharedImporter()
+            // Antes do intervalo: uma importação nova pode mudar qual é o último dia jogado.
+            let lastSession = try await importer.lastSessionSpan()
+            guard current == generation else { return }
+            self.lastSession = lastSession
+            let range = periodRange
             let dashboard = try await importer.dashboard(in: range)
             let sessions = try await importer.sessions(in: range)
             let months = try await importer.availableMonths()
@@ -347,7 +360,7 @@ final class AppModel {
     func loadHands() async {
         handsGeneration += 1
         let current = handsGeneration
-        let range = period.range()
+        let range = periodRange
         let filter = handFilter
         do {
             let result = try await sharedImporter().hands(in: range, filter: filter)
@@ -396,7 +409,7 @@ final class AppModel {
     /// Monta o export do período selecionado (stats, posições, EV e mãos-chave), com o perfil do Hero
     /// (últimas 10 mil mãos) e os leaks da análise anterior para o coach acompanhar a evolução.
     func buildCoachExport() async throws -> CoachExport {
-        try await buildCoachExport(range: period.range(), label: period.title, scope: .period)
+        try await buildCoachExport(range: periodRange, label: periodTitle, scope: .period)
     }
 
     /// Export de uma sessão: o mesmo recorte, nos horários da sessão.
@@ -430,7 +443,7 @@ final class AppModel {
     }
 
     func requestAdvice() async {
-        await runAdvice(label: period.title, sessionKey: nil) { try await self.buildCoachExport() }
+        await runAdvice(label: periodTitle, sessionKey: nil) { try await self.buildCoachExport() }
     }
 
     // MARK: Consentimento
@@ -608,7 +621,7 @@ extension ReportPeriod {
     var title: String {
         switch self {
         case .all: String(localized: "All time")
-        case .today: String(localized: "Today")
+        case .lastPlayedDay: String(localized: "Last day played")
         case .last7Days: String(localized: "Last 7 days")
         case .last30Days: String(localized: "Last 30 days")
         case .thisMonth: String(localized: "This month")
@@ -629,7 +642,7 @@ extension ReportPeriod {
             : "\(first.date().formatted(style)) – \(last.date().formatted(style))"
     }
 
-    static let presets: [ReportPeriod] = [.today, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
+    static let presets: [ReportPeriod] = [.lastPlayedDay, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
 }
 
 /// Análise que espera o consentimento do coach.

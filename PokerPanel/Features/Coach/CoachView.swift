@@ -142,7 +142,7 @@ struct CoachView: View {
 
     private var actions: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Period: \(model.period.title)").font(.subheadline)
+            Text("Period: \(model.periodTitle)").font(.subheadline)
             if model.hasAPIKey {
                 Button {
                     Task { await model.requestAdvice() }
