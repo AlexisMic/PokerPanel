@@ -81,7 +81,8 @@ public enum CoachVerifier {
         let notes = advice.handNotes.filter { known.contains($0.handID) }
         let dropped = advice.handNotes.map(\.handID).filter { !known.contains($0) }
         if !dropped.isEmpty { warnings.append(.droppedHandNotes(dropped)) }
-        let missing = numbersNotFound(in: advice.leaks.map(\.evidence) + [advice.resultVsLuck], export: export)
+        let texts = advice.leaks.map { (text: $0.evidence, handIDs: $0.handIDs) } + [(text: advice.resultVsLuck, handIDs: [])]
+        let missing = numbersNotFound(in: texts, export: export)
         if !missing.isEmpty { warnings.append(.numbersNotFound(missing)) }
 
         return CoachVerification(leakChecks: checks, validHandNotes: notes, warnings: warnings)
@@ -141,26 +142,98 @@ public enum CoachVerifier {
 
     // MARK: Números no texto
 
-    /// Números de `texts` que não aparecem no JSON do export (nem no prompt), com tolerância de arredondamento.
+    /// Números de `texts` que não aparecem no export (nem no prompt), com tolerância de arredondamento.
     /// Só confere decimais e inteiros com unidade ("12%", "45 bb", "-90bb"): inteiros soltos costumam ser
-    /// contagens, prioridades ou cartas ("T73", set de 77). As únicas contas aceitas são as diferenças real − EV
-    /// (bb e bb/100), que o coach usa ao separar resultado de sorte. Uma regra mais larga (qualquer diferença
-    /// entre dois números do export) aceitava quase todo decimal pequeno, inclusive inventado.
-    static func numbersNotFound(in texts: [String], export: CoachExport) -> [String] {
+    /// contagens, prioridades ou cartas ("T73", set de 77). Além dos números do JSON, aceita:
+    /// - tamanhos de aposta das linhas das mãos ("b70.5", "r76", "cb5.5");
+    /// - as diferenças real − EV (bb e bb/100);
+    /// - a soma do resultado de 2 ou mais mãos que o próprio texto cita (pelo ID no leak ou pela mão, "JTo", "66").
+    /// Uma regra mais larga (qualquer diferença entre dois números do export) aceitava quase todo decimal
+    /// pequeno, inclusive inventado.
+    static func numbersNotFound(in texts: [(text: String, handIDs: [String])], export: CoachExport) -> [String] {
         let results = export.results
         var available = numbers(in: export.jsonString()).map(\.value) + numbers(in: CoachPrompt.system).map(\.value)
+        available += export.keyHands.flatMap { betSizes(in: $0.line) }
         available.append(results.netBB - results.evNetBB)
         if let real = results.bbPer100, let ev = results.evBBPer100 { available.append(real - ev) }
+        func matches(_ value: Double, _ candidates: [Double]) -> Bool {
+            candidates.contains { abs(abs($0) - value) <= max(0.051, abs($0) * 0.005) }
+        }
         var missing: [String] = []
-        for text in texts {
+        for (text, handIDs) in texts {
+            let cited = export.keyHands.filter { handIDs.contains($0.id) || mentions(text, cards: $0.cards) }
+            let sums = subsetSums(cited.prefix(10).map(\.netBB))
             for number in numbers(in: text) where !number.isInteger || number.hasUnit {
                 let value = abs(number.value)
                 if number.isInteger, value <= 10 { continue }
-                let found = available.contains { abs(abs($0) - value) <= max(0.051, abs($0) * 0.005) }
-                if !found, !missing.contains(number.text) { missing.append(number.text) }
+                if !matches(value, available), !matches(value, sums), !missing.contains(number.text) {
+                    missing.append(number.text)
+                }
             }
         }
         return missing
+    }
+
+    /// Mesma conferência para textos sem mãos citadas por ID.
+    static func numbersNotFound(in texts: [String], export: CoachExport) -> [String] {
+        numbersNotFound(in: texts.map { (text: $0, handIDs: [String]()) }, export: export)
+    }
+
+    /// Valores colados nas ações de uma linha de mão: "UTG b70.5" → 70.5, "H 3b8" → 8.
+    static func betSizes(in line: String) -> [Double] {
+        var result: [Double] = []
+        let chars = Array(line)
+        var i = 0
+        while i < chars.count {
+            guard chars[i].isLetter else { i += 1; continue }
+            while i < chars.count, chars[i].isLetter { i += 1 }
+            let start = i
+            while i < chars.count, chars[i].isASCII, chars[i].isNumber || chars[i] == "." { i += 1 }
+            if i > start, let value = Double(String(chars[start..<i])) { result.append(value) }
+        }
+        return result
+    }
+
+    /// O texto cita a mão pelas cartas ("Jh Td", "JhTd") ou pela combinação ("JTo", "JT", "66").
+    static func mentions(_ text: String, cards: String) -> Bool {
+        let parts = cards.split(separator: " ").map(String.init)
+        guard parts.count == 2, parts.allSatisfy({ $0.count == 2 }) else { return false }
+        let order = Array("23456789TJQKA")
+        let ranked = parts.sorted { (order.firstIndex(of: $0.first!) ?? 0) > (order.firstIndex(of: $1.first!) ?? 0) }
+        let ranks = String(ranked.map { $0.first! })
+        let combos: [String]
+        if ranks.first == ranks.last {
+            combos = [ranks]
+        } else {
+            combos = [ranks + (ranked[0].last == ranked[1].last ? "s" : "o"), ranks]
+        }
+        let raw = [parts.joined(separator: " "), parts.joined(), ranked.joined(separator: " "), ranked.joined()]
+        return (combos + raw).contains { token in
+            var search = text.startIndex..<text.endIndex
+            while let range = text.range(of: token, range: search) {
+                let before = range.lowerBound > text.startIndex ? text[text.index(before: range.lowerBound)] : " "
+                let after = range.upperBound < text.endIndex ? text[range.upperBound] : " "
+                // "JT" não pode ser pedaço de "AJTs"; "JTo" já cobre o caso com sufixo.
+                if !before.isLetter, !before.isNumber, !(after.isLetter && token.count == 2 && after != "o" && after != "s"),
+                   !after.isNumber {
+                    return true
+                }
+                search = range.upperBound..<text.endIndex
+            }
+            return false
+        }
+    }
+
+    /// Somas de 2 ou mais valores (até 10 valores, 1013 somas).
+    static func subsetSums(_ values: [Double]) -> [Double] {
+        guard values.count >= 2 else { return [] }
+        var sums: [Double] = []
+        for mask in 1..<(1 << values.count) where mask & (mask - 1) != 0 {
+            var total = 0.0
+            for (index, value) in values.enumerated() where mask & (1 << index) != 0 { total += value }
+            sums.append(total)
+        }
+        return sums
     }
 
     /// Números soltos de um texto: aceita sinal, decimal com ponto ou vírgula, e ignora números colados em
