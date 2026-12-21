@@ -71,8 +71,12 @@ struct SessionRow: View {
                 HStack(spacing: 6) {
                     Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                         .font(.headline)
+                    SessionResultBadge(netUSD: net, showsAmount: false, analyzed: analyzed)
                     if analyzed {
-                        SessionResultBadge(netUSD: net, showsAmount: false)
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(.secondary)
+                            .help(String(localized: "Analyzed by the coach"))
+                            .accessibilityLabel(Text("Analyzed by the coach"))
                     }
                 }
                 Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")

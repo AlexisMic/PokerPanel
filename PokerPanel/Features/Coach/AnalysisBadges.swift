@@ -1,11 +1,12 @@
 import PokerCore
 import SwiftUI
 
-/// Selo de sessão analisada: seta para cima (verde) ou para baixo (vermelho) pelo resultado,
-/// com bounce ao aparecer, e opcionalmente o valor.
+/// Selo de resultado da sessão: seta para cima (verde) ou para baixo (vermelho), com bounce ao
+/// aparecer, e opcionalmente o valor. `analyzed` só muda o texto de ajuda/acessibilidade.
 struct SessionResultBadge: View {
     let netUSD: Double
     var showsAmount = true
+    var analyzed = true
 
     @State private var bounceTrigger = false
 
@@ -29,7 +30,12 @@ struct SessionResultBadge: View {
     }
 
     private var helpText: String {
-        netUSD > 0
+        guard analyzed else {
+            return netUSD > 0
+                ? String(localized: "Winning session")
+                : netUSD < 0 ? String(localized: "Losing session") : String(localized: "Break-even session")
+        }
+        return netUSD > 0
             ? String(localized: "Winning session, analyzed by the coach")
             : netUSD < 0
                 ? String(localized: "Losing session, analyzed by the coach")

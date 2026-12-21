@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Analyzed by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisada pelo coach"
+          }
+        }
+      }
+    },
+    "Break-even session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão no zero a zero"
+          }
+        }
+      }
+    },
+    "Losing session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão perdedora"
+          }
+        }
+      }
+    },
+    "Winning session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão vencedora"
+          }
+        }
+      }
+    },
     "· poker analysis and coach" : {
       "localizations" : {
         "pt-BR" : {
