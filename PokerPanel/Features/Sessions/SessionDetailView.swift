@@ -58,12 +58,8 @@ struct SessionDetailView: View {
                     .font(.title2.bold())
                 Text(verbatim: "\(session.start.formatted(date: .omitted, time: .shortened)) – \(session.end.formatted(date: .omitted, time: .shortened))")
                     .foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    StakeTag(stakes: session.stakes)
-                    Text("\(session.handCount) hands · \(session.tables.count) tables · \(SessionRow.duration(session))")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.callout)
+                SessionInfoLine(session: session)
+                    .font(.callout)
             }
             if let snapshot = data?.snapshot {
                 SessionTiles(snapshot: snapshot)

@@ -42,7 +42,6 @@ struct StatInfoDetail: View {
                 Text(info.fullName).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(info.summary)
-                .fixedSize(horizontal: false, vertical: true)
             if let range = info.rangeText {
                 Label("Winning \(info.referenceName) range: \(range)", systemImage: "target")
                     .font(.callout)
@@ -59,6 +58,8 @@ struct StatInfoDetail: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // Todos os textos quebram linha em vez de cortar (iPhone e popover estreito).
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

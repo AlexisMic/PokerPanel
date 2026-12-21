@@ -48,12 +48,8 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                     .font(.headline)
-                HStack(spacing: 6) {
-                    StakeTag(stakes: session.stakes)
-                    Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.caption)
+                SessionInfoLine(session: session)
+                    .font(.caption)
             }
             Spacer()
             Text(Format.usd(net))
@@ -71,13 +67,32 @@ struct SessionRow: View {
         .padding(.vertical, 4)
     }
 
-    private var duration: String {
-        Self.duration(session)
-    }
-
     static func duration(_ session: SessionSummary) -> String {
         Duration.seconds(session.end.timeIntervalSince(session.start))
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+/// Limites, mãos, mesas e duração. Sem largura para uma linha só, o texto vai para baixo da etiqueta.
+struct SessionInfoLine: View {
+    let session: SessionSummary
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                StakeTag(stakes: session.stakes)
+                info
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                StakeTag(stakes: session.stakes)
+                info
+            }
+        }
+    }
+
+    private var info: some View {
+        Text("\(session.handCount) hands · \(session.tables.count) tables · \(SessionRow.duration(session))")
+            .foregroundStyle(.secondary)
     }
 }
 
@@ -88,6 +103,8 @@ struct StakeTag: View {
     var body: some View {
         Text(verbatim: stakes.map(\.name).joined(separator: " + "))
             .fontWeight(.medium)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))

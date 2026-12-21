@@ -123,6 +123,7 @@ struct StakeBreakdown: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.usd(result.netUSD)).font(.headline).foregroundStyle(Color.result(result.netUSD))
                 Text(verbatim: "\(Format.signed(result.bbPer100, digits: 2)) bb/100 · EV \(Format.signed(result.evBBPer100, digits: 2))")
+                    .multilineTextAlignment(.trailing)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
