@@ -110,6 +110,7 @@ struct ReportShareCard: View {
     var body: some View {
         let advice = report.advice
         let results = report.export.results
+        let handNotes = Self.handNotes(of: report)
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(report.periodLabel).font(.title.bold())
@@ -144,9 +145,9 @@ struct ReportShareCard: View {
                 }
             }
 
-            if !advice.handNotes.isEmpty {
+            if !handNotes.isEmpty {
                 block("Hand notes") {
-                    ForEach(advice.handNotes) { note in
+                    ForEach(handNotes) { note in
                         HStack(alignment: .top, spacing: 8) {
                             Text(CoachReportContent.verdictLabel(note.verdict))
                                 .font(.caption.bold())
@@ -180,6 +181,11 @@ struct ReportShareCard: View {
         }
         .padding(32)
         .foregroundStyle(.black)
+    }
+
+    /// Só notas de mãos que estão no export, como na tela do coach.
+    static func handNotes(of report: CoachReport) -> [CoachAdvice.HandNote] {
+        CoachVerifier.verify(report.advice, export: report.export).validHandNotes
     }
 
     static func netBB(_ value: Double) -> String {

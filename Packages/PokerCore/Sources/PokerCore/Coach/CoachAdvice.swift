@@ -122,6 +122,8 @@ public enum CoachPrompt {
     erro pré-flop, e uma com desvio não é "good" no pré-flop. Leak pré-flop só com desvios repetidos no mesmo spot \
     do `preflopSummary`; cite `examples` como mãos ilustrativas.
     - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
+    - Escreva para o jogador: não cite nomes de campos nem valores internos do JSON (poolNotes, preflopSummary, \
+    wrong_action, valueThen...). Diga o que eles significam.
     - Não invente números nem mãos que não estejam no JSON. Não some resultados de várias mãos de cabeça: cite o \
     netBB de cada mão.
     """

@@ -2626,16 +2626,6 @@
         }
       }
     },
-    "Open Analysis" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir análise"
-          }
-        }
-      }
-    },
     "Opponents' names (they appear only by position)" : {
       "localizations" : {
         "pt-BR" : {

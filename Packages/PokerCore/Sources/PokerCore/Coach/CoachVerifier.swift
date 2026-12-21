@@ -47,6 +47,8 @@ public struct CoachVerification: Hashable, Sendable {
         case planSize(Int)
         /// Notas de mão cujo ID não existe no export (descartadas).
         case droppedHandNotes([String])
+        /// O export tinha mãos-chave e nenhuma nota válida voltou.
+        case noHandNotes
         /// Números citados em `evidence` ou `resultVsLuck` que não aparecem no export.
         case numbersNotFound([String])
     }
@@ -84,6 +86,7 @@ public enum CoachVerifier {
         let notes = advice.handNotes.filter { known.contains($0.handID) }
         let dropped = advice.handNotes.map(\.handID).filter { !known.contains($0) }
         if !dropped.isEmpty { warnings.append(.droppedHandNotes(dropped)) }
+        if notes.isEmpty, !known.isEmpty { warnings.append(.noHandNotes) }
         let texts = advice.leaks.map { (text: $0.evidence, handIDs: $0.handIDs) } + [(text: advice.resultVsLuck, handIDs: [])]
         let missing = numbersNotFound(in: texts, export: export)
         if !missing.isEmpty { warnings.append(.numbersNotFound(missing)) }
