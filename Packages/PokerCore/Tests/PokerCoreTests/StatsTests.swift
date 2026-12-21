@@ -72,6 +72,26 @@ struct HandFactsTests {
         for key in test.absent { #expect(facts[key] == 0, "\(key) deveria ser 0") }
     }
 
+    @Test(arguments: [
+        ("HD3163523738", false), // SB folda sem completar
+        ("HD3163516483", false), // BB folda contra abertura do SB
+        ("HD3163524321", false), // CO folda sem ninguém abrir
+        ("HD3163433929", true),  // CO abre e folda para 3bet
+        ("HD3163435015", true),  // BB paga a abertura e folda para a c-bet
+        ("HD3163432958", true),  // BTN abre e vai ao showdown
+    ])
+    func activeHand(_ handID: String, expected: Bool) throws {
+        #expect(HandFacts.isActive(try Self.facts(handID)) == expected)
+    }
+
+    @Test func activeHandsIncludeEveryVPIPHand() {
+        let all = Self.hands.values.map { HandFacts.extract(from: $0) }
+        let active = all.filter(HandFacts.isActive)
+        #expect(active.count >= all.filter { $0["vpip"] > 0 }.count)
+        #expect(active.count < all.count)
+        #expect(all.filter { $0["wtsd"] > 0 }.allSatisfy(HandFacts.isActive))
+    }
+
     @Test func netAndRakeUseTheHandsBigBlind() throws {
         let hand = try #require(Self.hands["HD3163432958"])
         let facts = HandFacts.extract(from: hand)

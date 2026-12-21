@@ -176,6 +176,8 @@ struct HandFilterBar: View {
     @ViewBuilder
     private var toggles: some View {
         @Bindable var model = model
+        Toggle("Active hands only", isOn: $model.handFilter.activeOnly)
+            .help(Text("Hands where you put chips in voluntarily (call, bet or raise) or reached showdown. Posting a blind and folding doesn't count."))
         Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
         Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
         Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
@@ -208,6 +210,7 @@ struct HandFilterMenu: View {
         }
         .pickerStyle(.menu)
         Section {
+            Toggle("Active hands only", isOn: $model.handFilter.activeOnly)
             Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
             Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
             Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)

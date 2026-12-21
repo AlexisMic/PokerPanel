@@ -205,6 +205,15 @@ struct PersistenceTests {
         #expect(allIns.total == dashboard.counts["allin_hands"])
         #expect(dashboard.curve.points.last?.hand == 258)
 
+        var active = HandFilter()
+        active.activeOnly = true
+        let actives = try await importer.hands(in: all, filter: active, limit: .max)
+        #expect(actives.total >= dashboard.counts["vpip"])
+        #expect(actives.total < 258)
+        #expect(actives.rows.allSatisfy { $0.isActive })
+        #expect(!actives.rows.contains { $0.id == "HD3163523738" }) // SB folda sem completar
+        #expect(actives.rows.contains { $0.id == "HD3163433929" }) // abre e folda para 3bet
+
         let first = try #require(everything.rows.first)
         let hand = try #require(try await importer.parsedHand(id: first.id, parser: AppFixtures.parser))
         #expect(hand.handID == first.id)
@@ -222,6 +231,11 @@ struct PersistenceTests {
         #expect(filter.matches(row))
         filter.position = .btn
         #expect(!filter.matches(row))
+        filter = HandFilter(activeOnly: true)
+        #expect(!filter.matches(row))
+        var activeRow = row
+        activeRow.isActive = true
+        #expect(filter.matches(activeRow))
     }
 
     @Test func coachKeyHandsAndExport() async throws {

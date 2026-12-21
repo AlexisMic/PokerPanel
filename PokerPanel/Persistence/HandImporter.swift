@@ -448,7 +448,7 @@ actor HandImporter {
         descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroPositionRaw, \.heroCards, \.heroNetCents,
                                         \.bigBlindCents, \.wentToShowdown, \.tableName, \.facts]
         // Facts (JSON) só são decodificados quando o filtro ou a ordem precisam, ou para as linhas exibidas.
-        let needsFacts = filter.allInOnly || filter.sort == .unluckiest
+        let needsFacts = filter.needsFacts
         var rows: [HandRow] = []
         var records: [String: HandRecord] = [:]
         for record in try modelContext.fetch(descriptor) {

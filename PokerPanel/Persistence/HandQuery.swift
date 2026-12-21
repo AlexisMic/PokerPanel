@@ -16,6 +16,8 @@ struct HandRow: Sendable, Identifiable, Hashable {
     let luckBB: Double
     /// Spot da primeira decisão pré-flop quando ela foge do range de referência (fatos v3).
     var preflopDeviationSpot: String? = nil
+    /// Hero participou da mão (`HandFacts.isActive`). Só preenchido quando os fatos são decodificados.
+    var isActive = false
 
     var netBB: Double { bigBlindCents > 0 ? Double(netCents) / Double(bigBlindCents) : 0 }
     var netUSD: Double { Double(netCents) / 100 }
@@ -44,6 +46,7 @@ struct HandRow: Sendable, Identifiable, Hashable {
             isAllIn: facts["allin_hands"] > 0, luckBB: facts.sum("allin_luck_bb")
         )
         preflopDeviationSpot = PreflopSpotCounts.deviationSpot(in: facts)
+        isActive = HandFacts.isActive(facts)
     }
 }
 
@@ -54,6 +57,8 @@ struct HandFilter: Sendable, Hashable {
 
     var position: Position?
     var outcome: Outcome = .all
+    /// Esconde mãos em que o Hero só postou blind e foldou (ou nem entrou no pote).
+    var activeOnly = false
     var showdownOnly = false
     var allInOnly = false
     /// |resultado| ≥ `bigPotBB`.
@@ -62,6 +67,9 @@ struct HandFilter: Sendable, Hashable {
 
     static let bigPotBB = 20.0
 
+    /// Filtro ou ordem que dependem dos fatos (JSON) de cada mão, não só das colunas.
+    var needsFacts: Bool { allInOnly || activeOnly || sort == .unluckiest }
+
     func matches(_ row: HandRow) -> Bool {
         if let position, row.position != position { return false }
         switch outcome {
@@ -69,6 +77,7 @@ struct HandFilter: Sendable, Hashable {
         case .won: if row.netCents <= 0 { return false }
         case .lost: if row.netCents >= 0 { return false }
         }
+        if activeOnly && !row.isActive { return false }
         if showdownOnly && !row.wentToShowdown { return false }
         if allInOnly && !row.isAllIn { return false }
         if bigPotsOnly && abs(row.netBB) < Self.bigPotBB { return false }
