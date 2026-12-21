@@ -152,8 +152,8 @@ if command == "profile" {
         print("para subir: \(exp.toNextLevel.map(\.description).joined(separator: "; "))")
     }
     describe("últimas \(PlayerProfile.recentWindow)", profile.recentType, profile.recentExperience, std: std(recent))
-    print("limites: " + reference(sorted[...]).stakes.map { "\($0.stake.name) \($0.hands)" }.joined(separator: ", "))
     describe("histórico", profile.lifetimeType, profile.lifetimeExperience, std: std(lifetime))
+    print("limites: " + reference(sorted[...]).stakes.map { "\($0.stake.name) \($0.hands)" }.joined(separator: ", "))
 }
 let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")
