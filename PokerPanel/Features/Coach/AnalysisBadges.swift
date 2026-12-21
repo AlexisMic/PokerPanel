@@ -1,26 +1,39 @@
 import PokerCore
 import SwiftUI
 
-/// Selo de sessão analisada: seta para cima/baixo (ou igual) pelo resultado e, opcionalmente, o valor.
+/// Selo de sessão analisada: nota de dinheiro com seta para cima (dourado) ou para baixo (vermelho)
+/// pelo resultado e, opcionalmente, o valor.
 struct SessionResultBadge: View {
     let netUSD: Double
     var showsAmount = true
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol)
+            Image(systemName: "banknote.fill")
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: badge)
+                        .font(.system(size: 9, weight: .black))
+                        .padding(2)
+                        .background(.background, in: Circle())
+                        .offset(x: 4, y: 4)
+                }
+                .padding(.trailing, 4)
             if showsAmount {
                 Text(Format.usd(netUSD)).monospacedDigit()
             }
         }
-        .foregroundStyle(Color.result(netUSD))
+        .foregroundStyle(color)
         .help(helpText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(helpText), \(Format.usd(netUSD))"))
     }
 
-    private var symbol: String {
-        netUSD > 0 ? "arrow.up.right.circle.fill" : netUSD < 0 ? "arrow.down.right.circle.fill" : "equal.circle.fill"
+    private var badge: String {
+        netUSD > 0 ? "arrow.up" : netUSD < 0 ? "arrow.down" : "equal"
+    }
+
+    private var color: Color {
+        netUSD > 0 ? .winGold : netUSD < 0 ? .red : .secondary
     }
 
     private var helpText: String {
@@ -30,6 +43,11 @@ struct SessionResultBadge: View {
                 ? String(localized: "Losing session, analyzed by the coach")
                 : String(localized: "Break-even session, analyzed by the coach")
     }
+}
+
+extension Color {
+    /// Dourado do selo de sessão vencedora; escuro o bastante para contraste em fundo claro.
+    static let winGold = Color(red: 0.82, green: 0.62, blue: 0.10)
 }
 
 /// Avatar e nível do Hero no recorte da análise (sessão ou período), no topo do relatório.
