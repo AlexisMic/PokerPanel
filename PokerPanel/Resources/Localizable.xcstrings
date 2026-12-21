@@ -1867,6 +1867,26 @@
         }
       }
     },
+    "Loading hands…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando mãos…"
+          }
+        }
+      }
+    },
+    "Loading library…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando banco…"
+          }
+        }
+      }
+    },
     "Loose-aggressive. Plays many hands and applies a lot of pressure. Can be very effective, but needs skill to avoid bleeding chips." : {
       "localizations" : {
         "pt-BR" : {

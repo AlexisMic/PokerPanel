@@ -41,6 +41,8 @@ final class AppModel {
     private(set) var sessions: [SessionSummary] = []
     private(set) var months: [ReportPeriod] = []
     private(set) var totalHands = 0
+    /// `false` até o primeiro `refresh()` terminar: a UI mostra "Carregando…" em vez de biblioteca vazia.
+    private(set) var hasLoadedLibrary = false
     /// Perfil do Hero (últimas 10 mil mãos e histórico). Não segue o filtro de período.
     private(set) var profileData: ProfileData?
     private(set) var isLoading = false
@@ -334,6 +336,8 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "Failed to load data: \(error.localizedDescription)")
         }
+        // Também no erro: senão a tela ficaria presa no "Carregando…" (o alerta já explica a falha).
+        if current == generation { hasLoadedLibrary = true }
         updateSessionOffer()
         await loadHands()
     }

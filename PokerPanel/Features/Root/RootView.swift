@@ -119,7 +119,11 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Hands in library: \(Format.integer(model.totalHands))")
+                    if model.hasLoadedLibrary {
+                        Text("Hands in library: \(Format.integer(model.totalHands))")
+                    } else {
+                        Text("Loading library…")
+                    }
                     if model.autoImportFolder != nil, let status = model.autoImportStatus {
                         Label(status, systemImage: "eye")
                             .lineLimit(2)
@@ -155,7 +159,9 @@ struct RootView: View {
 
     @ViewBuilder
     private func section(_ item: SidebarItem) -> some View {
-        if model.totalHands == 0 && !model.isImporting {
+        if !model.hasLoadedLibrary {
+            LoadingLibraryView()
+        } else if model.totalHands == 0 && !model.isImporting {
             EmptyLibraryView()
         } else {
             switch item {
@@ -271,6 +277,18 @@ struct ImportCommand: View {
         Button("Import Hands…") { model.isPickingFiles = true }
             .keyboardShortcut("i", modifiers: .command)
             .disabled(model.isImporting)
+    }
+}
+
+/// Primeira leitura do banco (e migrações do `start()`), antes de saber se há mãos.
+struct LoadingLibraryView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text("Loading hands…")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
