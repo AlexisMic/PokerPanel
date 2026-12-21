@@ -70,7 +70,9 @@ enum AnalysisText {
         case .bluffRaise, .bluffBet:
             return String(localized: "Bluff with \(equity) equity: it only works if villain folds often.")
         case .thinBet:
-            return String(localized: "Thin bet: \(equity) equity against the estimated range.")
+            return decision.street == .river && decision.verdict == .questionable
+                ? String(localized: "Thin river bet: \(equity) equity, worse hands rarely call.")
+                : String(localized: "Thin bet: \(equity) equity against the estimated range.")
         case .checkBehindStrong:
             return String(localized: "Checked behind on the river with \(equity) equity: a value bet was likely missed.")
         }

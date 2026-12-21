@@ -110,6 +110,8 @@ struct HandAnalysisTests {
         #expect(preflop.verdict == .good)
         #expect(preflop.reason == .inRange)
         #expect(preflop.notes.contains(.role(.open)))
+        // Open não "paga" nada: sem linha de preço.
+        #expect(!preflop.notes.contains { if case .potOdds = $0 { true } else { false } })
 
         let flop = try #require(analysis.decisions(on: .flop).first)
         #expect(flop.notes.contains(.role(.cbet)))
@@ -117,6 +119,7 @@ struct HandAnalysisTests {
         let size = flop.notes.lazy.compactMap { if case let .betSize(f) = $0 { f } else { nil } }.first
         #expect(abs((size ?? 0) - 0.35 / 0.74) < 0.001)
         #expect(flop.equityVsRange != nil)
+        #expect(flop.verdict != nil)
 
         let context = try #require(analysis.streets.first { $0.street == .flop })
         #expect(context.opponents == 2)

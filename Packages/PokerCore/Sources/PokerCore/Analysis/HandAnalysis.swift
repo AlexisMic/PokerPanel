@@ -240,7 +240,9 @@ public struct HandAnalysis: Hashable, Sendable {
         if let strength { notes.append(.strength(strength)) }
 
         // Pot odds e tamanho.
-        let needed: Double? = toCall.value > 0 ? Double(toCall.value) / Double((pot + toCall).value) : nil
+        // No pré-flop o preço só conta enfrentando raise (completar o big blind num open não é "pagar").
+        let facingBet = toCall.value > 0 && (street > .preflop || raisesThisStreet > 0)
+        let needed: Double? = facingBet ? Double(toCall.value) / Double((pot + toCall).value) : nil
         if let needed { notes.append(.potOdds(needed: needed)) }
         if street > .preflop, pot.value > 0 {
             switch action.kind {
@@ -338,8 +340,11 @@ public struct HandAnalysis: Hashable, Sendable {
                     (verdict, reason) = (.fine, .semiBluffBet)
                 } else if equity < bluffThreshold {
                     reason = .bluffBet
+                } else if street == .river, equity < 0.5 {
+                    // No river, aposta fina sem estar à frente do range que paga.
+                    (verdict, reason) = (.questionable, .thinBet)
                 } else {
-                    reason = .thinBet
+                    (verdict, reason) = (.fine, .thinBet)
                 }
             case .check:
                 if street == .river, closesAction, opponents.count == 1, equity >= checkBehindThreshold {

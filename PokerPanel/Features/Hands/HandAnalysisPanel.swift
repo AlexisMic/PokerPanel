@@ -64,7 +64,7 @@ private struct StreetSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(ReplayText.streetName(context.street)).font(.headline)
-                if !context.board.isEmpty { CardsView(cards: context.board, size: 12) }
+                ForEach(Array(context.board.enumerated()), id: \.offset) { PlayingCardView(card: $0.element, width: 18) }
                 Spacer()
             }
             Text(summary)

@@ -4810,7 +4810,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bottom pair"
+            "value" : "Par baixo"
           }
         }
       }
@@ -4820,7 +4820,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Middle pair"
+            "value" : "Par do meio"
           }
         }
       }
@@ -5322,6 +5322,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Thin river bet: %@ equity, worse hands rarely call." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta fina no river: equity de %@, mãos piores raramente pagam."
           }
         }
       }

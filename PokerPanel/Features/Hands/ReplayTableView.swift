@@ -77,7 +77,7 @@ struct ReplayTableView: View {
                         DealerButton()
                             .position(point(on: felt, angle: angle + 0.32, scale: 0.74))
                     }
-                    SeatView(player: player, amount: amount, cardWidth: cardWidth * 0.72,
+                    SeatView(player: player, amount: amount, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.62,
                              actionLabel: actionLabel(for: player),
                              highlight: player.isActor ? (player.isHero && heroVerdict != nil ? AnalysisText.color(heroVerdict) : .accentColor) : nil)
                         .position(seatPoint)
@@ -155,9 +155,9 @@ private struct SeatView: View {
     let highlight: Color?
 
     var body: some View {
-        VStack(spacing: -cardWidth * 0.35) {
+        VStack(spacing: player.isHero ? -cardWidth * 0.12 : -cardWidth * 0.5) {
             cards
-                .zIndex(0)
+                .zIndex(player.isHero ? 2 : 0)
             VStack(spacing: 1) {
                 HStack(spacing: 4) {
                     if let position = player.position {
@@ -200,20 +200,21 @@ private struct SeatView: View {
                 }
             }
         }
-        .opacity(player.folded ? 0.45 : 1)
+        .opacity(player.folded ? 0.6 : 1)
+        .saturation(player.folded ? 0 : 1)
         .animation(.easeOut(duration: 0.15), value: player.isActor)
     }
 
     @ViewBuilder
     private var cards: some View {
         if player.folded {
-            Color.clear.frame(width: cardWidth * 2, height: cardWidth * 1.4)
+            Color.clear.frame(width: cardWidth, height: cardWidth * 1.4)
         } else if player.cards.count == 2 {
             HStack(spacing: -cardWidth * 0.25) {
                 ForEach(Array(player.cards.enumerated()), id: \.offset) { PlayingCardView(card: $0.element, width: cardWidth) }
             }
         } else {
-            HStack(spacing: -cardWidth * 0.45) {
+            HStack(spacing: -cardWidth * 0.55) {
                 CardBack(width: cardWidth)
                 CardBack(width: cardWidth)
             }
