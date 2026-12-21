@@ -85,7 +85,7 @@ struct SessionRow: View {
                 .font(.title3)
                 .frame(width: 22)
             Image(systemName: "sparkles")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.yellow)
                 .frame(width: 18)
                 .opacity(analyzed ? 1 : 0)
                 .help(analyzed ? String(localized: "Analyzed by the coach") : "")
