@@ -15,43 +15,35 @@ struct HandReplayView: View {
     /// Largura a partir da qual a análise fica ao lado da mesa.
     private static let sideBySideWidth: CGFloat = 860
 
+    @State private var isWide = false
+
     var body: some View {
         Group {
             if let replay, replay.steps.indices.contains(stepIndex) {
-                // Larguras explícitas em cada coluna: o conteúdo nunca negocia largura com o GeometryReader
-                // (sem isso o HSplitView e o GeometryReader entram em loop de layout).
-                GeometryReader { geo in
-                    let width = geo.size.width
-                    if width >= Self.sideBySideWidth {
-                        let panelWidth = min(380, (width * 0.36).rounded())
-                        let mainWidth = width - panelWidth - 1
-                        HStack(spacing: 0) {
-                            ScrollView { main(replay, width: mainWidth - 32).padding(16) }
-                                .frame(width: mainWidth)
-                            Divider()
-                            ScrollViewReader { proxy in
-                                ScrollView { panel(replay).frame(width: panelWidth - 32).padding(16) }
-                                    .onChange(of: currentDecision(replay)?.id) { _, id in
-                                        guard let id else { return }
-                                        withAnimation(.easeOut(duration: 0.2)) {
-                                            proxy.scrollTo(HandAnalysisPanel.scrollID(id), anchor: .center)
-                                        }
+                if isWide {
+                    HStack(spacing: 0) {
+                        ScrollView { main(replay).padding(16) }
+                            .frame(maxWidth: .infinity)
+                        Divider()
+                        ScrollViewReader { proxy in
+                            ScrollView { panel(replay).padding(16) }
+                                .onChange(of: currentDecision(replay)?.id) { _, id in
+                                    guard let id else { return }
+                                    withAnimation(.easeOut(duration: 0.2)) {
+                                        proxy.scrollTo(HandAnalysisPanel.scrollID(id), anchor: .center)
                                     }
-                            }
-                            .frame(width: panelWidth)
+                                }
                         }
-                    } else {
-                        let content = max(width - 32, 200)
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 20) {
-                                main(replay, width: content)
-                                Divider()
-                                panel(replay)
-                            }
-                            .frame(width: content)
-                            .padding(16)
+                        .frame(width: 360)
+                    }
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            main(replay)
+                            Divider()
+                            panel(replay)
                         }
-                        .frame(width: width)
+                        .padding(16)
                     }
                 }
             } else if failed {
@@ -60,12 +52,18 @@ struct HandReplayView: View {
                 ProgressView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Mede a largura sem GeometryReader no meio do conteúdo: só muda de layout ao cruzar o limite,
+        // com folga para não oscilar (o conteúdo nunca impõe largura ao painel do HSplitView).
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            let wide = isWide ? width >= Self.sideBySideWidth - 40 : width >= Self.sideBySideWidth
+            if wide != isWide { isWide = wide }
+        }
         .task(id: handID) { await load() }
     }
 
     private func load() async {
-        // Já carregada (a task pode reiniciar sem a mão mudar): não refaz nada.
-        if replay?.handID == handID, analysis?.handID == handID { return }
+        if replay?.handID == handID { return }
         replay = nil
         analysis = nil
         failed = false
@@ -73,19 +71,19 @@ struct HandReplayView: View {
             failed = true
             return
         }
+        guard !Task.isCancelled else { return }
         replay = result.replay
         rawText = result.rawText
         stepIndex = 0
-        if model.coachReports.isEmpty { await model.loadCoachReports() }
-        let hand = result.hand
-        let computed = await Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }.value
+        let computed = await model.analysis(for: result.hand)
         guard !Task.isCancelled, computed.handID == handID else { return }
         analysis = computed
+        if !model.didLoadCoachReports { await model.loadCoachReports() }
     }
 
     // MARK: Coluna principal
 
-    private func main(_ replay: HandReplay, width: CGFloat) -> some View {
+    private func main(_ replay: HandReplay) -> some View {
         let step = replay.steps[stepIndex]
         let amount = ReplayAmount(bigBlind: replay.bigBlind, inBB: inBB)
         return VStack(alignment: .leading, spacing: 12) {
@@ -103,7 +101,9 @@ struct HandReplayView: View {
             }
 
             ReplayTableView(step: step, amount: amount, heroVerdict: currentDecision(replay)?.verdict)
-                .frame(width: width, height: (width / 1.75).rounded())
+                .aspectRatio(1.75, contentMode: .fit)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
 
             HStack(spacing: 8) {
