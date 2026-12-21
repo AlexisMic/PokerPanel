@@ -210,7 +210,7 @@ struct PersistenceTests {
         let actives = try await importer.hands(in: all, filter: active, limit: .max)
         #expect(actives.total >= dashboard.counts["vpip"])
         #expect(actives.total < 258)
-        #expect(actives.rows.allSatisfy(\.isActive))
+        #expect(actives.rows.allSatisfy { $0.isActive })
         #expect(!actives.rows.contains { $0.id == "HD3163523738" }) // SB folda sem completar
         #expect(actives.rows.contains { $0.id == "HD3163433929" }) // abre e folda para 3bet
 
