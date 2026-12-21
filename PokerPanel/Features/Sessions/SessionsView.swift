@@ -81,7 +81,7 @@ struct SessionRow: View {
                 .foregroundStyle(Color.result(net))
             // Coluna fixa na borda direita (seta + ✨ com vaga reservada), alinhada entre as linhas
             // mesmo quando o valor muda de largura.
-            SessionResultBadge(netUSD: net, showsAmount: false, analyzed: analyzed)
+            SessionResultBadge(netUSD: net, netBB: session.netBB, showsAmount: false, analyzed: analyzed)
                 .font(.title3)
                 .frame(width: 22)
             Image(systemName: "sparkles")

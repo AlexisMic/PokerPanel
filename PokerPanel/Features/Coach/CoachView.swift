@@ -182,7 +182,7 @@ struct CoachReportRow: View {
             }
             if report.sessionKey != nil {
                 Spacer(minLength: 4)
-                SessionResultBadge(netUSD: report.export.results.netUSD)
+                SessionResultBadge(netUSD: report.export.results.netUSD, netBB: report.export.results.netBB)
                     .font(.callout.weight(.semibold))
             }
         }

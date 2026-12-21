@@ -2,9 +2,11 @@ import PokerCore
 import SwiftUI
 
 /// Selo de resultado da sessão: seta para cima (verde) ou para baixo (vermelho), com bounce ao
-/// aparecer, e opcionalmente o valor. `analyzed` só muda o texto de ajuda/acessibilidade.
+/// aparecer, e opcionalmente o valor. O tom da seta segue o tamanho do resultado em bb
+/// (`ResultTier`); o valor em dólar mantém a cor normal. `analyzed` só muda o texto de ajuda.
 struct SessionResultBadge: View {
     let netUSD: Double
+    let netBB: Double
     var showsAmount = true
     var analyzed = true
 
@@ -14,11 +16,12 @@ struct SessionResultBadge: View {
         HStack(spacing: 4) {
             Image(systemName: symbol)
                 .symbolEffect(netUSD < 0 ? .bounce.down : .bounce.up, value: bounceTrigger)
+                .foregroundStyle(ResultTier(netBB: netBB).color)
             if showsAmount {
                 Text(Format.usd(netUSD)).monospacedDigit()
+                    .foregroundStyle(Color.result(netUSD))
             }
         }
-        .foregroundStyle(Color.result(netUSD))
         .onAppear { bounceTrigger.toggle() }
         .help(helpText)
         .accessibilityElement(children: .ignore)
@@ -40,6 +43,39 @@ struct SessionResultBadge: View {
             : netUSD < 0
                 ? String(localized: "Losing session, analyzed by the coach")
                 : String(localized: "Break-even session, analyzed by the coach")
+    }
+}
+
+/// Faixa do resultado da sessão em bb: três tons de verde (ganho) e de vermelho (perda).
+/// Cortes em 20bb e 100bb: no NL10, ±20bb numa sessão é praticamente zero a zero.
+enum ResultTier: Equatable {
+    case bigWin, win, smallWin, breakEven, smallLoss, loss, bigLoss
+
+    static let smallCutBB = 20.0
+    static let bigCutBB = 100.0
+
+    init(netBB: Double) {
+        let magnitude = abs(netBB)
+        if netBB > 0 {
+            self = magnitude > Self.bigCutBB ? .bigWin : magnitude >= Self.smallCutBB ? .win : .smallWin
+        } else if netBB < 0 {
+            self = magnitude > Self.bigCutBB ? .bigLoss : magnitude >= Self.smallCutBB ? .loss : .smallLoss
+        } else {
+            self = .breakEven
+        }
+    }
+
+    /// Mesma cor de cada lado variando a intensidade por opacidade, que funciona em modo claro e escuro.
+    var color: Color {
+        switch self {
+        case .bigWin: .green
+        case .win: .green.opacity(0.75)
+        case .smallWin: .green.opacity(0.45)
+        case .breakEven: .secondary
+        case .smallLoss: .red.opacity(0.45)
+        case .loss: .red.opacity(0.75)
+        case .bigLoss: .red
+        }
     }
 }
 

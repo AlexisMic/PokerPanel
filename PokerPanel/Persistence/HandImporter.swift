@@ -60,6 +60,8 @@ struct SessionSummary: Sendable, Equatable, Identifiable {
     let end: Date
     let handCount: Int
     let netCents: Int
+    /// Soma do resultado de cada mão em big blinds da própria mão.
+    let netBB: Double
     let tables: [String]
 }
 
@@ -233,20 +235,22 @@ actor HandImporter {
     private func allSessions() throws -> [SessionSummary] {
         if let sessionCache { return sessionCache }
         var descriptor = FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.playedAt)])
-        descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroNetCents, \.tableName]
+        descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroNetCents, \.bigBlindCents, \.tableName]
         let hands = try modelContext.fetch(descriptor)
-        let byID = Dictionary(hands.map { ($0.handID, (net: $0.heroNetCents, table: $0.tableName)) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(hands.map { ($0.handID, (net: $0.heroNetCents, bb: $0.bigBlindCents, table: $0.tableName)) }, uniquingKeysWith: { first, _ in first })
         let sessions = SessionGrouping.group(hands.map { (id: $0.handID, playedAt: $0.playedAt) }).map { group in
             var net = 0, count = 0
+            var netBB = 0.0
             var tables = Set<String>()
             for id in group.handIDs {
                 guard let hand = byID[id] else { continue }
                 net += hand.net
+                if hand.bb > 0 { netBB += Double(hand.net) / Double(hand.bb) }
                 count += 1
                 tables.insert(hand.table)
             }
             return SessionSummary(key: group.handIDs.first ?? "", start: group.start, end: group.end,
-                                  handCount: count, netCents: net, tables: tables.sorted())
+                                  handCount: count, netCents: net, netBB: netBB, tables: tables.sorted())
         }
         sessionCache = sessions
         return sessions
