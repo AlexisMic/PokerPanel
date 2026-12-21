@@ -48,6 +48,7 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                 SessionInfoLine(session: session)
                     .font(.caption)
             }
