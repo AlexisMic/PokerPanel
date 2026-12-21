@@ -78,6 +78,20 @@ struct StatGlossaryView: View {
                 } footer: {
                     Text("Ranges come from typical winning NL10 6-max regulars. They are estimates: read stats together and only after the minimum sample.")
                 }
+                Section("Session list icons") {
+                    ForEach(ResultTier.ordered, id: \.self) { tier in
+                        Label {
+                            Text(verbatim: tier.label)
+                        } icon: {
+                            Image(systemName: tier.symbol).foregroundStyle(tier.color)
+                        }
+                    }
+                    Label {
+                        Text(verbatim: CoachAnalyzedMark.explanation)
+                    } icon: {
+                        Image(systemName: "sparkles").foregroundStyle(.yellow)
+                    }
+                }
             }
             .navigationTitle("Stat Glossary")
             #if os(iOS)

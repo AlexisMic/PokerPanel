@@ -2,21 +2,20 @@ import PokerCore
 import SwiftUI
 
 /// Selo de resultado da sessão: seta para cima (verde) ou para baixo (vermelho), com bounce ao
-/// aparecer, e opcionalmente o valor. O tom da seta segue o tamanho do resultado em bb
-/// (`ResultTier`); o valor em dólar mantém a cor normal. `analyzed` só muda o texto de ajuda.
+/// aparecer, e opcionalmente o valor. O tom da seta segue a faixa do resultado em bb
+/// (`ResultTier`); o valor em dólar mantém a cor normal. O tooltip mostra os bb e a faixa.
 struct SessionResultBadge: View {
     let netUSD: Double
     let netBB: Double
     var showsAmount = true
-    var analyzed = true
 
     @State private var bounceTrigger = false
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .symbolEffect(netUSD < 0 ? .bounce.down : .bounce.up, value: bounceTrigger)
-                .foregroundStyle(ResultTier(netBB: netBB).color)
+            Image(systemName: tier.symbol)
+                .symbolEffect(netBB < 0 ? .bounce.down : .bounce.up, value: bounceTrigger)
+                .foregroundStyle(tier.color)
             if showsAmount {
                 Text(Format.usd(netUSD)).monospacedDigit()
                     .foregroundStyle(Color.result(netUSD))
@@ -28,21 +27,29 @@ struct SessionResultBadge: View {
         .accessibilityLabel(Text(verbatim: "\(helpText), \(Format.usd(netUSD))"))
     }
 
-    private var symbol: String {
-        netUSD > 0 ? "arrowshape.up.fill" : netUSD < 0 ? "arrowshape.down.fill" : "equal.circle.fill"
+    private var tier: ResultTier { ResultTier(netBB: netBB) }
+
+    /// "+142,0 bb · Ganho grande, acima de 100 bb".
+    private var helpText: String {
+        "\(Format.signed(netBB)) bb · \(tier.label)"
+    }
+}
+
+/// ✨ da lista de sessões: marca as sessões já analisadas pelo coach.
+struct CoachAnalyzedMark: View {
+    let analyzed: Bool
+
+    var body: some View {
+        Image(systemName: "sparkles")
+            .foregroundStyle(.yellow)
+            .opacity(analyzed ? 1 : 0)
+            .help(analyzed ? Self.explanation : "")
+            .accessibilityHidden(!analyzed)
+            .accessibilityLabel(Text("Analyzed by the AI coach"))
     }
 
-    private var helpText: String {
-        guard analyzed else {
-            return netUSD > 0
-                ? String(localized: "Winning session")
-                : netUSD < 0 ? String(localized: "Losing session") : String(localized: "Break-even session")
-        }
-        return netUSD > 0
-            ? String(localized: "Winning session, analyzed by the coach")
-            : netUSD < 0
-                ? String(localized: "Losing session, analyzed by the coach")
-                : String(localized: "Break-even session, analyzed by the coach")
+    static var explanation: String {
+        String(localized: "Analyzed by the AI coach. Right-click the session and choose Open Analysis to read the report.")
     }
 }
 
@@ -50,6 +57,9 @@ struct SessionResultBadge: View {
 /// Cortes em 20bb e 100bb: no NL10, ±20bb numa sessão é praticamente zero a zero.
 enum ResultTier: Equatable {
     case bigWin, win, smallWin, breakEven, smallLoss, loss, bigLoss
+
+    /// Do maior ganho à maior perda, para o glossário.
+    static let ordered: [ResultTier] = [.bigWin, .win, .smallWin, .breakEven, .smallLoss, .loss, .bigLoss]
 
     static let smallCutBB = 20.0
     static let bigCutBB = 100.0
@@ -62,6 +72,27 @@ enum ResultTier: Equatable {
             self = magnitude > Self.bigCutBB ? .bigLoss : magnitude >= Self.smallCutBB ? .loss : .smallLoss
         } else {
             self = .breakEven
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .bigWin, .win, .smallWin: "arrowshape.up.fill"
+        case .breakEven: "equal.circle.fill"
+        case .smallLoss, .loss, .bigLoss: "arrowshape.down.fill"
+        }
+    }
+
+    /// Texto da faixa, para tooltip e glossário.
+    var label: String {
+        switch self {
+        case .bigWin: String(localized: "Big win, over 100 bb")
+        case .win: String(localized: "Win, 20 to 100 bb")
+        case .smallWin: String(localized: "Small win, under 20 bb")
+        case .breakEven: String(localized: "Break-even")
+        case .smallLoss: String(localized: "Small loss, under 20 bb")
+        case .loss: String(localized: "Loss, 20 to 100 bb")
+        case .bigLoss: String(localized: "Big loss, over 100 bb")
         }
     }
 
