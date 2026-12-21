@@ -133,4 +133,44 @@ struct CoachEvalTests {
         #expect(try JSONDecoder().decode(CoachAdvice.self, from: Data(Self.blankAdvice.utf8)).isBlank)
         #expect(try !JSONDecoder().decode(CoachAdvice.self, from: Data(CoachTests.sampleAdvice.utf8)).isBlank)
     }
+
+    /// Caso real da eval v3 (session-luck): passa no `minItems` com um leak e um item de plano vazios.
+    static let disguisedBlankAdvice = #"""
+    {"handNotes":[],"leaks":[{"evidence":"","fix":"","handIDs":[],"leakKey":"other","priority":1,"title":""}],
+     "nextSessionPlan":[""],"resultVsLuck":"","sampleWarning":"","strengths":[],"summary":""}
+    """#
+
+    @Test func respostaVaziaDisfarcadaContaComoVazia() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(CoachAdvice.self, from: Data(json.utf8)) }
+        #expect(try decode(Self.disguisedBlankAdvice).isBlank)
+        // Resumo preenchido não basta: sem leak com título ou sem plano com texto ainda é vazia.
+        let summaryOnly = Self.disguisedBlankAdvice.replacingOccurrences(of: #""summary":"""#, with: #""summary":"Sessão ok""#)
+        #expect(try decode(summaryOnly).isBlank)
+        let summaryAndLeak = summaryOnly.replacingOccurrences(of: #""title":"""#, with: #""title":"Limp no SB""#)
+        #expect(try decode(summaryAndLeak).isBlank)
+        let full = summaryAndLeak.replacingOccurrences(of: #""nextSessionPlan":[""]"#, with: #""nextSessionPlan":["  ","Abrir SB"]"#)
+        #expect(try !decode(full).isBlank)
+
+        let line = try String(decoding: JSONSerialization.data(withJSONObject: ["custom_id": "x", "result": ["type": "succeeded",
+            "message": ["stop_reason": "end_turn", "content": [["type": "text", "text": Self.disguisedBlankAdvice]]]]]), as: UTF8.self)
+        #expect(AnthropicBatches.parseResults(line).first?.kind == .blank)
+    }
+
+    @Test func schemaExigeTextoNosCamposPrincipais() throws {
+        let schema = try #require(JSONSerialization.jsonObject(with: Data(CoachAdvice.jsonSchema.utf8)) as? [String: Any])
+        let properties = try #require(schema["properties"] as? [String: [String: Any]])
+        let leak = try #require((properties["leaks"]?["items"] as? [String: Any])?["properties"] as? [String: [String: Any]])
+        let plan = try #require(properties["nextSessionPlan"]?["items"] as? [String: Any])
+        let patterns = [properties["summary"]?["pattern"], leak["title"]?["pattern"], leak["evidence"]?["pattern"],
+                        leak["fix"]?["pattern"], plan["pattern"]].map { $0 as? String }
+        #expect(patterns.allSatisfy { $0 != nil })
+        let regex = try NSRegularExpression(pattern: try #require(patterns[0]))
+        let matches = { (text: String) in
+            regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))?.range.length == (text as NSString).length
+        }
+        #expect(matches("Limp no SB"))
+        #expect(matches(" \nDuas\nlinhas "))
+        #expect(!matches(""))
+        #expect(!matches("  \n "))
+    }
 }

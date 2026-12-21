@@ -30,32 +30,42 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
     public let handNotes: [HandNote]
     public let nextSessionPlan: [String]
 
-    /// Resposta que passa no schema mas não diz nada (resumo, leaks e plano vazios).
-    /// Acontece com esforço alto: o modelo termina normalmente e devolve todos os campos em branco.
+    /// Resposta que passa no schema mas não diz nada. Acontece com esforço alto: o modelo termina normalmente
+    /// e devolve os campos em branco, às vezes disfarçados (um leak com strings vazias e um item de plano vazio
+    /// para cumprir `minItems`; 4 em 50 rodadas da eval v3). Conta como vazia se faltar resumo, se nenhum leak
+    /// tiver título ou se nenhum item do plano tiver texto.
     public var isBlank: Bool {
-        summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && leaks.isEmpty && nextSessionPlan.isEmpty
+        Self.isBlankText(summary)
+            || !leaks.contains { !Self.isBlankText($0.title) }
+            || nextSessionPlan.allSatisfy(Self.isBlankText)
+    }
+
+    static func isBlankText(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
-    /// `minItems: 1` em leaks e plano impede a resposta toda em branco (1 em 10 na baseline com esforço alto).
+    /// `minItems: 1` em leaks e plano impede a resposta toda em branco (1 em 10 na baseline com esforço alto) e
+    /// `pattern` (ancorado, vale lido como busca ou como casamento total) exige texto de verdade no resumo, nos
+    /// leaks e no plano. A API aceita `pattern` mas não `minLength`.
     public static let jsonSchema = #"""
     {"type":"object","additionalProperties":false,
      "required":["summary","sampleWarning","resultVsLuck","leaks","strengths","handNotes","nextSessionPlan"],
      "properties":{
-      "summary":{"type":"string"},
+      "summary":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},
       "sampleWarning":{"type":"string"},
       "resultVsLuck":{"type":"string"},
       "leaks":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
         "required":["title","leakKey","priority","evidence","fix","handIDs"],
-        "properties":{"title":{"type":"string"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
-          "priority":{"type":"integer"},"evidence":{"type":"string"},
-          "fix":{"type":"string"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
+        "properties":{"title":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
+          "priority":{"type":"integer"},"evidence":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},
+          "fix":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"},"handIDs":{"type":"array","items":{"type":"string"}}}}},
       "strengths":{"type":"array","items":{"type":"string"}},
       "handNotes":{"type":"array","items":{"type":"object","additionalProperties":false,
         "required":["handID","verdict","note"],
         "properties":{"handID":{"type":"string"},"verdict":{"type":"string","enum":["good","mistake","cooler","variance"]},
           "note":{"type":"string"}}}},
-      "nextSessionPlan":{"type":"array","minItems":1,"items":{"type":"string"}}
+      "nextSessionPlan":{"type":"array","minItems":1,"items":{"type":"string","pattern":"^\\s*\\S[\\s\\S]*$"}}
      }}
     """#
 
