@@ -21,6 +21,7 @@ E=~/Documents/PokerPanel-eval
 swift run ggtool eval manifest --out $E/manifest.json $H     # escolhe 10 sessões/períodos (editável)
 swift run ggtool eval build --manifest $E/manifest.json --dir $E $H
 swift run ggtool eval run --dir $E --tag baseline --dry-run  # só grava o corpo do lote
-ANTHROPIC_API_KEY=... swift run ggtool eval run --dir $E --tag baseline   # lote pago (metade do preço)
+pbpaste | swift run ggtool eval key                           # macOS: guarda a chave copiada no Keychain (uma vez)
+swift run ggtool eval run --dir $E --tag baseline              # lote pago (metade do preço); ANTHROPIC_API_KEY tem prioridade
 swift run ggtool eval report --dir $E --tag ranges --compare baseline
 ```

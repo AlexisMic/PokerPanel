@@ -19,6 +19,10 @@ enum EvalCommand {
           retoma a espera de um lote já enviado
       ggtool eval report --dir <pasta> --tag <nome> [--compare <nome>]
           métricas do verificador (e a comparação com outra rodada)
+      pbpaste | ggtool eval key        (macOS)
+          guarda a chave da API no Keychain; run e fetch a usam quando ANTHROPIC_API_KEY não está definida
+      ggtool eval key --delete
+          apaga a chave do Keychain
     """
 
     static func run(_ arguments: [String]) async -> Int32 {
@@ -31,6 +35,7 @@ enum EvalCommand {
             case "run": try await send(options)
             case "fetch": try await fetch(options)
             case "report": try report(options)
+            case "key": try storeKey(options)
             default: print(usage); return 2
             }
             return 0
@@ -50,7 +55,7 @@ enum EvalCommand {
             while let argument = iterator.next() {
                 if argument.hasPrefix("--") {
                     let name = String(argument.dropFirst(2))
-                    if ["dry-run"].contains(name) { flags.insert(name) } else { values[name] = iterator.next() }
+                    if ["dry-run", "delete"].contains(name) { flags.insert(name) } else { values[name] = iterator.next() }
                 } else {
                     paths.append(argument)
                 }
@@ -227,15 +232,36 @@ enum EvalCommand {
     // MARK: Rede
 
     static func apiKey() throws -> String {
-        let key = (ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? "")
+        var key = (ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { throw Failure("defina ANTHROPIC_API_KEY (a mesma chave do app)") }
+        if key.isEmpty { key = KeychainKey.load() ?? "" }
+        guard !key.isEmpty else {
+            throw Failure("sem chave: copie a chave e rode `pbpaste | ggtool eval key`, ou defina ANTHROPIC_API_KEY")
+        }
         // Só ASCII visível (0x21-0x7E). Um caractere de controle (ex.: ESC[200~ do "bracketed paste" quando a
         // chave é colada num `read`) faz a borda responder 400 sem corpo nem request-id.
         guard key.unicodeScalars.allSatisfy({ (0x21...0x7E).contains($0.value) }) else {
             throw Failure("a chave tem espaços, caracteres invisíveis ou de controle (\(key.count) caracteres); cole de novo")
         }
         return key
+    }
+
+    /// `pbpaste | ggtool eval key`: lê a chave da entrada, limpa e guarda no Keychain.
+    static func storeKey(_ options: Options) throws {
+        if options.flags.contains("delete") {
+            try KeychainKey.delete()
+            print("chave apagada do Keychain")
+            return
+        }
+        let input = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+            .replacingOccurrences(of: "\u{1B}[200~", with: "").replacingOccurrences(of: "\u{1B}[201~", with: "")
+        // Tira espaços, quebras de linha e caracteres de controle (ESC[200~ do bracketed paste).
+        let key = String(String.UnicodeScalarView(input.unicodeScalars.filter { (0x21...0x7E).contains($0.value) }))
+        guard key.hasPrefix("sk-ant-api"), key.count >= 90 else {
+            throw Failure("isso não parece uma chave da API (\(key.count) caracteres; deve começar com sk-ant-api). Copie a chave e rode de novo")
+        }
+        try KeychainKey.save(key)
+        print("chave guardada no Keychain (\(key.count) caracteres, \(key.prefix(12))…)")
     }
 
     static func call(_ request: URLRequest) async throws -> Data {
