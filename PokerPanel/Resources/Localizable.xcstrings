@@ -597,6 +597,17 @@
         }
       }
     },
+    "About %@" : {
+      "comment" : "Accessibility label of the info button next to a stat",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre %@"
+          }
+        }
+      }
+    },
     "Actual" : {
       "localizations" : {
         "pt-BR" : {
@@ -633,6 +644,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stats agregadas e resultados do período ou da sessão, no total e por posição"
+          }
+        }
+      }
+    },
+    "Aggression Factor" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fator de agressividade"
           }
         }
       }
@@ -674,6 +695,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All-in antes do river"
+          }
+        }
+      }
+    },
+    "All-in EV-Adjusted Win Rate" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taxa de ganho ajustada pelo EV dos all-ins"
           }
         }
       }
@@ -879,12 +910,42 @@
         }
       }
     },
+    "bb/100 counting all-ins before the river by your equity instead of the actual runout. It shows how you played without the luck of those boards." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bb/100 contando os all-ins antes do river pela sua equity, e não pelo board que saiu. Mostra como você jogou sem a sorte desses boards."
+          }
+        }
+      }
+    },
+    "Big Blind Fold vs Steal" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold no big blind contra roubo"
+          }
+        }
+      }
+    },
     "Big blinds" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Big blinds"
+          }
+        }
+      }
+    },
+    "Big Blinds Won per 100 Hands" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big blinds ganhos a cada 100 mãos"
           }
         }
       }
@@ -1068,6 +1129,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Análise do coach pronta"
+          }
+        }
+      }
+    },
+    "Continuation Bet on the Flop" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta de continuação no flop"
+          }
+        }
+      }
+    },
+    "Continuation Bet on the River" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta de continuação no river"
+          }
+        }
+      }
+    },
+    "Continuation Bet on the Turn" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta de continuação no turn"
           }
         }
       }
@@ -1518,12 +1609,42 @@
         }
       }
     },
+    "Fold to Continuation Bet on the Flop" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold contra c-bet no flop"
+          }
+        }
+      }
+    },
+    "Fold to Three-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold contra 3-bet"
+          }
+        }
+      }
+    },
     "Folder" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasta"
+          }
+        }
+      }
+    },
+    "Four-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4-bet (re-raise contra 3-bet)"
           }
         }
       }
@@ -2345,6 +2466,16 @@
         }
       }
     },
+    "Of the flops you saw, the share that reached showdown. High means calling too much; low means folding too much." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos flops que você viu, % que chegou ao showdown. Alto indica calls demais; baixo indica folds demais."
+          }
+        }
+      }
+    },
     "Off: the app asks when a session with %lld or more hands ends. On: it analyzes by itself, up to %lld sessions a day, and notifies you." : {
       "localizations" : {
         "pt-BR" : {
@@ -2547,6 +2678,16 @@
         }
       }
     },
+    "Postflop bets and raises divided by calls. Above 1 means you bet and raise more than you call." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apostas e raises no pós-flop divididos pelos calls. Acima de 1 significa que você aposta e aumenta mais do que paga."
+          }
+        }
+      }
+    },
     "Pot %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -2563,6 +2704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pré-flop"
+          }
+        }
+      }
+    },
+    "Preflop Raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preflop Raise (raise no pré-flop)"
           }
         }
       }
@@ -2637,6 +2788,16 @@
         }
       }
     },
+    "Raise First In" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raise First In (primeiro a entrar com raise)"
+          }
+        }
+      }
+    },
     "Rake paid" : {
       "localizations" : {
         "pt-BR" : {
@@ -2663,6 +2824,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faixa: %@"
+          }
+        }
+      }
+    },
+    "Ranges come from typical winning NL10 6-max regulars. They are estimates: read stats together and only after the minimum sample." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As faixas vêm de regulares vencedores típicos de NL10 6-max. São estimativas: leia as stats em conjunto e só depois da amostra mínima."
           }
         }
       }
@@ -2718,6 +2889,37 @@
         }
       }
     },
+    "Red flag above %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red flag acima de %@"
+          }
+        }
+      }
+    },
+    "Red flag below %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red flag abaixo de %@"
+          }
+        }
+      }
+    },
+    "Red flag below %@ or above %@" : {
+      "comment" : "Stat benchmark red flag thresholds",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red flag abaixo de %1$@ ou acima de %2$@"
+          }
+        }
+      }
+    },
     "Red flags: %@" : {
       "comment" : "List of stat names",
       "localizations" : {
@@ -2746,6 +2948,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rejeitadas (não NLHE cash)"
+          }
+        }
+      }
+    },
+    "Reliable after %@ hands" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiável a partir de %@ mãos"
+          }
+        }
+      }
+    },
+    "Reliable after %@ opportunities" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiável a partir de %@ oportunidades"
+          }
+        }
+      }
+    },
+    "Reliable after %@ postflop calls" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiável a partir de %@ calls no pós-flop"
+          }
+        }
+      }
+    },
+    "Reliable after %@ showdowns" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiável a partir de %@ showdowns"
           }
         }
       }
@@ -3002,6 +3244,136 @@
         }
       }
     },
+    "Share of hands where you put money in the pot by choice preflop (call or raise). Posting the blinds doesn't count." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das mãos em que você colocou dinheiro no pote por vontade própria no pré-flop (call ou raise). Postar os blinds não conta."
+          }
+        }
+      }
+    },
+    "Share of hands where you raised preflop. Close to VPIP means an aggressive style; a gap above 6 points means too many calls." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das mãos em que você deu raise no pré-flop. Perto do VPIP indica estilo agressivo; diferença acima de 6 pontos indica calls demais."
+          }
+        }
+      }
+    },
+    "Share of showdowns where you won money. Read it with WTSD: high WTSD with low W$SD means paying off too often." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% dos showdowns em que você ganhou dinheiro. Leia junto com o WTSD: WTSD alto com W$SD baixo indica pagar demais."
+          }
+        }
+      }
+    },
+    "Share of times you bet the flop after making the last raise preflop, when nobody bet before you." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você aposta no flop depois de ter dado o último raise do pré-flop, quando ninguém apostou antes de você."
+          }
+        }
+      }
+    },
+    "Share of times you bet the river after betting the flop and the turn, when nobody bet before you." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você aposta no river depois de apostar no flop e no turn, quando ninguém apostou antes de você."
+          }
+        }
+      }
+    },
+    "Share of times you bet the turn again after a flop c-bet, when nobody bet before you." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você volta a apostar no turn depois de um c-bet no flop, quando ninguém apostou antes de você."
+          }
+        }
+      }
+    },
+    "Share of times you fold after opening and getting re-raised. Too high and opponents can 3-bet you light for profit." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você folda depois de abrir e levar re-raise. Alto demais, os oponentes passam a dar 3-bet leve contra você com lucro."
+          }
+        }
+      }
+    },
+    "Share of times you fold the big blind to a single open from the cutoff, button or small blind. High means you give up your blind too easily." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você folda o big blind contra um open único do cutoff, botão ou small blind. Alto significa entregar o blind fácil demais."
+          }
+        }
+      }
+    },
+    "Share of times you fold when the preflop raiser bets the flop into you. High means you give up too many pots." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você folda quando quem deu raise no pré-flop aposta no flop. Alto significa desistir de potes demais."
+          }
+        }
+      }
+    },
+    "Share of times you open-raise from the cutoff, button or small blind when everyone before you folded." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você abre com raise do cutoff, botão ou small blind quando todos antes de você foldaram."
+          }
+        }
+      }
+    },
+    "Share of times you re-raise when facing a 3-bet, whether you opened the pot or not." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você dá re-raise ao enfrentar um 3-bet, tendo aberto o pote ou não."
+          }
+        }
+      }
+    },
+    "Share of times you re-raise when facing a single open raise preflop." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% das vezes em que você dá re-raise ao enfrentar um único open raise no pré-flop."
+          }
+        }
+      }
+    },
+    "Share of unopened pots (everyone folded to you) that you open with a raise. It should widen from UTG to the button." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "% dos potes ainda não abertos (todos foldaram até você) em que você abre com raise. Deve aumentar do UTG para o botão."
+          }
+        }
+      }
+    },
     "Share this analysis as a PDF" : {
       "localizations" : {
         "pt-BR" : {
@@ -3145,12 +3517,42 @@
         }
       }
     },
+    "Stat Glossary" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glossário das stats"
+          }
+        }
+      }
+    },
+    "Stat Glossary…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glossário das stats…"
+          }
+        }
+      }
+    },
     "Stats" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estatísticas"
+          }
+        }
+      }
+    },
+    "Steal Attempt" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentativa de roubo de blinds"
           }
         }
       }
@@ -3398,6 +3800,16 @@
         }
       }
     },
+    "Three-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3-bet (re-raise pré-flop)"
+          }
+        }
+      }
+    },
     "Tight and conservative. Plays few hands and rarely raises. Predictable and easy to exploit, but loses chips slowly." : {
       "localizations" : {
         "pt-BR" : {
@@ -3592,6 +4004,16 @@
         }
       }
     },
+    "Voluntarily Put $ In Pot" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voluntarily Put $ In Pot (dinheiro colocado no pote por vontade própria)"
+          }
+        }
+      }
+    },
     "VPIP" : {
       "localizations" : {
         "pt-BR" : {
@@ -3642,6 +4064,16 @@
         }
       }
     },
+    "Went to Showdown" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Went to Showdown (foi ao showdown)"
+          }
+        }
+      }
+    },
     "Whale" : {
       "comment" : "Player level: weakest",
       "localizations" : {
@@ -3649,6 +4081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baleia"
+          }
+        }
+      }
+    },
+    "What each stat measures and the range of a winning NL10 6-max player. Each stat also has an ⓘ button on the dashboard." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que cada stat mede e a faixa de um jogador vencedor de NL10 6-max. Cada stat também tem um botão ⓘ no dashboard."
           }
         }
       }
@@ -3713,6 +4155,16 @@
         }
       }
     },
+    "Winning NL10 range: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faixa de quem ganha no NL10: %@"
+          }
+        }
+      }
+    },
     "Winning session, analyzed by the coach" : {
       "localizations" : {
         "pt-BR" : {
@@ -3739,6 +4191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ganhas"
+          }
+        }
+      }
+    },
+    "Won $ at Showdown" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Won $ at Showdown (ganhou dinheiro no showdown)"
           }
         }
       }
@@ -3819,6 +4281,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seu nome de usuário no site de poker"
+          }
+        }
+      }
+    },
+    "Your win rate: big blinds won or lost every 100 hands. It swings a lot, so it needs a big sample." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua taxa de ganho: big blinds ganhos ou perdidos a cada 100 mãos. Oscila muito, por isso precisa de amostra grande."
           }
         }
       }

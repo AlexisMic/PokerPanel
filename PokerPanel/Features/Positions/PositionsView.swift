@@ -13,6 +13,9 @@ struct PositionsView: View {
         #endif
     }
 
+    /// Legenda das siglas da tabela.
+    private static let columnInfos = [Stat.bbPer100, .vpip, .pfr, .rfi, .threeBet].map(StatInfo.info(for:))
+
     private var content: some View {
         let positions = model.snapshot.positions
         return VStack(alignment: .leading, spacing: 16) {
@@ -29,6 +32,11 @@ struct PositionsView: View {
             .chartXScale(domain: Position.allCases.map(\.rawValue))
             .chartYAxisLabel("Result (bb)")
             .frame(height: 220)
+
+            HStack(spacing: 12) {
+                ForEach(Self.columnInfos) { StatInfoButton(info: $0, showsLabel: true) }
+            }
+            .font(.caption)
 
             #if os(macOS)
             Table(positions) {

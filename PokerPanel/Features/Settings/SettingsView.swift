@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var isPickingFolder = false
     @State private var language = AppLanguageStore().selection
     @State private var isReviewingConsent = false
+    @State private var isShowingGlossary = false
 
     var body: some View {
         @Bindable var model = model
@@ -62,6 +63,13 @@ struct SettingsView: View {
                     #endif
                 }
                 Text("The coach also answers in this language. \"System\" follows the language set in System Settings.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Stats") {
+                Button("Stat Glossary…") { isShowingGlossary = true }
+                Text("What each stat measures and the range of a winning NL10 6-max player. Each stat also has an ⓘ button on the dashboard.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -124,6 +132,9 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isShowingGlossary) {
+            StatGlossaryView { isShowingGlossary = false }
+        }
         .sheet(isPresented: $isReviewingConsent) {
             CoachConsentView(acceptTitle: "Allow", preview: { try await model.buildCoachExport() },
                              onAccept: {

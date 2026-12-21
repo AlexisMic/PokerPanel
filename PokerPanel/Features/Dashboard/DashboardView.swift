@@ -77,9 +77,11 @@ struct SummaryTiles: View {
         Tile(title: "Hands", value: Format.integer(snapshot.hands))
         Tile(title: "Result", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
         Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
-        Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0))
+        Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0),
+             info: StatInfo.info(for: .bbPer100))
         Tile(title: "EV-adjusted", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
-        Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0))
+        Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0),
+             info: StatInfo.evBBPer100)
         Tile(title: "Rake paid", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
     }
 }
@@ -88,10 +90,14 @@ struct Tile: View {
     let title: LocalizedStringKey
     let value: String
     var color: Color = .primary
+    var info: StatInfo?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                if let info { StatInfoButton(info: info).font(.caption) }
+            }
             Text(value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,6 +113,7 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(reading.stat.name).font(.headline)
+                StatInfoButton(info: StatInfo.info(for: reading.stat))
                 Spacer()
                 Circle()
                     .fill(Color.verdict(reading.verdict))
@@ -127,7 +134,7 @@ struct StatCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
         .opacity(reading.hasEnoughSample || reading.value == nil ? 1 : 0.65)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var verdictHelp: String {
