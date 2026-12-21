@@ -104,7 +104,8 @@ struct RootView: View {
             } message: {
                 Text(verbatim: model.errorMessage ?? "")
             }
-            .macFrame(minWidth: 860, minHeight: 560)
+            // Mínimo do Mac: sidebar (170) + lista de mãos (520) + replayer (420) cabem sem cortar nada.
+            .macFrame(minWidth: 1120, minHeight: 700)
     }
 
     /// macOS: sidebar + detail. iOS: `TabView` adaptável (tab bar no iPhone, sidebar no iPad),
