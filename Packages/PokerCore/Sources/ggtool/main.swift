@@ -5,8 +5,8 @@ import PokerCore
 let arguments = Array(CommandLine.arguments.dropFirst())
 let command = arguments.first ?? ""
 if command == "eval" { exit(await EvalCommand.run(Array(arguments.dropFirst()))) }
-guard ["parse", "stats", "facts", "ev", "profile"].contains(command) else {
-    print("uso: ggtool parse|stats|facts|ev|profile [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
+guard ["parse", "stats", "facts", "ev", "profile", "preflop"].contains(command) else {
+    print("uso: ggtool parse|stats|facts|ev|profile|preflop [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
     print("     ggtool eval manifest|build|run|fetch|report ... (ggtool eval para ajuda)")
     exit(2)
 }
@@ -57,7 +57,7 @@ for file in paths.flatMap(textFiles(at:)) {
                 for warning in hand.warnings { print("\(hand.handID) [\(file.lastPathComponent)] \(warning)") }
             }
         }
-        if command == "stats" { stats.merge(HandFacts.extract(from: hand)) }
+        if command == "stats" || command == "preflop" { stats.merge(HandFacts.extract(from: hand)) }
         if command == "profile" { profileHands.append((hand.playedAt, HandFacts.extract(from: hand))) }
         if command == "ev" {
             // Replayer: stacks finais = inicial − investido + coletado.
@@ -113,6 +113,22 @@ if command == "stats" {
     for stat in Stat.v0 {
         let value = stat.value(in: stats).map { stat.kind == .percentage ? String(format: "%.1f%%", $0 * 100) : String(format: "%.2f", $0) } ?? "-"
         print("\(stat.name): \(value)  (n=\(stat.sampleSize(in: stats)))")
+    }
+}
+if command == "preflop" {
+    // Primeira decisão pré-flop contra os ranges de referência, por spot. RFI aqui tem que bater com o dashboard
+    // nas mãos cobertas (o classificador deixa de fora straddle, missed blind e stack fora de 60-150bb).
+    print("spot          mãos   in   bord  loose tight wrong  desvio%")
+    for spot in PreflopSpotCounts.from(stats) {
+        let v = spot.verdicts
+        let pct = spot.hands > 0 ? Double(spot.deviations) / Double(spot.hands) * 100 : 0
+        print(String(format: "%-12@ %6d %5d %5d %6d %5d %5d %7.1f%%", spot.spot as NSString, spot.hands, v[.inRange] ?? 0,
+                     v[.borderline] ?? 0, v[.tooLoose] ?? 0, v[.tooTight] ?? 0, v[.wrongAction] ?? 0, pct))
+    }
+    for position in ["UTG", "HJ", "CO", "BTN", "SB"] {
+        let opp = stats["rfi_opp|\(position)"], rfi = stats["rfi|\(position)"]
+        let spot = PreflopSpotCounts.from(stats).first { $0.spot == "RFI \(position)" }
+        print("RFI \(position): dashboard \(rfi)/\(opp); classificador \(spot?.hands ?? 0) spots cobertos")
     }
 }
 if command == "profile" {

@@ -14,6 +14,8 @@ struct HandRow: Sendable, Identifiable, Hashable {
     let isAllIn: Bool
     /// Real − EV, em bb (só all-ins).
     let luckBB: Double
+    /// Spot da primeira decisão pré-flop quando ela foge do range de referência (fatos v3).
+    var preflopDeviationSpot: String? = nil
 
     var netBB: Double { bigBlindCents > 0 ? Double(netCents) / Double(bigBlindCents) : 0 }
     var netUSD: Double { Double(netCents) / 100 }
@@ -41,6 +43,7 @@ struct HandRow: Sendable, Identifiable, Hashable {
             wentToShowdown: record.wentToShowdown, tableName: record.tableName,
             isAllIn: facts["allin_hands"] > 0, luckBB: facts.sum("allin_luck_bb")
         )
+        preflopDeviationSpot = PreflopSpotCounts.deviationSpot(in: facts)
     }
 }
 

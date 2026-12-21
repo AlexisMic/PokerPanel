@@ -56,6 +56,20 @@ public struct CoachExport: Codable, Hashable, Sendable {
         /// Ações por street, valores em bb. Ex.: "PF: CO r2.5, H(BTN) 3b8, CO c | F [Ks 7d 2c] 16.5bb: CO x, H cb5.5, CO f".
         public let line: String
         public let shown: [String: String]
+        /// Schema 3: primeira decisão pré-flop contra o range de referência. Ausente em spot não coberto.
+        public let preflop: PreflopCheck?
+    }
+
+    /// Schema 3: primeira decisão pré-flop por spot no período. `examples`: mãos-chave com desvio nesse spot.
+    public struct PreflopSummaryLine: Codable, Hashable, Sendable {
+        public let spot: String
+        public let hands: Int
+        public let inRange: Int
+        public let borderline: Int
+        public let tooLoose: Int
+        public let tooTight: Int
+        public let wrongAction: Int
+        public let examples: [String]
     }
 
     /// Tipo e nível do Hero calculados pelo app (últimas 10 mil mãos), independentes do período.
@@ -145,11 +159,13 @@ public struct CoachExport: Codable, Hashable, Sendable {
     /// Ausente em exports de antes da fase 3 e quando não há mãos para classificar.
     public let profile: ProfileLine?
     public let previousLeaks: [PreviousLeak]?
+    /// Schema 3. `nil` em exports antigos.
+    public let preflopSummary: [PreflopSummaryLine]?
     /// Ausente em exports de antes da análise por sessão (= período).
     public let scope: Scope?
 
     /// 2: `profile`, `previousLeaks` e `leakKey` na resposta.
-    public static let schemaVersion = 2
+    public static let schemaVersion = 3
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
@@ -198,7 +214,19 @@ public struct CoachExport: Codable, Hashable, Sendable {
         }
         if let gap = snapshot.vpipPfrGap, gap > 6 { flags.append("Gap VPIP-PFR de \(Self.trim(gap)) pontos") }
         self.flags = flags
-        keyHands = hands.map(Self.keyHand)
+        let keyHands = hands.map(Self.keyHand)
+        self.keyHands = keyHands
+        let summary = snapshot.preflopSpots.map { spot in
+            PreflopSummaryLine(
+                spot: spot.spot, hands: spot.hands,
+                inRange: spot.verdicts[.inRange] ?? 0, borderline: spot.verdicts[.borderline] ?? 0,
+                tooLoose: spot.verdicts[.tooLoose] ?? 0, tooTight: spot.verdicts[.tooTight] ?? 0,
+                wrongAction: spot.verdicts[.wrongAction] ?? 0,
+                examples: Array(keyHands.filter { $0.preflop?.spotKey == spot.spot && $0.preflop?.verdict.isDeviation == true }
+                    .map(\.id).prefix(3))
+            )
+        }
+        preflopSummary = summary.isEmpty ? nil : summary
         self.profile = profile.map(ProfileLine.init)
         self.previousLeaks = previousLeaks.isEmpty ? nil : previousLeaks
         self.scope = scope
@@ -282,7 +310,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
             luckBB: allIn.map { round(Double($0.luck.value) / bb, 1) },
             showdown: hand.shownCards.count >= 2,
             line: parts.joined(separator: " | "),
-            shown: shown
+            shown: shown,
+            preflop: PreflopClassifier.check(hand)
         )
     }
 
@@ -302,11 +331,23 @@ public struct CoachExport: Codable, Hashable, Sendable {
 extension CoachExport {
     /// Escolhe as mãos-chave: maiores potes por |resultado| e os all-ins mais azarados/sortudos.
     /// - Parameter candidates: (hand ID, net bb, sorte em bb ou nil).
-    public static func selectKeyHands(_ candidates: [(id: String, netBB: Double, luckBB: Double?)], limit: Int = 15) -> [String] {
+    /// - Parameter deviations: mãos com desvio pré-flop e o spot (`PreflopSpotCounts.deviationSpot`). Entram até
+    ///   3 por spot, no máximo `limit / 3` no total, para o resumo pré-flop ter exemplos que o coach pode citar.
+    public static func selectKeyHands(_ candidates: [(id: String, netBB: Double, luckBB: Double?)],
+                                      deviations: [(id: String, spot: String)] = [], limit: Int = 20) -> [String] {
         var chosen: [String] = []
         func add(_ id: String) { if !chosen.contains(id), chosen.count < limit { chosen.append(id) } }
         let allIns = candidates.filter { $0.luckBB != nil }.sorted { abs($0.luckBB!) > abs($1.luckBB!) }
         for hand in allIns.prefix(limit / 3) { add(hand.id) }
+        var perSpot: [String: Int] = [:]
+        var examples = 0
+        let netByID = Dictionary(candidates.map { ($0.id, abs($0.netBB)) }, uniquingKeysWith: { a, _ in a })
+        for hand in deviations.sorted(by: { (netByID[$0.id] ?? 0) > (netByID[$1.id] ?? 0) }) where examples < limit / 3 {
+            guard perSpot[hand.spot, default: 0] < 3, !chosen.contains(hand.id) else { continue }
+            perSpot[hand.spot, default: 0] += 1
+            examples += 1
+            add(hand.id)
+        }
         for hand in candidates.sorted(by: { abs($0.netBB) > abs($1.netBB) }) { add(hand.id) }
         return chosen
     }

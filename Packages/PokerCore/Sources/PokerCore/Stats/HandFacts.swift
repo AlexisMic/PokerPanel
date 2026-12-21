@@ -2,7 +2,7 @@
 /// persistido junto da mão e somado depois. Suba `version` sempre que uma definição mudar,
 /// para o app recalcular a partir do texto bruto.
 public enum HandFacts {
-    public static let version = 2
+    public static let version = 3
 
     public static func extract(from hand: ParsedHand, hero: String = ParsedHand.heroName) -> StatCounts {
         var c = StatCounts()
@@ -17,6 +17,11 @@ public enum HandFacts {
 
         let preflop = PreflopReplay(hand: hand, hero: hero, position: position)
         c.merge(preflop.counts)
+        // v3: primeira decisão pré-flop contra os ranges de referência.
+        if let check = PreflopClassifier.check(hand, hero: hero) {
+            c.increment("pf_spot|\(check.spotKey)")
+            c.increment("pf_\(check.verdict.rawValue)|\(check.spotKey)")
+        }
 
         let postflop = PostflopFacts(hand: hand, hero: hero, position: position, preflopAggressor: preflop.lastRaiser)
         c.merge(postflop.counts)

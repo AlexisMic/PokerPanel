@@ -475,11 +475,14 @@ actor HandImporter {
     }
 
     /// Mãos-chave do período para o coach, já parseadas (até `limit`).
-    func coachKeyHands(in range: ClosedRange<Date>, limit: Int = 15, parser: GGParser = .local()) throws -> [ParsedHand] {
+    func coachKeyHands(in range: ClosedRange<Date>, limit: Int = 20, parser: GGParser = .local()) throws -> [ParsedHand] {
         var filter = HandFilter()
         filter.sort = .newest
         let rows = try hands(in: range, filter: filter, limit: .max).rows
-        let ids = CoachExport.selectKeyHands(rows.map { (id: $0.id, netBB: $0.netBB, luckBB: $0.isAllIn ? $0.luckBB : nil) }, limit: limit)
+        let ids = CoachExport.selectKeyHands(
+            rows.map { (id: $0.id, netBB: $0.netBB, luckBB: $0.isAllIn ? $0.luckBB : nil) },
+            deviations: rows.compactMap { row in row.preflopDeviationSpot.map { (id: row.id, spot: $0) } },
+            limit: limit)
         return try ids.compactMap { try parsedHand(id: $0, parser: parser) }
     }
 

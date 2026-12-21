@@ -158,7 +158,10 @@ public enum CoachEval {
                 let hand = hands[position]
                 return (hand.handID, Self.netBB(hand), Self.luckBB(hand))
             }
-            let keyIDs = CoachExport.selectKeyHands(candidates)
+            let deviations = positions.reversed().compactMap { position -> (id: String, spot: String)? in
+                PreflopSpotCounts.deviationSpot(in: facts[position]).map { (hands[position].handID, $0) }
+            }
+            let keyIDs = CoachExport.selectKeyHands(candidates, deviations: deviations)
             let keyHands = keyIDs.compactMap { index[$0].map { hands[$0] } }
             let first = positions.map { hands[$0].playedAt }.min() ?? .distantPast
             let last = positions.map { hands[$0].playedAt }.max() ?? .distantPast

@@ -86,6 +86,8 @@ public struct DashboardSnapshot: Hashable, Sendable {
     public let readings: [StatReading]
     /// Na ordem UTG → BB; posições sem mãos ficam de fora.
     public let positions: [PositionResult]
+    /// Primeira decisão pré-flop por spot, contra os ranges de referência.
+    public let preflopSpots: [PreflopSpotCounts]
 
     public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
     public var evBBPer100: Double? { hands > 0 ? evNetBB / Double(hands) * 100 : nil }
@@ -108,6 +110,7 @@ public struct DashboardSnapshot: Hashable, Sendable {
         readings = stats.map {
             StatReading(stat: $0, value: $0.value(in: counts), sample: $0.sampleSize(in: counts), benchmark: benchmarks[$0.id])
         }
+        preflopSpots = PreflopSpotCounts.from(counts)
         positions = Position.allCases.compactMap { position in
             let key = position.rawValue
             let hands = counts["hands_pos|\(key)"]

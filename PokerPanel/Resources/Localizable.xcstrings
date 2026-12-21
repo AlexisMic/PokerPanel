@@ -3365,6 +3365,16 @@
         }
       }
     },
+    "Uncertain: this contradicts the reference range for the preflop decision." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incerto: contradiz o range de referência na decisão pré-flop."
+          }
+        }
+      }
+    },
     "Undefined" : {
       "comment" : "Player type or level when there are not enough hands",
       "localizations" : {
