@@ -1,11 +1,11 @@
-/// Faixa de referência para NL10 6-max (arquivo de benchmarks do projeto).
+/// Faixa de referência de uma stat em 6-max. As tabelas por limite ficam em `StakeTier`.
 /// Porcentagens em fração (0.21 = 21%); AF e bb/100 em valor bruto.
 public struct Benchmark: Hashable, Sendable {
     public enum Verdict: Hashable, Sendable {
         case inRange, outOfRange, redFlag
     }
 
-    /// Faixa "Winning NL10".
+    /// Faixa de quem ganha no limite.
     public let target: ClosedRange<Double>
     /// Abaixo disso é red flag.
     public let redBelow: Double?
@@ -26,24 +26,8 @@ public struct Benchmark: Hashable, Sendable {
 }
 
 extension Benchmark {
-    /// Chave = `Stat.id`.
-    public static let nl10: [String: Benchmark] = [
-        Stat.vpip.id: Benchmark(0.21...0.27, redBelow: 0.18, redAbove: 0.30),
-        Stat.pfr.id: Benchmark(0.17...0.23),
-        Stat.threeBet.id: Benchmark(0.06...0.10, redBelow: 0.04, redAbove: 0.12),
-        Stat.foldToThreeBet.id: Benchmark(0.52...0.65, redBelow: 0.45, redAbove: 0.70),
-        Stat.fourBet.id: Benchmark(0.02...0.035, redBelow: 0.01, redAbove: 0.05),
-        Stat.steal.id: Benchmark(0.35...0.45, redBelow: 0.28),
-        Stat.bbFoldVsSteal.id: Benchmark(0.45...0.55, redAbove: 0.65),
-        Stat.cbetFlop.id: Benchmark(0.55...0.70, redBelow: 0.45, redAbove: 0.80),
-        Stat.cbetTurn.id: Benchmark(0.40...0.55, redBelow: 0.30),
-        Stat.cbetRiver.id: Benchmark(0.30...0.45, redBelow: 0.22),
-        Stat.foldToCbetFlop.id: Benchmark(0.40...0.55, redAbove: 0.60),
-        Stat.wtsd.id: Benchmark(0.26...0.30, redBelow: 0.23, redAbove: 0.33),
-        Stat.wsd.id: Benchmark(0.50...0.55, redBelow: 0.46),
-        Stat.aggressionFactor.id: Benchmark(2.5...3.5, redBelow: 1.8),
-        Stat.bbPer100.id: Benchmark(3...8),
-    ]
+    /// Tabela de NL10 a NL25. Chave = `Stat.id`.
+    public static let nl10: [String: Benchmark] = StakeTier.low.benchmarks
 }
 
 /// Leitura de um stat pronta para a UI.
@@ -88,6 +72,8 @@ public struct DashboardSnapshot: Hashable, Sendable {
     public let positions: [PositionResult]
     /// Primeira decisão pré-flop por spot, contra os ranges de referência.
     public let preflopSpots: [PreflopSpotCounts]
+    /// De onde vieram as faixas de `readings`: limites jogados e tabelas.
+    public let reference: BenchmarkSet
 
     public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
     public var evBBPer100: Double? { hands > 0 ? evNetBB / Double(hands) * 100 : nil }
@@ -99,7 +85,13 @@ public struct DashboardSnapshot: Hashable, Sendable {
 
     public static let empty = DashboardSnapshot(counts: .empty)
 
-    public init(counts: StatCounts, stats: [Stat] = Stat.v0, benchmarks: [String: Benchmark] = Benchmark.nl10) {
+    /// Recorte com os limites separados: a referência é a mistura das faixas jogadas.
+    public init(countsByStake: [Stake: StatCounts], stats: [Stat] = Stat.v0) {
+        self.init(counts: countsByStake.values.merged(), stats: stats, reference: BenchmarkSet(countsByStake: countsByStake))
+    }
+
+    public init(counts: StatCounts, stats: [Stat] = Stat.v0, reference: BenchmarkSet = .standard) {
+        self.reference = reference
         hands = counts["hands"]
         netUSD = counts.sum("net_usd")
         netBB = counts.sum("net_bb")
@@ -108,7 +100,7 @@ public struct DashboardSnapshot: Hashable, Sendable {
         evNetBB = counts.sum("ev_net_bb")
         allInHands = counts["allin_hands"]
         readings = stats.map {
-            StatReading(stat: $0, value: $0.value(in: counts), sample: $0.sampleSize(in: counts), benchmark: benchmarks[$0.id])
+            StatReading(stat: $0, value: $0.value(in: counts), sample: $0.sampleSize(in: counts), benchmark: reference[$0])
         }
         preflopSpots = PreflopSpotCounts.from(counts)
         positions = Position.allCases.compactMap { position in

@@ -119,7 +119,8 @@ public enum CoachVerifier {
         }
 
         var issues: [CoachVerification.Issue] = []
-        if let value, let target = key.target() {
+        // A faixa é a do export (limite jogado, tabela da época), não a tabela atual.
+        if let value, let target = export.target(for: key) {
             // Compara na escala do export (já arredondada), para não marcar como fora um valor que o usuário vê na borda.
             let lower = CoachExport.round(target.lowerBound * scale, 2), upper = CoachExport.round(target.upperBound * scale, 2)
             let shown = shownValue ?? value

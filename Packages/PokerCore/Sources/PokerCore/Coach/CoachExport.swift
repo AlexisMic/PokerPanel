@@ -31,6 +31,21 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let target: String?
         /// in_range, out_of_range, red_flag ou null.
         public let verdict: String?
+
+        /// `target` em números, na escala de `value` ("21-27%" → 21...27). O texto é a fonte: relatórios salvos
+        /// são conferidos contra a faixa com que foram gerados, mesmo que a tabela mude depois.
+        public var targetRange: ClosedRange<Double>? {
+            guard let target else { return nil }
+            let bounds = target.replacingOccurrences(of: "%", with: "").split(separator: "-").compactMap { Double($0) }
+            guard bounds.count == 2, bounds[0] <= bounds[1] else { return nil }
+            return bounds[0]...bounds[1]
+        }
+    }
+
+    /// Schema 4: mãos em cada limite do recorte.
+    public struct StakeLine: Codable, Hashable, Sendable {
+        public let stake: String
+        public let hands: Int
     }
 
     public struct PositionLine: Codable, Hashable, Sendable {
@@ -149,7 +164,10 @@ public struct CoachExport: Codable, Hashable, Sendable {
     }
 
     public let schema: Int
+    /// Limites do recorte: "NL10 6-max" ou "NL10 + NL50 6-max".
     public let stakes: String
+    /// Schema 4: só quando há mais de um limite (as faixas de `stats` são a mistura deles).
+    public let stakeHands: [StakeLine]?
     public let period: Period
     public let results: Results
     public let stats: [StatLine]
@@ -164,16 +182,18 @@ public struct CoachExport: Codable, Hashable, Sendable {
     /// Ausente em exports de antes da análise por sessão (= período).
     public let scope: Scope?
 
-    /// 2: `profile`, `previousLeaks` e `leakKey` na resposta.
-    public static let schemaVersion = 3
+    /// 2: `profile`, `previousLeaks` e `leakKey` na resposta. 3: ranges pré-flop. 4: faixas pelo limite jogado.
+    public static let schemaVersion = 4
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
-                scope: Scope? = nil, stakes: String = "NL10 6-max") {
+                scope: Scope? = nil) {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withFullDate]
         schema = Self.schemaVersion
-        self.stakes = stakes
+        let shares = snapshot.reference.stakes
+        stakes = (shares.isEmpty ? "NL10" : shares.map(\.stake.name).joined(separator: " + ")) + " 6-max"
+        stakeHands = shares.count > 1 ? shares.map { StakeLine(stake: $0.stake.name, hands: $0.hands) } : nil
         period = Period(label: label, start: iso.string(from: start), end: iso.string(from: end))
         results = Results(
             hands: snapshot.hands, sessions: sessions,

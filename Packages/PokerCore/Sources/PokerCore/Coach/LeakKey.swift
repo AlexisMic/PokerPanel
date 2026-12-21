@@ -53,9 +53,9 @@ public enum LeakKey: Hashable, Sendable, CustomStringConvertible {
     }
 
     /// Faixa-alvo (fração para porcentagens, valor bruto para AF).
-    public func target(benchmarks: [String: Benchmark] = Benchmark.nl10) -> ClosedRange<Double>? {
+    public func target(reference: BenchmarkSet = .standard) -> ClosedRange<Double>? {
         switch self {
-        case let .stat(stat, _): benchmarks[stat.id]?.target
+        case let .stat(stat, _): reference[stat]?.target
         case .vpipPfrGap: Self.gapTarget
         case .other: nil
         }
@@ -122,14 +122,18 @@ public struct LeakProgress: Hashable, Sendable {
     public let trend: Trend
 
     /// `nil` quando o leak não tem stat (`other`) ou falta um dos dois valores.
-    public static func evaluate(key: LeakKey, then: Double?, current counts: StatCounts,
-                                benchmarks: [String: Benchmark] = Benchmark.nl10) -> LeakProgress? {
-        guard let then, let now = key.value(in: counts), let target = key.target(benchmarks: benchmarks) else { return nil }
+    /// - Parameters:
+    ///   - thenTarget: faixa em vigor na análise (`CoachExport.target(for:)`). O limite jogado pode ter mudado
+    ///     desde então; sem ela, o valor antigo é medido contra a faixa de agora.
+    ///   - reference: referência das mãos de agora.
+    public static func evaluate(key: LeakKey, then: Double?, thenTarget: ClosedRange<Double>? = nil,
+                                current counts: StatCounts, reference: BenchmarkSet = .standard) -> LeakProgress? {
+        guard let then, let now = key.value(in: counts), let target = key.target(reference: reference) else { return nil }
         let sample: Int = switch key {
         case let .stat(stat, _): stat.sampleSize(in: counts)
         case .vpipPfrGap, .other: counts["hands"]
         }
-        let before = key.distance(then, target: target)
+        let before = key.distance(then, target: thenTarget ?? target)
         let after = key.distance(now, target: target)
         let trend: Trend
         if after == 0 {
@@ -146,6 +150,17 @@ public struct LeakProgress: Hashable, Sendable {
 }
 
 extension CoachExport {
+    /// Faixa-alvo do leak usada neste export, na escala de `LeakKey.target` (fração para porcentagens).
+    public func target(for key: LeakKey) -> ClosedRange<Double>? {
+        switch key {
+        case let .stat(stat, _):
+            guard let range = stats.first(where: { $0.id == stat.id })?.targetRange else { return nil }
+            return stat.kind == .percentage ? (range.lowerBound / 100)...(range.upperBound / 100) : range
+        case .vpipPfrGap: return LeakKey.gapTarget
+        case .other: return nil
+        }
+    }
+
     /// Valor da métrica do leak neste export, na mesma escala de `LeakKey.value(in:)` (fração para porcentagens).
     public func value(for key: LeakKey) -> Double? {
         func stat(_ id: String) -> Double? {

@@ -44,7 +44,7 @@ struct StatInfoTests {
     @Test func textoCorridoParaTooltip() {
         let text = StatInfo.info(for: .wsd).plainText
         #expect(text.hasPrefix("W$SD · "))
-        #expect(text.contains("50") && text.contains("55") && text.contains("46"))
+        #expect(text.contains("52") && text.contains("59") && text.contains("48"))
     }
 
     /// Todo texto do catálogo tem pt-BR de verdade no String Catalog compilado do app.

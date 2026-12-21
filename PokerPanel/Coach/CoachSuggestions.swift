@@ -38,7 +38,8 @@ struct CoachSuggestions: Equatable, Sendable {
 
         func item(_ leak: CoachAdvice.Leak, since report: CoachReport) -> Item {
             guard let key = leak.leakKey, let current else { return Item(leak: leak, progress: nil) }
-            return Item(leak: leak, progress: LeakProgress.evaluate(key: key, then: report.export.value(for: key), current: current))
+            return Item(leak: leak, progress: LeakProgress.evaluate(key: key, then: report.export.value(for: key),
+                                                                    thenTarget: report.export.target(for: key), current: current))
         }
 
         if let latest {

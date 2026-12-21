@@ -116,11 +116,18 @@ public enum CoachEval {
                 let recentFacts = newestFirst.prefix(PlayerProfile.recentWindow)
                 let recent = Array(recentFacts).merged(), lifetime = newestFirst.merged()
                 let evRecent = recentFacts.map { $0.sum("ev_net_bb") }, evLifetime = newestFirst.map { $0.sum("ev_net_bb") }
+                let newestStakes = unique.reversed().map { Stake($0) }
                 let built = PlayerProfile(recent: recent, lifetime: lifetime,
                                           recentStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: evRecent),
-                                          lifetimeStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: evLifetime))
+                                          lifetimeStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: evLifetime),
+                                          recentReference: BenchmarkSet(countsByStake: Self.byStake(Array(zip(newestStakes, recentFacts)))),
+                                          lifetimeReference: BenchmarkSet(countsByStake: Self.byStake(Array(zip(newestStakes, newestFirst)))))
                 profile = built.recentType.type == .unknown ? nil : built
             }
+        }
+
+        static func byStake(_ facts: [(Stake, StatCounts)]) -> [Stake: StatCounts] {
+            Dictionary(grouping: facts, by: \.0).mapValues { $0.map(\.1).merged() }
         }
 
         static func netBB(_ hand: ParsedHand) -> Double {
@@ -151,7 +158,7 @@ public enum CoachEval {
 
         /// Export de um conjunto de mãos (posições em `hands`), como o app monta para o coach.
         func export(positions: [Int], label: String, scope: CoachExport.Scope, previousLeaks: [CoachExport.PreviousLeak]) -> CoachExport {
-            let counts = positions.map { facts[$0] }.merged()
+            let counts = Self.byStake(positions.map { (Stake(hands[$0]), facts[$0]) })
             let ids = Set(positions.map { hands[$0].handID })
             let sessionsIn = sessions.filter { ids.contains($0.key) }
             let candidates = positions.reversed().map { position -> (id: String, netBB: Double, luckBB: Double?) in
@@ -165,7 +172,7 @@ public enum CoachEval {
             let keyHands = keyIDs.compactMap { index[$0].map { hands[$0] } }
             let first = positions.map { hands[$0].playedAt }.min() ?? .distantPast
             let last = positions.map { hands[$0].playedAt }.max() ?? .distantPast
-            return CoachExport(snapshot: DashboardSnapshot(counts: counts), sessions: sessionsIn.count, period: label,
+            return CoachExport(snapshot: DashboardSnapshot(countsByStake: counts), sessions: sessionsIn.count, period: label,
                                start: sessionsIn.first?.start ?? first, end: sessionsIn.last?.end ?? last,
                                keyHands: keyHands, profile: profile, previousLeaks: previousLeaks, scope: scope)
         }
