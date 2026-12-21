@@ -230,8 +230,10 @@ enum EvalCommand {
         let key = (ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw Failure("defina ANTHROPIC_API_KEY (a mesma chave do app)") }
-        guard key.allSatisfy({ $0.isASCII && !$0.isWhitespace }) else {
-            throw Failure("a chave tem espaços ou caracteres invisíveis; cole de novo")
+        // Só ASCII visível (0x21-0x7E). Um caractere de controle (ex.: ESC[200~ do "bracketed paste" quando a
+        // chave é colada num `read`) faz a borda responder 400 sem corpo nem request-id.
+        guard key.unicodeScalars.allSatisfy({ (0x21...0x7E).contains($0.value) }) else {
+            throw Failure("a chave tem espaços, caracteres invisíveis ou de controle (\(key.count) caracteres); cole de novo")
         }
         return key
     }
