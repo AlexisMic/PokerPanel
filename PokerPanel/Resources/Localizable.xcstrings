@@ -1,6 +1,106 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Analyzed by the AI coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisada pelo coach de IA"
+          }
+        }
+      }
+    },
+    "Analyzed by the AI coach. Right-click the session and choose Open Analysis to read the report." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisada pelo coach de IA. Clique com o botão direito na sessão e escolha Abrir análise para ler o relatório."
+          }
+        }
+      }
+    },
+    "Big loss, over 100 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perda grande, acima de 100 bb"
+          }
+        }
+      }
+    },
+    "Big win, over 100 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganho grande, acima de 100 bb"
+          }
+        }
+      }
+    },
+    "Break-even" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero a zero"
+          }
+        }
+      }
+    },
+    "Loss, 20 to 100 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perda, de 20 a 100 bb"
+          }
+        }
+      }
+    },
+    "Session list icons" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícones da lista de sessões"
+          }
+        }
+      }
+    },
+    "Small loss, under 20 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perda pequena, abaixo de 20 bb"
+          }
+        }
+      }
+    },
+    "Small win, under 20 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganho pequeno, abaixo de 20 bb"
+          }
+        }
+      }
+    },
+    "Win, 20 to 100 bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganho, de 20 a 100 bb"
+          }
+        }
+      }
+    },
     "· poker analysis and coach" : {
       "localizations" : {
         "pt-BR" : {
@@ -987,16 +1087,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blinds"
-          }
-        }
-      }
-    },
-    "Break-even session, analyzed by the coach" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessão no zero a zero, analisada pelo coach"
           }
         }
       }
@@ -2116,16 +2206,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loose-passivo. Entra em mãos demais e paga mais do que aumenta. Difícil de blefar, mas perde no longo prazo pagando para ver cartas."
-          }
-        }
-      }
-    },
-    "Losing session, analyzed by the coach" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessão perdedora, analisada pelo coach"
           }
         }
       }
@@ -4161,16 +4241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faixa de quem ganha no NL10: %@"
-          }
-        }
-      }
-    },
-    "Winning session, analyzed by the coach" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessão vencedora, analisada pelo coach"
           }
         }
       }

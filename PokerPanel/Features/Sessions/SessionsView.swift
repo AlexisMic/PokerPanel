@@ -68,13 +68,8 @@ struct SessionRow: View {
         let net = Double(session.netCents) / 100
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
-                        .font(.headline)
-                    if analyzed {
-                        SessionResultBadge(netUSD: net, showsAmount: false)
-                    }
-                }
+                Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
+                    .font(.headline)
                 Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -84,6 +79,13 @@ struct SessionRow: View {
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.result(net))
+            // Coluna fixa na borda direita (seta + ✨ com vaga reservada), alinhada entre as linhas
+            // mesmo quando o valor muda de largura.
+            SessionResultBadge(netUSD: net, netBB: session.netBB, showsAmount: false)
+                .font(.title3)
+                .frame(width: 22)
+            CoachAnalyzedMark(analyzed: analyzed)
+                .frame(width: 18)
         }
         .padding(.vertical, 4)
     }
