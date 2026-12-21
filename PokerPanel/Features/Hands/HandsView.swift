@@ -85,17 +85,18 @@ struct HandsView: View {
                     .foregroundStyle(.secondary)
                     .padding(6)
             }
-            .frame(minWidth: 460, maxHeight: .infinity)
+            .frame(minWidth: 560, maxHeight: .infinity)
 
             Group {
                 if let selection {
+                    // Sem .id(selection): recriar o detalhe fazia o HSplitView voltar o divisor ao lugar antigo.
+                    // O replayer recarrega sozinho quando o handID muda (.task(id:)).
                     HandReplayView(handID: selection)
-                        .id(selection)
                 } else {
                     ContentUnavailableView("Select a hand", systemImage: "suit.club")
                 }
             }
-            .frame(minWidth: 380, maxHeight: .infinity)
+            .frame(minWidth: 420, maxHeight: .infinity)
         }
         // Sem isso o HSplitView fica na altura ideal do conteúdo, centralizado no detail,
         // e a Table (sem altura ideal) colapsa até mostrar só o cabeçalho.
@@ -115,38 +116,69 @@ struct HandFilterBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Picker("Position", selection: $model.handFilter.position) {
-                    Text("All").tag(Position?.none)
-                    ForEach(Position.allCases, id: \.self) { Text($0.rawValue).tag(Position?.some($0)) }
+            // Com a lista estreita, os filtros quebram em duas linhas em vez de serem cortados.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    positionPicker
+                    outcomePicker
+                    Spacer()
+                    sortPicker
                 }
-                .frame(width: 150)
-                Picker("Result", selection: $model.handFilter.outcome) {
-                    Text("All").tag(HandFilter.Outcome.all)
-                    Text("Won").tag(HandFilter.Outcome.won)
-                    Text("Lost").tag(HandFilter.Outcome.lost)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        positionPicker
+                        outcomePicker
+                    }
+                    sortPicker
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 230)
-                Spacer()
-                Picker("Sort", selection: $model.handFilter.sort) {
-                    Text("Newest").tag(HandFilter.Sort.newest)
-                    Text("Biggest wins").tag(HandFilter.Sort.biggestWin)
-                    Text("Biggest losses").tag(HandFilter.Sort.biggestLoss)
-                    Text("Unluckiest").tag(HandFilter.Sort.unluckiest)
-                }
-                .frame(width: 190)
             }
-            HStack(spacing: 16) {
-                Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
-                Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
-                Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { toggles }
+                VStack(alignment: .leading, spacing: 4) { toggles }
             }
             .checkboxToggleStyle()
         }
+    }
+
+    private var positionPicker: some View {
+        @Bindable var model = model
+        return Picker("Position", selection: $model.handFilter.position) {
+            Text("All").tag(Position?.none)
+            ForEach(Position.allCases, id: \.self) { Text($0.rawValue).tag(Position?.some($0)) }
+        }
+        .frame(width: 150)
+    }
+
+    private var outcomePicker: some View {
+        @Bindable var model = model
+        return Picker("Result", selection: $model.handFilter.outcome) {
+            Text("All").tag(HandFilter.Outcome.all)
+            Text("Won").tag(HandFilter.Outcome.won)
+            Text("Lost").tag(HandFilter.Outcome.lost)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 230)
+    }
+
+    private var sortPicker: some View {
+        @Bindable var model = model
+        return Picker("Sort", selection: $model.handFilter.sort) {
+            Text("Newest").tag(HandFilter.Sort.newest)
+            Text("Biggest wins").tag(HandFilter.Sort.biggestWin)
+            Text("Biggest losses").tag(HandFilter.Sort.biggestLoss)
+            Text("Unluckiest").tag(HandFilter.Sort.unluckiest)
+        }
+        .frame(width: 190)
+    }
+
+    @ViewBuilder
+    private var toggles: some View {
+        @Bindable var model = model
+        Toggle("Showdown", isOn: $model.handFilter.showdownOnly)
+        Toggle("All-in before the river", isOn: $model.handFilter.allInOnly)
+        Toggle("Big pots (≥ \(Int(HandFilter.bigPotBB)) bb)", isOn: $model.handFilter.bigPotsOnly)
     }
 }
 

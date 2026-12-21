@@ -386,6 +386,7 @@ final class AppModel {
     func loadCoachReports() async {
         do {
             coachReports = try await sharedImporter().coachReports()
+            didLoadCoachReports = true
             updateSessionOffer()
         } catch {
             errorMessage = String(localized: "Couldn't load coach reports: \(error.localizedDescription)")
@@ -632,9 +633,23 @@ final class AppModel {
     }
 
     /// Replayer e texto bruto da mão.
-    func replay(for id: String) async -> (replay: HandReplay, rawText: String)? {
+    /// Análises já calculadas no replayer, por mão. Fora da observação: preencher não re-renderiza ninguém.
+    @ObservationIgnored private var analysisCache: [String: HandAnalysis] = [:]
+    /// Se os relatórios do coach já foram carregados pelo menos uma vez (o replayer não recarrega em loop).
+    @ObservationIgnored private(set) var didLoadCoachReports = false
+
+    /// Análise local da mão (em background na primeira vez, depois do cache).
+    func analysis(for hand: ParsedHand) async -> HandAnalysis {
+        if let cached = analysisCache[hand.handID] { return cached }
+        let computed = await Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }.value
+        if analysisCache.count > 200 { analysisCache.removeAll() }
+        analysisCache[hand.handID] = computed
+        return computed
+    }
+
+    func replay(for id: String) async -> (replay: HandReplay, rawText: String, hand: ParsedHand)? {
         guard let hand = try? await sharedImporter().parsedHand(id: id) else { return nil }
-        return (HandReplay(hand: hand), hand.rawText)
+        return (HandReplay(hand: hand), hand.rawText, hand)
     }
 }
 

@@ -53,7 +53,7 @@ struct CoachView: View {
                 HandReplayView(handID: item.id)
                 HStack { Spacer(); Button("Close") { replayHandID = nil }.keyboardShortcut(.cancelAction) }.padding()
             }
-            .frame(minWidth: 520, minHeight: 560)
+            .frame(minWidth: 560, idealWidth: 1000, minHeight: 600, idealHeight: 760)
             #else
             NavigationStack {
                 HandReplayView(handID: item.id)
