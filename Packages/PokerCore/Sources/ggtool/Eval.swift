@@ -236,7 +236,17 @@ enum EvalCommand {
         let (data, response) = try await URLSession.shared.data(for: request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
-            throw Failure("HTTP \(code): \(AnthropicMessages.errorDetail(body: data))")
+            var detail = AnthropicMessages.errorDetail(body: data)
+            if detail.isEmpty {
+                // Corpo fora de {"error":{"message"}} (proxy, HTML, vazio): mostra o que veio.
+                let raw = String(decoding: data.prefix(800), as: UTF8.self)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                detail = raw.isEmpty ? "(corpo vazio)" : raw
+            }
+            let http = response as? HTTPURLResponse
+            let requestID = http?.value(forHTTPHeaderField: "request-id") ?? "-"
+            let path = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
+            throw Failure("HTTP \(code) em \(path), request-id \(requestID): \(detail)")
         }
         return data
     }
