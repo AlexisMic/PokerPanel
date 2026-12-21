@@ -25,12 +25,20 @@ enum PokerPanelStore {
 
     /// - Parameters:
     ///   - url: arquivo do store. `nil` = local padrão (Application Support/default.store, o mesmo do V1).
-    ///   - cloudSync: espelha no banco privado do CloudKit. Sem a capability, o init lança erro (ou o
-    ///     CloudKit loga falha de exportação); quem chama deve cair para `cloudSync: false`.
+    ///   - cloudSync: espelha no banco privado do CloudKit. Sem a capability, lança `CloudKitEntitlement.MissingError`
+    ///     (o `ModelContainer` em si não lança: o CloudKit derruba o app com `EXC_BREAKPOINT` numa thread de
+    ///     background); quem chama deve cair para `cloudSync: false`.
+    ///   - entitlement: lido do processo quando `nil`; os testes injetam.
     ///
     /// O default do SwiftData é `.automatic`, que liga o CloudKit sozinho quando o app tem o entitlement.
     /// Por isso o banco é sempre explícito: sync só quando o usuário liga.
-    static func makeContainer(inMemory: Bool = false, url: URL? = nil, cloudSync: Bool = false) throws -> ModelContainer {
+    static func makeContainer(
+        inMemory: Bool = false, url: URL? = nil, cloudSync: Bool = false,
+        entitlement: CloudKitEntitlement.Status? = nil
+    ) throws -> ModelContainer {
+        if cloudSync, !inMemory, case let .missing(reason) = entitlement ?? CloudKitEntitlement.current() {
+            throw CloudKitEntitlement.MissingError(reason: reason)
+        }
         let schema = Schema(versionedSchema: SchemaV3.self)
         let database: ModelConfiguration.CloudKitDatabase = (cloudSync && !inMemory) ? .private(cloudKitContainerID) : .none
         let configuration: ModelConfiguration

@@ -3789,6 +3789,26 @@
         }
       }
     },
+    "this build isn't signed for the iCloud container %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "este build não foi assinado para o container iCloud %@"
+          }
+        }
+      }
+    },
+    "this build isn't signed with the iCloud (CloudKit) capability" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "este build não foi assinado com a capability iCloud (CloudKit)"
+          }
+        }
+      }
+    },
     "unknown line: %@" : {
       "localizations" : {
         "pt-BR" : {
