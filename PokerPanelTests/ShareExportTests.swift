@@ -14,6 +14,21 @@ struct ShareExportTests {
         #expect(data.count > 1_000)
     }
 
+    /// O coach às vezes devolve nota de uma mão que não existe ("HD3187245400x", "Ignorar."): fica fora do PDF.
+    @Test func pdfLeavesOutNotesOfUnknownHands() throws {
+        let hand = try #require(AppFixtures.parser.parse(try AppFixtures.text(AppFixtures.sessionFiles[0])).hands.first)
+        let export = CoachExport(snapshot: .empty, sessions: 1, period: "Hoje", start: .distantPast, end: .distantPast,
+                                 keyHands: [hand])
+        let advice = try JSONDecoder().decode(CoachAdvice.self, from: Data("""
+        {"summary":"s","sampleWarning":"w","resultVsLuck":"r","leaks":[],"strengths":[],"nextSessionPlan":["p"],
+         "handNotes":[{"handID":"\(hand.handID)","verdict":"good","note":"n"},
+                      {"handID":"\(hand.handID)x","verdict":"variance","note":"Ignorar."}]}
+        """.utf8))
+        let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: "Hoje", export: export, advice: advice,
+                                 costUSD: 0, sessionKey: nil)
+        #expect(ReportShareCard.handNotes(of: report).map(\.handID) == [hand.handID])
+    }
+
     @Test func handStepBecomesAPNG() throws {
         let hand = try #require(AppFixtures.parser.parse(try AppFixtures.text(AppFixtures.sessionFiles[0])).hands.first)
         let replay = HandReplay(hand: hand)

@@ -134,6 +134,8 @@ extension CoachEval {
         public var lowSampleLeaks = 0
         public var numbersNotFound = 0
         public var shapeWarnings = 0
+        /// Respostas úteis sem nenhuma nota de mão válida, com mãos-chave no export.
+        public var withoutHandNotes = 0
         /// Notas de mão que contradizem o fato pré-flop (schema 3).
         public var notesContradictingRange = 0
         public var costUSD = 0.0
@@ -182,6 +184,7 @@ extension CoachEval {
                     switch warning {
                     case let .numbersNotFound(numbers): numbersNotFound += numbers.count
                     case .droppedHandNotes: break // já contado em citedHands
+                    case .noHandNotes: withoutHandNotes += 1
                     case .tooManyLeaks, .priorities, .planSize: shapeWarnings += 1
                     }
                 }
@@ -199,6 +202,7 @@ extension CoachEval {
                 ("Vazias", { "\($0.blank)" }),
                 ("Recusas / falhas", { "\($0.refusals) / \($0.failures)" }),
                 ("Mãos citadas que existem", { "\($0.validCitedHands)/\($0.citedHands) (\(pct($0.validHandRate)))" }),
+                ("Respostas sem nota de mão", { "\($0.withoutHandNotes)" }),
                 ("Leaks confirmados", { "\($0.leaks - $0.uncertainLeaks)/\($0.leaks) (\(pct($0.confirmedLeakRate)))" }),
                 ("  stat dentro da faixa", { "\($0.statInRange)" }),
                 ("  lado oposto", { "\($0.oppositeSide)" }),

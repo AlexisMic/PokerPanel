@@ -127,9 +127,21 @@ struct CoachVerifierTests {
         #expect(result.warnings.contains(.tooManyLeaks(5)))
         #expect(result.warnings.contains(.priorities([1, 1, 3, 4, 5])))
         #expect(result.warnings.contains(.planSize(1)))
-        let clean = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other"), Self.leak("other", priority: 2)]),
+        let clean = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other"), Self.leak("other", priority: 2)],
+                                                         notes: [Self.knownID]),
                                          export: Self.base)
         #expect(clean.warnings.isEmpty)
+    }
+
+    @Test func respostaSemNotaDeMaoAvisa() throws {
+        let leaks = [Self.leak("other")]
+        #expect(CoachVerifier.verify(try Self.advice(leaks: leaks), export: Self.base).warnings == [.noHandNotes])
+        // Só nota de mão inexistente também conta como sem nota.
+        #expect(CoachVerifier.verify(try Self.advice(leaks: leaks, notes: ["HD888"]), export: Self.base)
+            .warnings.contains(.noHandNotes))
+        // Sem mãos-chave no export não há o que comentar.
+        let empty = CoachTests.export(keyHands: [])
+        #expect(CoachVerifier.verify(try Self.advice(leaks: leaks), export: empty).warnings.isEmpty)
     }
 
     @Test func numerosDoTextoPrecisamEstarNoExport() throws {
@@ -152,7 +164,7 @@ struct CoachVerifierTests {
         let variance = String(format: "%.1f", abs(export.results.netBB - export.results.evNetBB))
         // Cartas e contagens soltas, faixa do prompt (BTN 43-48%) e a diferença real − EV são aceitas.
         let ok = "Board 873 e set de 77; RFI do BTN fora de 43-48%; \(variance) bb de variância"
-        #expect(CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: ok)]), export: export).warnings.isEmpty)
+        #expect(CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: ok)], notes: [export.keyHands[0].id]), export: export).warnings.isEmpty)
         // Diferença qualquer entre dois stats (31,2 − 9,4) e número colado em bb não passam.
         let bad = "VPIP 31,2% menos 3bet 9,4% dá 21,8; perdeu -777bb"
         let result = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: bad)]), export: export)
