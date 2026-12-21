@@ -32,6 +32,17 @@ final class AppModel {
     private(set) var lastSession: ClosedRange<Date>?
     /// Intervalo do período escolhido, já resolvido contra a última sessão.
     var periodRange: ClosedRange<Date> { period.range(lastSession: lastSession) }
+    /// Limite escolhido; `nil` = todos. Vale para tudo que segue o período; o Perfil ignora os dois.
+    var stakeFilter: Stake? {
+        didSet { if stakeFilter != oldValue { Task { await refresh() } } }
+    }
+    /// Limites da biblioteca. O filtro só aparece com mais de um.
+    private(set) var stakes: [Stake] = []
+    /// Período e limite do recorte na tela ("Este mês · NL25").
+    var scopeTitle: String {
+        guard let stakeFilter else { return periodTitle }
+        return "\(periodTitle) · \(stakeFilter.name)"
+    }
     /// Título do período; "Último dia jogado" mostra também a data, para não parecer "hoje".
     var periodTitle: String {
         guard period == .lastPlayedDay, let lastSession else { return period.title }
@@ -329,19 +340,28 @@ final class AppModel {
         defer { if current == generation { isLoading = false } }
         do {
             let importer = await sharedImporter()
-            // Antes do intervalo: uma importação nova pode mudar qual é o último dia jogado.
-            let lastSession = try await importer.lastSessionSpan()
+            let stakes = try await importer.availableStakes()
+            guard current == generation else { return }
+            self.stakes = stakes
+            // O limite escolhido saiu da biblioteca: volta para todos (o `didSet` recarrega).
+            if let stakeFilter, !stakes.contains(stakeFilter) {
+                self.stakeFilter = nil
+                return
+            }
+            let stake = stakeFilter
+            // Antes do intervalo: uma importação nova ou outro limite podem mudar qual é o último dia jogado.
+            let lastSession = try await importer.lastSessionSpan(stake: stake)
             guard current == generation else { return }
             self.lastSession = lastSession
             let range = periodRange
-            let dashboard = try await importer.dashboard(in: range)
-            let sessions = try await importer.sessions(in: range)
+            let dashboard = try await importer.dashboard(in: range, stake: stake)
+            let sessions = try await importer.sessions(in: range, stake: stake)
             let months = try await importer.availableMonths()
             let total = try await importer.handCount()
             let profile = try await importer.profile()
             guard current == generation else { return }
             profileData = profile
-            snapshot = DashboardSnapshot(counts: dashboard.counts)
+            snapshot = DashboardSnapshot(countsByStake: dashboard.countsByStake)
             curve = dashboard.curve
             self.sessions = sessions
             self.months = months
@@ -363,7 +383,7 @@ final class AppModel {
         let range = periodRange
         let filter = handFilter
         do {
-            let result = try await sharedImporter().hands(in: range, filter: filter)
+            let result = try await sharedImporter().hands(in: range, stake: stakeFilter, filter: filter)
             guard current == handsGeneration else { return }
             handRows = result.rows
             handTotal = result.total
@@ -380,7 +400,10 @@ final class AppModel {
     private(set) var coachProgress: Int?
     private(set) var hasAPIKey = KeychainStore.load() != nil
     var isAdvising: Bool { coachProgress != nil }
-    var coachSuggestions: CoachSuggestions { CoachSuggestions(reports: coachReports, current: profileData?.recentCounts) }
+    var coachSuggestions: CoachSuggestions { 
+        CoachSuggestions(reports: coachReports, current: profileData?.recentCounts,
+                         reference: profileData?.recentReference ?? .standard)
+    }
 
     /// Relatórios vêm do store (sincronizam pelo iCloud quando o sync está ligado).
     func loadCoachReports() async {
@@ -410,29 +433,30 @@ final class AppModel {
     /// Monta o export do período selecionado (stats, posições, EV e mãos-chave), com o perfil do Hero
     /// (últimas 10 mil mãos) e os leaks da análise anterior para o coach acompanhar a evolução.
     func buildCoachExport() async throws -> CoachExport {
-        try await buildCoachExport(range: periodRange, label: periodTitle, scope: .period)
+        try await buildCoachExport(range: periodRange, stake: stakeFilter, label: scopeTitle, scope: .period)
     }
 
     /// Export de uma sessão: o mesmo recorte, nos horários da sessão.
     func buildCoachExport(for session: SessionSummary) async throws -> CoachExport {
         try await buildCoachExport(
-            range: session.start...session.end, label: Self.sessionLabel(session),
+            range: session.start...session.end, stake: nil, label: Self.sessionLabel(session),
             scope: .session(start: session.start, end: session.end, hands: session.handCount, tables: session.tables.count)
         )
     }
 
-    private func buildCoachExport(range: ClosedRange<Date>, label: String, scope: CoachExport.Scope) async throws -> CoachExport {
+    private func buildCoachExport(range: ClosedRange<Date>, stake: Stake?, label: String,
+                                  scope: CoachExport.Scope) async throws -> CoachExport {
         let importer = await sharedImporter()
-        let dashboard = try await importer.dashboard(in: range)
-        let sessions = try await importer.sessions(in: range)
-        let keyHands = try await importer.coachKeyHands(in: range)
+        let dashboard = try await importer.dashboard(in: range, stake: stake)
+        let sessions = try await importer.sessions(in: range, stake: stake)
+        let keyHands = try await importer.coachKeyHands(in: range, stake: stake)
         let profile = try await importer.profile().profile
         let previous = coachReports.first.map {
             CoachExport.PreviousLeak.from(advice: $0.advice, export: $0.export, date: $0.createdAt)
         } ?? []
         let start = sessions.first?.start ?? range.lowerBound
         let end = sessions.last?.end ?? range.upperBound
-        return CoachExport(snapshot: DashboardSnapshot(counts: dashboard.counts), sessions: sessions.count,
+        return CoachExport(snapshot: DashboardSnapshot(countsByStake: dashboard.countsByStake), sessions: sessions.count,
                            period: label, start: start, end: end, keyHands: keyHands,
                            profile: profile.recentType.type == .unknown ? nil : profile, previousLeaks: previous,
                            scope: scope)
@@ -444,7 +468,7 @@ final class AppModel {
     }
 
     func requestAdvice() async {
-        await runAdvice(label: periodTitle, sessionKey: nil) { try await self.buildCoachExport() }
+        await runAdvice(label: scopeTitle, sessionKey: nil) { try await self.buildCoachExport() }
     }
 
     // MARK: Consentimento
@@ -558,7 +582,7 @@ final class AppModel {
             let importer = await sharedImporter()
             let dashboard = try await importer.dashboard(in: session.start...session.end)
             let hands = try await importer.sessionHands(session)
-            return SessionDetailData(snapshot: DashboardSnapshot(counts: dashboard.counts), hands: hands)
+            return SessionDetailData(snapshot: DashboardSnapshot(countsByStake: dashboard.countsByStake), hands: hands)
         } catch {
             errorMessage = String(localized: "Failed to load hands: \(error.localizedDescription)")
             return nil

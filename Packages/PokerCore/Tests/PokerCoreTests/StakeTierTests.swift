@@ -185,6 +185,33 @@ struct StakeTierTests {
         #expect(split.hands == 258)
     }
 
+    @Test func resultadoPorLimiteSomaOTotal() throws {
+        let nl10 = PlayerProfileTests.counts(hands: 4_000, vpip: 0.24, pfr: 0.20, evPer100: 5)
+        // VPIP 18,5%: red flag em NL200 (abaixo de 19) e não em NL10 (abaixo de 18).
+        let tight = PlayerProfileTests.counts(hands: 1_000, vpip: 0.185, pfr: 0.18, evPer100: -10)
+        let snapshot = DashboardSnapshot(countsByStake: [Self.nl200: tight, Self.nl10: nl10, Self.nl50: .empty])
+        #expect(snapshot.stakeResults.map(\.stake) == [Self.nl10, Self.nl200])
+        #expect(snapshot.stakeResults.map(\.hands).reduce(0, +) == snapshot.hands)
+        #expect(abs(snapshot.stakeResults.map(\.netBB).reduce(0, +) - snapshot.netBB) < 1e-6)
+        #expect(snapshot.stakeResults[0].redFlags.isEmpty)
+        #expect(snapshot.stakeResults[1].redFlags.map(\.id) == [Stat.vpip.id])
+        #expect(abs(try #require(snapshot.stakeResults[1].evBBPer100) + 10) < 1e-9)
+        #expect(DashboardSnapshot(counts: nl10).stakeResults.isEmpty)
+    }
+
+    @Test func maosReaisDeNL25UsamATabelaDoLimite() throws {
+        let hands = Fixtures.parser.parse(try Fixtures.text("stakes/nl25-hands-2023.txt")).hands
+        #expect(hands.count == 4)
+        #expect(hands.allSatisfy { $0.warnings.isEmpty && Stake($0) == Self.nl25 })
+        // -0,25 +1,10 -1,28 +0,62
+        #expect(hands.map { $0.net(for: "Hero").value }.reduce(0, +) == 19)
+    }
+
+    @Test func mesasComSeteOuMaisSaoContadas() {
+        let counts = Self.counts(hands: 10, ["hands_tablesize|6": 7, "hands_tablesize|7": 2, "hands_tablesize|9": 1])
+        #expect(DashboardSnapshot(counts: counts).fullRingHands == 3)
+    }
+
     static func counts(hands: Int, _ extra: [String: Int] = [:]) -> StatCounts {
         StatCounts(counts: extra.merging(["hands": hands]) { own, _ in own }, sums: [:])
     }

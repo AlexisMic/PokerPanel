@@ -1,9 +1,9 @@
 import Foundation
 import PokerCore
 
-/// Explicação de uma stat para a UI: nome completo, o que mede e a faixa de referência NL10 6-max.
+/// Explicação de uma stat para a UI: nome completo, o que mede e a faixa de referência 6-max do limite jogado.
 /// Catálogo único usado no ⓘ das stats, no glossário dos Ajustes e em qualquer exportação (PDF).
-/// O PokerCore fica sem texto de UI: a faixa e o mínimo de amostra vêm de `Benchmark.nl10` e `Stat`,
+/// O PokerCore fica sem texto de UI: a faixa e o mínimo de amostra vêm de `BenchmarkSet` e `Stat`,
 /// os mesmos números que o dashboard e o coach usam.
 struct StatInfo: Identifiable, Sendable {
     /// Em que a amostra mínima é contada (o denominador da stat).
@@ -17,26 +17,29 @@ struct StatInfo: Identifiable, Sendable {
     let fullName: LocalizedStringResource
     let summary: LocalizedStringResource
     let kind: Stat.Kind
-    let benchmark: Benchmark?
+    private(set) var benchmark: Benchmark?
+    /// Limites da faixa ("NL10–NL25").
+    private(set) var referenceName: String
     let minimumSample: Int?
     let sampleUnit: SampleUnit
 
     init(id: String, abbreviation: String, fullName: LocalizedStringResource, summary: LocalizedStringResource,
-         kind: Stat.Kind, benchmark: Benchmark?, minimumSample: Int?, sampleUnit: SampleUnit) {
+         kind: Stat.Kind, minimumSample: Int?, sampleUnit: SampleUnit) {
         self.id = id
         self.abbreviation = abbreviation
         self.fullName = fullName
         self.summary = summary
         self.kind = kind
-        self.benchmark = benchmark
+        benchmark = BenchmarkSet.standard.benchmarks[id]
+        referenceName = BenchmarkSet.standard.displayName
         self.minimumSample = minimumSample
         self.sampleUnit = sampleUnit
     }
 
     init(_ stat: Stat, fullName: LocalizedStringResource, summary: LocalizedStringResource,
-         sampleUnit: SampleUnit = .opportunities, benchmarks: [String: Benchmark] = Benchmark.nl10) {
+         sampleUnit: SampleUnit = .opportunities) {
         self.init(id: stat.id, abbreviation: stat.name, fullName: fullName, summary: summary, kind: stat.kind,
-                  benchmark: benchmarks[stat.id], minimumSample: stat.minimumSample, sampleUnit: sampleUnit)
+                  minimumSample: stat.minimumSample, sampleUnit: sampleUnit)
     }
 }
 
@@ -46,12 +49,12 @@ extension StatInfo {
     var localizedFullName: String { String(localized: fullName) }
     var localizedSummary: String { String(localized: summary) }
 
-    /// "21% a 27%" na faixa de quem ganha no NL10.
+    /// "21% a 27%" na faixa de quem ganha no limite.
     var rangeText: String? {
         benchmark.map { Format.range($0.target, kind: kind) }
     }
 
-    /// Limites de red flag do arquivo de benchmarks.
+    /// Cortes de red flag da mesma tabela.
     var redFlagText: String? {
         let below = benchmark?.redBelow.map { Format.threshold($0, kind: kind) }
         let above = benchmark?.redAbove.map { Format.threshold($0, kind: kind) }
@@ -77,7 +80,7 @@ extension StatInfo {
     /// Tudo em texto corrido: tooltip no Mac, acessibilidade e exportações.
     var plainText: String {
         var parts = ["\(abbreviation) · \(localizedFullName).", localizedSummary]
-        if let rangeText { parts.append(String(localized: "Winning NL10 range: \(rangeText)") + ".") }
+        if let rangeText { parts.append(String(localized: "Winning \(referenceName) range: \(rangeText)") + ".") }
         if let redFlagText { parts.append(redFlagText + ".") }
         return parts.joined(separator: " ")
     }
@@ -87,9 +90,25 @@ extension StatInfo {
 
 extension StatInfo {
     /// Ordem do glossário: a do dashboard, depois as stats que só aparecem em Posições e no resumo.
-    static let catalog: [StatInfo] = Stat.v0.map(info(for:)) + [info(for: .rfi), evBBPer100]
+    static let catalog: [StatInfo] = catalog(reference: .standard)
 
-    static func info(for stat: Stat) -> StatInfo {
+    static func catalog(reference: BenchmarkSet) -> [StatInfo] {
+        (Stat.v0 + [.rfi]).map { info(for: $0, reference: reference) } + [evBBPer100(reference: reference)]
+    }
+
+    /// Explicação com a faixa da referência dada (limite do recorte na tela).
+    static func info(for stat: Stat, reference: BenchmarkSet) -> StatInfo {
+        text(for: stat).with(benchmark: reference[stat], reference: reference)
+    }
+
+    private func with(benchmark: Benchmark?, reference: BenchmarkSet) -> StatInfo {
+        var copy = self
+        copy.benchmark = benchmark
+        copy.referenceName = reference.displayName
+        return copy
+    }
+
+    private static func text(for stat: Stat) -> StatInfo {
         switch stat.id {
         case Stat.vpip.id:
             StatInfo(stat,
@@ -164,22 +183,44 @@ extension StatInfo {
         default:
             // Stat nova sem texto ainda: o teste de catálogo pega isso antes de chegar ao usuário.
             StatInfo(id: stat.id, abbreviation: stat.name, fullName: LocalizedStringResource(stringLiteral: stat.name),
-                     summary: LocalizedStringResource(stringLiteral: stat.name), kind: stat.kind, benchmark: Benchmark.nl10[stat.id], minimumSample: stat.minimumSample,
+                     summary: LocalizedStringResource(stringLiteral: stat.name), kind: stat.kind, minimumSample: stat.minimumSample,
                      sampleUnit: .opportunities)
         }
     }
 
     /// Tile "EV bb/100" do resumo (não é uma `Stat`: vem do all-in EV).
-    static let evBBPer100 = StatInfo(
+    static func evBBPer100(reference: BenchmarkSet) -> StatInfo {
+        evText.with(benchmark: reference[.bbPer100], reference: reference)
+    }
+
+    private static let evText = StatInfo(
         id: "ev_bb100",
         abbreviation: "EV bb/100",
         fullName: LocalizedStringResource("All-in EV-Adjusted Win Rate"),
         summary: LocalizedStringResource("bb/100 counting all-ins before the river by your equity instead of the actual runout. It shows how you played without the luck of those boards."),
         kind: .per100,
-        benchmark: Benchmark.nl10[Stat.bbPer100.id],
         minimumSample: Stat.bbPer100.minimumSample,
         sampleUnit: .hands
     )
 
     static func info(id: String) -> StatInfo? { catalog.first { $0.id == id } }
+}
+
+// MARK: - Limites
+
+extension StakeTier {
+    /// Limites da faixa, iguais nos dois idiomas.
+    var displayName: String {
+        switch self {
+        case .micro: "NL2–NL5"
+        case .low: "NL10–NL25"
+        case .mid: "NL50–NL100"
+        case .high: "NL200+"
+        }
+    }
+}
+
+extension BenchmarkSet {
+    /// "NL10–NL25" ou, na mistura, "NL10–NL25 + NL50–NL100".
+    var displayName: String { tiers.map(\.displayName).joined(separator: " + ") }
 }

@@ -32,14 +32,16 @@ struct CoachSuggestions: Equatable, Sendable {
     static let minimumOccurrences = 2
 
     /// - Parameter current: contadores de agora (janela recente do Perfil), para medir o progresso de cada leak.
-    init(reports: [CoachReport], current: StatCounts? = nil) {
+    /// - Parameter reference: referência dos limites dessas mãos.
+    init(reports: [CoachReport], current: StatCounts? = nil, reference: BenchmarkSet = .standard) {
         let recent = reports.sorted { $0.createdAt > $1.createdAt }.prefix(Self.window)
         latest = recent.first
 
         func item(_ leak: CoachAdvice.Leak, since report: CoachReport) -> Item {
             guard let key = leak.leakKey, let current else { return Item(leak: leak, progress: nil) }
             return Item(leak: leak, progress: LeakProgress.evaluate(key: key, then: report.export.value(for: key),
-                                                                    thenTarget: report.export.target(for: key), current: current))
+                                                                    thenTarget: report.export.target(for: key), current: current,
+                                                                    reference: reference))
         }
 
         if let latest {

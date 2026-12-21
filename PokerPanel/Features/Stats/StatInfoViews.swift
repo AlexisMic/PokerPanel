@@ -42,9 +42,8 @@ struct StatInfoDetail: View {
                 Text(info.fullName).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(info.summary)
-                .fixedSize(horizontal: false, vertical: true)
             if let range = info.rangeText {
-                Label("Winning NL10 range: \(range)", systemImage: "target")
+                Label("Winning \(info.referenceName) range: \(range)", systemImage: "target")
                     .font(.callout)
                     .foregroundStyle(.green)
             }
@@ -59,6 +58,8 @@ struct StatInfoDetail: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // Todos os textos quebram linha em vez de cortar (iPhone e popover estreito).
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -67,16 +68,20 @@ struct StatInfoDetail: View {
 /// Todas as stats numa lista, para ler de uma vez (Ajustes → Stats).
 struct StatGlossaryView: View {
     let close: () -> Void
+    @State private var tier = StakeTier.low
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(StatInfo.catalog) { info in
+                    Picker("Stakes", selection: $tier) {
+                        ForEach(StakeTier.allCases, id: \.self) { Text(verbatim: $0.displayName).tag($0) }
+                    }
+                    ForEach(StatInfo.catalog(reference: BenchmarkSet(tier: tier))) { info in
                         StatInfoDetail(info: info).padding(.vertical, 4)
                     }
                 } footer: {
-                    Text("Ranges come from typical winning NL10 6-max regulars. They are estimates: read stats together and only after the minimum sample.")
+                    Text("Ranges come from typical winning 6-max regulars. They are estimates: read stats together and only after the minimum sample.")
                 }
                 Section("Session list icons") {
                     ForEach(ResultTier.ordered, id: \.self) { tier in

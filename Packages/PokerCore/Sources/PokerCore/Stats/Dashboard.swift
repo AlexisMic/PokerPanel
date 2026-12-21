@@ -25,11 +25,6 @@ public struct Benchmark: Hashable, Sendable {
     }
 }
 
-extension Benchmark {
-    /// Tabela de NL10 a NL25. Chave = `Stat.id`.
-    public static let nl10: [String: Benchmark] = StakeTier.low.benchmarks
-}
-
 /// Leitura de um stat pronta para a UI.
 public struct StatReading: Hashable, Sendable, Identifiable {
     public let stat: Stat
@@ -57,6 +52,30 @@ public struct PositionResult: Hashable, Sendable, Identifiable {
     public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
 }
 
+/// Resultado num limite, para comparar os limites jogados lado a lado.
+public struct StakeResult: Hashable, Sendable, Identifiable {
+    public let stake: Stake
+    public let hands: Int
+    public let netUSD: Double
+    public let netBB: Double
+    public let evNetBB: Double
+    /// Contra a tabela do próprio limite, só com amostra (`PlayerClassifier.redFlagMinimumSample`).
+    public let redFlags: [Stat]
+
+    public var id: Stake { stake }
+    public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
+    public var evBBPer100: Double? { hands > 0 ? evNetBB / Double(hands) * 100 : nil }
+
+    public init(stake: Stake, counts: StatCounts) {
+        self.stake = stake
+        hands = counts["hands"]
+        netUSD = counts.sum("net_usd")
+        netBB = counts.sum("net_bb")
+        evNetBB = counts.sum("ev_net_bb")
+        redFlags = PlayerClassifier.redFlags(in: counts, reference: BenchmarkSet(tier: stake.tier))
+    }
+}
+
 /// Tudo que o dashboard mostra, derivado de um `StatCounts` agregado. Puro e testável.
 public struct DashboardSnapshot: Hashable, Sendable {
     public let hands: Int
@@ -74,6 +93,10 @@ public struct DashboardSnapshot: Hashable, Sendable {
     public let preflopSpots: [PreflopSpotCounts]
     /// De onde vieram as faixas de `readings`: limites jogados e tabelas.
     public let reference: BenchmarkSet
+    /// Um por limite jogado, do menor para o maior. Vazio quando o recorte não informa os limites.
+    public let stakeResults: [StakeResult]
+    /// Mãos com 7 jogadores ou mais: as faixas de referência são só de 6-max.
+    public let fullRingHands: Int
 
     public var bbPer100: Double? { hands > 0 ? netBB / Double(hands) * 100 : nil }
     public var evBBPer100: Double? { hands > 0 ? evNetBB / Double(hands) * 100 : nil }
@@ -87,11 +110,19 @@ public struct DashboardSnapshot: Hashable, Sendable {
 
     /// Recorte com os limites separados: a referência é a mistura das faixas jogadas.
     public init(countsByStake: [Stake: StatCounts], stats: [Stat] = Stat.v0) {
-        self.init(counts: countsByStake.values.merged(), stats: stats, reference: BenchmarkSet(countsByStake: countsByStake))
+        self.init(counts: countsByStake.values.merged(), stats: stats, reference: BenchmarkSet(countsByStake: countsByStake),
+                  stakeResults: countsByStake.map { StakeResult(stake: $0.key, counts: $0.value) }
+                      .filter { $0.hands > 0 }.sorted { $0.stake < $1.stake })
     }
 
     public init(counts: StatCounts, stats: [Stat] = Stat.v0, reference: BenchmarkSet = .standard) {
+        self.init(counts: counts, stats: stats, reference: reference, stakeResults: [])
+    }
+
+    private init(counts: StatCounts, stats: [Stat], reference: BenchmarkSet, stakeResults: [StakeResult]) {
         self.reference = reference
+        self.stakeResults = stakeResults
+        fullRingHands = (7...10).reduce(0) { $0 + counts["hands_tablesize|\($1)"] }
         hands = counts["hands"]
         netUSD = counts.sum("net_usd")
         netBB = counts.sum("net_bb")

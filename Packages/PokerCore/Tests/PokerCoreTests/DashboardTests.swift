@@ -49,7 +49,7 @@ struct DashboardTests {
         (0.25, Benchmark.Verdict.inRange), (0.19, .outOfRange), (0.17, .redFlag), (0.31, .redFlag), (0.28, .outOfRange),
     ])
     func vereditoDoVPIP(value: Double, expected: Benchmark.Verdict) throws {
-        #expect(try #require(Benchmark.nl10[Stat.vpip.id]).verdict(for: value) == expected)
+        #expect(try #require(BenchmarkSet.standard[.vpip]).verdict(for: value) == expected)
     }
 
     @Test func evNasMaosDeAllIn() {

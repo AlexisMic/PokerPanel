@@ -48,6 +48,8 @@ struct ProfileData: Sendable, Equatable {
     let profile: PlayerProfile
     /// Contadores da janela recente (últimas `PlayerProfile.recentWindow` mãos): base do progresso dos leaks.
     let recentCounts: StatCounts
+    /// Referência dos limites jogados na janela recente.
+    let recentReference: BenchmarkSet
     /// Mais antigo primeiro.
     let months: [Month]
 }
@@ -63,6 +65,15 @@ struct SessionSummary: Sendable, Hashable, Identifiable {
     /// Soma do resultado de cada mão em big blinds da própria mão.
     let netBB: Double
     let tables: [String]
+    /// Limites jogados, do menor para o maior.
+    let stakes: [Stake]
+}
+
+/// Contadores de um recorte separados por limite, e a curva real vs EV.
+struct DashboardData: Sendable {
+    let countsByStake: [Stake: StatCounts]
+    let curve: ResultCurve
+    var counts: StatCounts { countsByStake.values.merged() }
 }
 
 /// Importação em background. Recebe e devolve só valores (`@Model` não é Sendable).
@@ -242,15 +253,17 @@ actor HandImporter {
             var net = 0, count = 0
             var netBB = 0.0
             var tables = Set<String>()
+            var stakes = Set<Stake>()
             for id in group.handIDs {
                 guard let hand = byID[id] else { continue }
                 net += hand.net
                 if hand.bb > 0 { netBB += Double(hand.net) / Double(hand.bb) }
                 count += 1
                 tables.insert(hand.table)
+                stakes.insert(Stake(bigBlindCents: hand.bb))
             }
             return SessionSummary(key: group.handIDs.first ?? "", start: group.start, end: group.end,
-                                  handCount: count, netCents: net, netBB: netBB, tables: tables.sorted())
+                                  handCount: count, netCents: net, netBB: netBB, tables: tables.sorted(), stakes: stakes.sorted())
         }
         sessionCache = sessions
         return sessions
@@ -263,26 +276,30 @@ actor HandImporter {
     func profile() throws -> ProfileData {
         if let profileCache { return profileCache }
         var descriptor = FetchDescriptor<HandRecord>(sortBy: [SortDescriptor(\.playedAt, order: .reverse)])
-        descriptor.propertiesToFetch = [\.facts, \.playedAt]
-        var recent = StatCounts(), lifetime = StatCounts()
+        descriptor.propertiesToFetch = [\.facts, \.playedAt, \.bigBlindCents]
+        var recentByStake: [Stake: StatCounts] = [:], lifetimeByStake: [Stake: StatCounts] = [:]
         var recentEV: [Double] = [], lifetimeEV: [Double] = []
         var byMonth: [DateComponents: StatCounts] = [:]
         let calendar = Calendar.current
         for (index, record) in try modelContext.fetch(descriptor).enumerated() {
             let facts = FactsCodec.decode(record.facts)
             let ev = facts.sum("ev_net_bb")
-            lifetime.merge(facts)
+            let stake = Stake(bigBlindCents: record.bigBlindCents)
+            lifetimeByStake[stake, default: StatCounts()].merge(facts)
             lifetimeEV.append(ev)
             if index < PlayerProfile.recentWindow {
-                recent.merge(facts)
+                recentByStake[stake, default: StatCounts()].merge(facts)
                 recentEV.append(ev)
             }
             byMonth[calendar.dateComponents([.year, .month], from: record.playedAt), default: StatCounts()].merge(facts)
         }
+        let recent = recentByStake.values.merged()
+        let recentReference = BenchmarkSet(countsByStake: recentByStake)
         let profile = PlayerProfile(
-            recent: recent, lifetime: lifetime,
+            recent: recent, lifetime: lifetimeByStake.values.merged(),
             recentStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: recentEV),
-            lifetimeStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: lifetimeEV)
+            lifetimeStdDevPer100: PlayerProfile.stdDevPer100(perHandBB: lifetimeEV),
+            recentReference: recentReference, lifetimeReference: BenchmarkSet(countsByStake: lifetimeByStake)
         )
         let months = byMonth.compactMap { key, counts -> ProfileData.Month? in
             guard let year = key.year, let month = key.month else { return nil }
@@ -293,7 +310,7 @@ actor HandImporter {
             )
         }
         .sorted { $0.period.id < $1.period.id }
-        let data = ProfileData(profile: profile, recentCounts: recent, months: months)
+        let data = ProfileData(profile: profile, recentCounts: recent, recentReference: recentReference, months: months)
         profileCache = data
         return data
     }
@@ -420,29 +437,37 @@ actor HandImporter {
         return try modelContext.fetch(descriptor).map { FactsCodec.decode($0.facts) }.merged()
     }
 
-    /// Contadores do período e curva real vs EV, numa única leitura.
-    func dashboard(in range: ClosedRange<Date>) throws -> (counts: StatCounts, curve: ResultCurve) {
+    /// Mãos do período, de um limite ou de todos (`nil`).
+    private static func predicate(_ range: ClosedRange<Date>, stake: Stake?) -> Predicate<HandRecord> {
         let start = range.lowerBound, end = range.upperBound
+        guard let cents = stake?.bigBlindCents else {
+            return #Predicate { $0.playedAt >= start && $0.playedAt <= end }
+        }
+        return #Predicate { $0.playedAt >= start && $0.playedAt <= end && $0.bigBlindCents == cents }
+    }
+
+    /// Contadores do período por limite e curva real vs EV, numa única leitura.
+    func dashboard(in range: ClosedRange<Date>, stake: Stake? = nil) throws -> DashboardData {
         var descriptor = FetchDescriptor<HandRecord>(
-            predicate: #Predicate { $0.playedAt >= start && $0.playedAt <= end },
+            predicate: Self.predicate(range, stake: stake),
             sortBy: [SortDescriptor(\.playedAt), SortDescriptor(\.handID)]
         )
-        descriptor.propertiesToFetch = [\.facts, \.playedAt]
-        var counts = StatCounts()
+        descriptor.propertiesToFetch = [\.facts, \.playedAt, \.bigBlindCents]
+        var countsByStake: [Stake: StatCounts] = [:]
         var perHand: [(net: Double, ev: Double)] = []
         for record in try modelContext.fetch(descriptor) {
             let facts = FactsCodec.decode(record.facts)
-            counts.merge(facts)
+            countsByStake[Stake(bigBlindCents: record.bigBlindCents), default: StatCounts()].merge(facts)
             perHand.append((facts.sum("net_bb"), facts.sum("ev_net_bb")))
         }
-        return (counts, ResultCurve(perHand: perHand))
+        return DashboardData(countsByStake: countsByStake, curve: ResultCurve(perHand: perHand))
     }
 
     /// Mãos do período que passam no filtro, já ordenadas, até `limit`. `total` conta todas.
-    func hands(in range: ClosedRange<Date>, filter: HandFilter, limit: Int = 500) throws -> (rows: [HandRow], total: Int) {
-        let start = range.lowerBound, end = range.upperBound
+    func hands(in range: ClosedRange<Date>, stake: Stake? = nil, filter: HandFilter,
+               limit: Int = 500) throws -> (rows: [HandRow], total: Int) {
         var descriptor = FetchDescriptor<HandRecord>(
-            predicate: #Predicate { $0.playedAt >= start && $0.playedAt <= end },
+            predicate: Self.predicate(range, stake: stake),
             sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
         )
         descriptor.propertiesToFetch = [\.handID, \.playedAt, \.heroPositionRaw, \.heroCards, \.heroNetCents,
@@ -484,10 +509,11 @@ actor HandImporter {
     }
 
     /// Mãos-chave do período para o coach, já parseadas (até `limit`).
-    func coachKeyHands(in range: ClosedRange<Date>, limit: Int = 20, parser: GGParser = .local()) throws -> [ParsedHand] {
+    func coachKeyHands(in range: ClosedRange<Date>, stake: Stake? = nil, limit: Int = 20,
+                       parser: GGParser = .local()) throws -> [ParsedHand] {
         var filter = HandFilter()
         filter.sort = .newest
-        let rows = try hands(in: range, filter: filter, limit: .max).rows
+        let rows = try hands(in: range, stake: stake, filter: filter, limit: .max).rows
         let ids = CoachExport.selectKeyHands(
             rows.map { (id: $0.id, netBB: $0.netBB, luckBB: $0.isAllIn ? $0.luckBB : nil) },
             deviations: rows.compactMap { row in row.preflopDeviationSpot.map { (id: row.id, spot: $0) } },
@@ -503,9 +529,17 @@ actor HandImporter {
         try modelContext.fetchCount(FetchDescriptor<HandRecord>(predicate: #Predicate { $0.hasWarnings == true }))
     }
 
-    /// Sessões que começam no período, mais recentes primeiro.
-    func sessions(in range: ClosedRange<Date>) throws -> [SessionSummary] {
-        try allSessions().filter { range.contains($0.start) }.reversed()
+    /// Sessões que começam no período, mais recentes primeiro. Com `stake`, as que têm mãos daquele limite:
+    /// a sessão mista entra inteira, com o resultado de todos os limites dela.
+    func sessions(in range: ClosedRange<Date>, stake: Stake? = nil) throws -> [SessionSummary] {
+        try allSessions().filter { session in
+            range.contains(session.start) && (stake.map { session.stakes.contains($0) } ?? true)
+        }.reversed()
+    }
+
+    /// Limites da biblioteca, do menor para o maior.
+    func availableStakes() throws -> [Stake] {
+        Set(try allSessions().flatMap(\.stakes)).sorted()
     }
 
     /// Meses com sessões, para o filtro de período.
@@ -518,8 +552,9 @@ actor HandImporter {
     }
 
     /// Início e fim da sessão mais recente, para o filtro "Último dia jogado".
-    func lastSessionSpan() throws -> ClosedRange<Date>? {
-        try allSessions().last.map { $0.start...$0.end }
+    /// Com `stake`, a última sessão que tem mãos daquele limite.
+    func lastSessionSpan(stake: Stake? = nil) throws -> ClosedRange<Date>? {
+        try allSessions().last { session in stake.map { session.stakes.contains($0) } ?? true }.map { $0.start...$0.end }
     }
 
     // MARK: Reprocessamento
