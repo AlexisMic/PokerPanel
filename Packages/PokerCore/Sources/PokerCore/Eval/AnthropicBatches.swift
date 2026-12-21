@@ -56,6 +56,8 @@ public enum AnthropicBatches {
             case advice(CoachAdvice)
             case refusal(String?)
             case truncated
+            /// Passa no schema, mas com resumo, leaks e plano vazios (o app mostra erro).
+            case blank
             /// Erro da API, pedido cancelado/expirado ou resposta que não decodifica no schema.
             case failed(String)
         }
@@ -92,7 +94,7 @@ public enum AnthropicBatches {
             case "max_tokens": kind = .truncated
             default:
                 if let advice = try? JSONDecoder().decode(CoachAdvice.self, from: Data(text.utf8)) {
-                    kind = .advice(advice)
+                    kind = advice.isBlank ? .blank : .advice(advice)
                 } else {
                     kind = .failed("resposta fora do schema")
                 }
@@ -115,7 +117,12 @@ extension CoachEval {
         public var requests = 0
         public var decoded = 0
         public var refusals = 0
+        /// Erros da API e respostas fora do schema.
         public var failures = 0
+        /// Cortadas no `max_tokens`.
+        public var truncated = 0
+        /// No schema, mas vazias.
+        public var blank = 0
         public var citedHands = 0
         public var validCitedHands = 0
         public var leaks = 0
@@ -144,7 +151,9 @@ extension CoachEval {
             outputTokens += outcome.usage.outputTokens
             switch outcome.kind {
             case .refusal: refusals += 1
-            case .truncated, .failed: failures += 1
+            case .truncated: truncated += 1
+            case .blank: blank += 1
+            case .failed: failures += 1
             case let .advice(advice):
                 decoded += 1
                 guard let export else { return }
@@ -182,7 +191,9 @@ extension CoachEval {
             func usd(_ value: Double) -> String { String(format: "US$ %.3f", value) }
             let rows: [(String, (Report) -> String)] = [
                 ("Respostas", { "\($0.requests)" }),
-                ("Decodificam no schema", { "\($0.decoded) (\(pct($0.decodedRate)))" }),
+                ("Respostas úteis", { "\($0.decoded) (\(pct($0.decodedRate)))" }),
+                ("Cortadas (max_tokens)", { "\($0.truncated)" }),
+                ("Vazias", { "\($0.blank)" }),
                 ("Recusas / falhas", { "\($0.refusals) / \($0.failures)" }),
                 ("Mãos citadas que existem", { "\($0.validCitedHands)/\($0.citedHands) (\(pct($0.validHandRate)))" }),
                 ("Leaks confirmados", { "\($0.leaks - $0.uncertainLeaks)/\($0.leaks) (\(pct($0.confirmedLeakRate)))" }),

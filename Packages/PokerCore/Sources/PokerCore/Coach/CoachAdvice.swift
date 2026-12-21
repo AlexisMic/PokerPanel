@@ -30,6 +30,12 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
     public let handNotes: [HandNote]
     public let nextSessionPlan: [String]
 
+    /// Resposta que passa no schema mas não diz nada (resumo, leaks e plano vazios).
+    /// Acontece com esforço alto: o modelo termina normalmente e devolve todos os campos em branco.
+    public var isBlank: Bool {
+        summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && leaks.isEmpty && nextSessionPlan.isEmpty
+    }
+
     /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
     public static let jsonSchema = #"""
     {"type":"object","additionalProperties":false,

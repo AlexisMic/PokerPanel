@@ -98,20 +98,39 @@ struct CoachEvalTests {
             line("refused", ["stop_reason": "refusal", "stop_details": ["category": "cyber"], "content": [[String: Any]]()]),
             line("junk", ["stop_reason": "end_turn", "content": [["type": "text", "text": "{}"]]]),
             #"{"custom_id":"err","result":{"type":"errored","error":{"type":"error","error":{"type":"invalid_request_error","message":"bad"}}}}"#,
+            line("cut", ["stop_reason": "max_tokens", "content": [["type": "thinking", "thinking": ""]]]),
+            line("blank", ["stop_reason": "end_turn", "content": [["type": "text", "text": Self.blankAdvice]]]),
         ].joined(separator: "\n")
         let outcomes = AnthropicBatches.parseResults(jsonl)
-        #expect(outcomes.count == 4)
+        #expect(outcomes.count == 6)
         #expect(outcomes[1].kind == .refusal("cyber"))
         #expect(outcomes[2].kind == .failed("resposta fora do schema"))
         #expect(outcomes[3].kind == .failed("errored: bad"))
+        #expect(outcomes[4].kind == .truncated)
+        #expect(outcomes[5].kind == .blank)
 
         var report = CoachEval.Report()
         for outcome in outcomes { report.add(outcome, export: export) }
-        #expect(report.requests == 4 && report.decoded == 1 && report.refusals == 1 && report.failures == 2)
+        #expect(report.requests == 6 && report.decoded == 1 && report.refusals == 1 && report.failures == 2)
+        #expect(report.truncated == 1 && report.blank == 1)
         #expect(report.citedHands == 3 && report.validCitedHands == 2)
         #expect(report.leaks == 1 && report.uncertainLeaks == 0)
         // (1000×4 + 3000×0,2 + 2000×20) / 1M / 2
         #expect(abs(report.costUSD - 0.0223) < 1e-9)
         #expect(report.table(comparedTo: report).contains("Leaks confirmados"))
+    }
+
+    static let blankAdvice = #"{"handNotes":[],"leaks":[],"nextSessionPlan":[],"resultVsLuck":"","sampleWarning":"","strengths":[],"summary":""}"#
+
+    @Test func respostaVaziaViraErroNoApp() throws {
+        var stream = AnthropicMessages.StreamAccumulator()
+        let text = try String(decoding: JSONSerialization.data(withJSONObject: ["type": "content_block_delta", "index": 0,
+            "delta": ["type": "text_delta", "text": Self.blankAdvice]]), as: UTF8.self)
+        stream.consume(line: #"data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#)
+        stream.consume(line: "data: " + text)
+        stream.consume(line: #"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#)
+        #expect(stream.advice() == .failure(.emptyResponse))
+        #expect(try JSONDecoder().decode(CoachAdvice.self, from: Data(Self.blankAdvice.utf8)).isBlank)
+        #expect(try !JSONDecoder().decode(CoachAdvice.self, from: Data(CoachTests.sampleAdvice.utf8)).isBlank)
     }
 }

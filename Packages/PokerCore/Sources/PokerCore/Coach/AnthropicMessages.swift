@@ -123,7 +123,7 @@ public enum AnthropicMessages {
             default: break
             }
             guard let data = text.data(using: .utf8), !text.isEmpty,
-                  let advice = try? JSONDecoder().decode(CoachAdvice.self, from: data)
+                  let advice = try? JSONDecoder().decode(CoachAdvice.self, from: data), !advice.isBlank
             else { return .failure(.emptyResponse) }
             return .success(advice)
         }
