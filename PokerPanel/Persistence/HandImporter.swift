@@ -508,6 +508,11 @@ actor HandImporter {
         try allSessions()
     }
 
+    /// Início e fim da sessão mais recente, para o filtro "Último dia jogado".
+    func lastSessionSpan() throws -> ClosedRange<Date>? {
+        try allSessions().last.map { $0.start...$0.end }
+    }
+
     // MARK: Reprocessamento
 
     /// Reinterpreta o horário de todas as mãos no fuso dado (o arquivo do GGPoker não traz fuso;

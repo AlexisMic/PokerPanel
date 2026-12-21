@@ -138,7 +138,7 @@ struct RootView: View {
         } detail: {
             section(selection ?? .dashboard)
                 .navigationTitle(selection?.title ?? "PokerPanel")
-                .navigationSubtitle(model.period.title)
+                .navigationSubtitle(model.periodTitle)
         }
         .toolbar { mainToolbar }
         #else
@@ -217,7 +217,7 @@ struct PeriodPicker: View {
                 }
             }
         } label: {
-            Label(model.period.title, systemImage: "calendar")
+            Label(model.periodTitle, systemImage: "calendar")
                 .labelStyle(.titleAndIcon)
         }
         .help("Period for stats, hands, sessions and the coach")

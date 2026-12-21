@@ -1835,6 +1835,16 @@
         }
       }
     },
+    "Last day played" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último dia jogado"
+          }
+        }
+      }
+    },
     "Leaks" : {
       "localizations" : {
         "pt-BR" : {
@@ -3290,16 +3300,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para chegar a %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "Today" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoje"
           }
         }
       }
