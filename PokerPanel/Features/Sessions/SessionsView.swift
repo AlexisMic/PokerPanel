@@ -68,17 +68,8 @@ struct SessionRow: View {
         let net = Double(session.netCents) / 100
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
-                        .font(.headline)
-                    SessionResultBadge(netUSD: net, showsAmount: false, analyzed: analyzed)
-                    if analyzed {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(.secondary)
-                            .help(String(localized: "Analyzed by the coach"))
-                            .accessibilityLabel(Text("Analyzed by the coach"))
-                    }
-                }
+                Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
+                    .font(.headline)
                 Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -88,6 +79,18 @@ struct SessionRow: View {
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.result(net))
+            // Coluna fixa na borda direita (seta + ✨ com vaga reservada), alinhada entre as linhas
+            // mesmo quando o valor muda de largura.
+            SessionResultBadge(netUSD: net, showsAmount: false, analyzed: analyzed)
+                .font(.title3)
+                .frame(width: 22)
+            Image(systemName: "sparkles")
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
+                .opacity(analyzed ? 1 : 0)
+                .help(analyzed ? String(localized: "Analyzed by the coach") : "")
+                .accessibilityHidden(!analyzed)
+                .accessibilityLabel(Text("Analyzed by the coach"))
         }
         .padding(.vertical, 4)
     }
