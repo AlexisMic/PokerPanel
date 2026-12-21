@@ -69,7 +69,7 @@ struct SettingsView: View {
 
             Section("Stats") {
                 Button("Stat Glossary…") { isShowingGlossary = true }
-                Text("What each stat measures and the range of a winning NL10 6-max player. Each stat also has an ⓘ button on the dashboard.")
+                Text("What each stat measures and the range of a winning 6-max player. Each stat also has an ⓘ button on the dashboard.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

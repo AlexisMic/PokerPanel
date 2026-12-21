@@ -48,9 +48,12 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.start, format: .dateTime.weekday(.abbreviated).day().month().year().hour().minute())
                     .font(.headline)
-                Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    StakeTag(stakes: session.stakes)
+                    Text("\(session.handCount) hands · \(session.tables.count) tables · \(duration)")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.caption)
             }
             Spacer()
             Text(Format.usd(net))
@@ -75,6 +78,19 @@ struct SessionRow: View {
     static func duration(_ session: SessionSummary) -> String {
         Duration.seconds(session.end.timeIntervalSince(session.start))
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+/// Limites da sessão: "NL10" ou "NL10 + NL25". Herda a fonte de onde está.
+struct StakeTag: View {
+    let stakes: [Stake]
+
+    var body: some View {
+        Text(verbatim: stakes.map(\.name).joined(separator: " + "))
+            .fontWeight(.medium)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
     }
 }
 

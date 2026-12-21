@@ -14,7 +14,9 @@ struct PositionsView: View {
     }
 
     /// Legenda das siglas da tabela.
-    private static let columnInfos = [Stat.bbPer100, .vpip, .pfr, .rfi, .threeBet].map(StatInfo.info(for:))
+    private var columnInfos: [StatInfo] {
+        [Stat.bbPer100, .vpip, .pfr, .rfi, .threeBet].map { StatInfo.info(for: $0, reference: model.snapshot.reference) }
+    }
 
     private var content: some View {
         let positions = model.snapshot.positions
@@ -34,7 +36,7 @@ struct PositionsView: View {
             .frame(height: 220)
 
             HStack(spacing: 12) {
-                ForEach(Self.columnInfos) { StatInfoButton(info: $0, showsLabel: true) }
+                ForEach(columnInfos) { StatInfoButton(info: $0, showsLabel: true) }
             }
             .font(.caption)
 

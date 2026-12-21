@@ -58,9 +58,12 @@ struct SessionDetailView: View {
                     .font(.title2.bold())
                 Text(verbatim: "\(session.start.formatted(date: .omitted, time: .shortened)) – \(session.end.formatted(date: .omitted, time: .shortened))")
                     .foregroundStyle(.secondary)
-                Text("\(session.handCount) hands · \(session.tables.count) tables · \(SessionRow.duration(session))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    StakeTag(stakes: session.stakes)
+                    Text("\(session.handCount) hands · \(session.tables.count) tables · \(SessionRow.duration(session))")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.callout)
             }
             if let snapshot = data?.snapshot {
                 SessionTiles(snapshot: snapshot)
@@ -69,8 +72,10 @@ struct SessionDetailView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    ReferenceCaption(snapshot: snapshot)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
-                        ForEach(snapshot.readings) { StatCard(reading: $0) }
+                        ForEach(snapshot.readings) { StatCard(reading: $0, reference: snapshot.reference) }
                     }
                     .padding(.top, 4)
                 }
@@ -222,9 +227,9 @@ private struct SessionTiles: View {
             Tile(title: "Result", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
             Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
             Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0),
-                 info: StatInfo.info(for: .bbPer100))
+                 info: StatInfo.info(for: .bbPer100, reference: snapshot.reference))
             Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0),
-                 info: StatInfo.evBBPer100)
+                 info: StatInfo.evBBPer100(reference: snapshot.reference))
             Tile(title: "Rake paid", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
         }
     }

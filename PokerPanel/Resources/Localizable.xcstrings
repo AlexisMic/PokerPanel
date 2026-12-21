@@ -2908,32 +2908,12 @@
         }
       }
     },
-    "Range = winning NL10 player. Dimmed values don't have the minimum sample yet." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faixa = winning NL10. Valores atenuados ainda não têm a amostra mínima."
-          }
-        }
-      }
-    },
     "Range: %@" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faixa: %@"
-          }
-        }
-      }
-    },
-    "Ranges come from typical winning NL10 6-max regulars. They are estimates: read stats together and only after the minimum sample." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As faixas vêm de regulares vencedores típicos de NL10 6-max. São estimativas: leia as stats em conjunto e só depois da amostra mínima."
           }
         }
       }
@@ -4185,16 +4165,6 @@
         }
       }
     },
-    "What each stat measures and the range of a winning NL10 6-max player. Each stat also has an ⓘ button on the dashboard." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O que cada stat mede e a faixa de um jogador vencedor de NL10 6-max. Cada stat também tem um botão ⓘ no dashboard."
-          }
-        }
-      }
-    },
     "What is never sent" : {
       "localizations" : {
         "pt-BR" : {
@@ -4251,16 +4221,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Será ligado na próxima abertura do app."
-          }
-        }
-      }
-    },
-    "Winning NL10 range: %@" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faixa de quem ganha no NL10: %@"
           }
         }
       }
@@ -5372,6 +5332,117 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aposta após checks"
+          }
+        }
+      }
+    },
+    "Range = winning %@ player. Dimmed values don't have the minimum sample yet." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faixa = quem ganha em %@. Valores atenuados ainda não têm a amostra mínima."
+          }
+        }
+      }
+    },
+    "Winning %@ range: %@" : {
+      "comment" : "First value: stakes, e.g. NL10–NL25. Second: range, e.g. 21% to 27%",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faixa de quem ganha em %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Ranges come from typical winning 6-max regulars. They are estimates: read stats together and only after the minimum sample." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As faixas vêm de regulares vencedores típicos de 6-max. São estimativas: leia as stats em conjunto e só depois da amostra mínima."
+          }
+        }
+      }
+    },
+    "What each stat measures and the range of a winning 6-max player. Each stat also has an ⓘ button on the dashboard." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que cada stat mede e a faixa de um jogador vencedor de 6-max. Cada stat também tem um botão ⓘ no dashboard."
+          }
+        }
+      }
+    },
+    "You played more than one level: each range is weighted by how often the stat came up at each one." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você jogou mais de um nível: cada faixa pesa pela frequência com que a stat apareceu em cada um."
+          }
+        }
+      }
+    },
+    "Hands with 7 or more players: %@. The ranges are for 6-max." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mãos com 7 jogadores ou mais: %@. As faixas são de 6-max."
+          }
+        }
+      }
+    },
+    "Stakes" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite"
+          }
+        }
+      }
+    },
+    "All stakes" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os limites"
+          }
+        }
+      }
+    },
+    "By stakes" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por limite"
+          }
+        }
+      }
+    },
+    "Show only %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar só %@"
+          }
+        }
+      }
+    },
+    "Stakes for stats, hands, sessions and the coach. The profile always uses all of them." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite das stats, mãos, sessões e do coach. O Perfil sempre usa todos."
           }
         }
       }

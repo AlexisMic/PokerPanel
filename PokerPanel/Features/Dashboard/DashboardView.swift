@@ -19,6 +19,10 @@ struct DashboardView: View {
                     ResultCurveChart(curve: model.curve, allInHands: snapshot.allInHands)
                 }
 
+                if snapshot.stakeResults.count > 1 {
+                    StakeBreakdown(results: snapshot.stakeResults) { model.stakeFilter = $0 }
+                }
+
                 if let gap = snapshot.vpipPfrGap, gap > 6 {
                     Label("VPIP − PFR gap of \(Format.decimal(gap)) points: above 6 means too many passive calls.",
                           systemImage: "exclamationmark.triangle.fill")
@@ -27,11 +31,9 @@ struct DashboardView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Stats").font(.title3.bold())
-                    Text("Range = winning NL10 player. Dimmed values don't have the minimum sample yet.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    ReferenceCaption(snapshot: snapshot)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
-                        ForEach(snapshot.readings) { StatCard(reading: $0) }
+                        ForEach(snapshot.readings) { StatCard(reading: $0, reference: snapshot.reference) }
                     }
                 }
 
@@ -65,6 +67,71 @@ struct DashboardView: View {
     }
 }
 
+/// De onde vêm as faixas das stats: os limites da tabela, a mistura e o aviso de mesas maiores que 6-max.
+struct ReferenceCaption: View {
+    let snapshot: DashboardSnapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Range = winning \(snapshot.reference.displayName) player. Dimmed values don't have the minimum sample yet.")
+            if snapshot.reference.isBlended {
+                Text("You played more than one level: each range is weighted by how often the stat came up at each one.")
+            }
+            if snapshot.fullRingHands > 0 {
+                Text("Hands with 7 or more players: \(Format.integer(snapshot.fullRingHands)). The ranges are for 6-max.")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// Resultado de cada limite, julgado pela própria tabela. No total, dois desvios opostos podem se cancelar;
+/// aqui eles aparecem. Tocar num limite aplica o filtro.
+struct StakeBreakdown: View {
+    let results: [StakeResult]
+    let select: (Stake) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("By stakes").font(.title3.bold())
+            ForEach(results) { result in
+                Button {
+                    select(result.stake)
+                } label: {
+                    row(result).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Show only \(result.stake.name)")
+                Divider()
+            }
+        }
+    }
+
+    private func row(_ result: StakeResult) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: result.stake.name).font(.headline)
+                Text("Hands: \(Format.integer(result.hands))").font(.caption).foregroundStyle(.secondary)
+                if !result.redFlags.isEmpty {
+                    Text("Red flags: \(result.redFlags.map(\.name).formatted(.list(type: .and)))")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Format.usd(result.netUSD)).font(.headline).foregroundStyle(Color.result(result.netUSD))
+                Text(verbatim: "\(Format.signed(result.bbPer100, digits: 2)) bb/100 · EV \(Format.signed(result.evBBPer100, digits: 2))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+        }
+        .padding(.vertical, 2)
+    }
+}
+
 struct SummaryTiles: View {
     let snapshot: DashboardSnapshot
 
@@ -83,10 +150,10 @@ struct SummaryTiles: View {
         Tile(title: "Result", value: Format.usd(snapshot.netUSD), color: .result(snapshot.netUSD))
         Tile(title: "Big blinds", value: Format.signed(snapshot.netBB), color: .result(snapshot.netBB))
         Tile(title: "bb/100", value: Format.signed(snapshot.bbPer100, digits: 2), color: .result(snapshot.bbPer100 ?? 0),
-             info: StatInfo.info(for: .bbPer100))
+             info: StatInfo.info(for: .bbPer100, reference: snapshot.reference))
         Tile(title: "EV-adjusted", value: Format.usd(snapshot.evNetUSD), color: .result(snapshot.evNetUSD))
         Tile(title: "EV bb/100", value: Format.signed(snapshot.evBBPer100, digits: 2), color: .result(snapshot.evBBPer100 ?? 0),
-             info: StatInfo.evBBPer100)
+             info: StatInfo.evBBPer100(reference: snapshot.reference))
         Tile(title: "Rake paid", value: snapshot.rakeUSD.formatted(.currency(code: "USD")))
     }
 }
@@ -113,12 +180,13 @@ struct Tile: View {
 
 struct StatCard: View {
     let reading: StatReading
+    let reference: BenchmarkSet
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(reading.stat.name).font(.headline)
-                StatInfoButton(info: StatInfo.info(for: reading.stat))
+                StatInfoButton(info: StatInfo.info(for: reading.stat, reference: reference))
                 Spacer()
                 Circle()
                     .fill(Color.verdict(reading.verdict))

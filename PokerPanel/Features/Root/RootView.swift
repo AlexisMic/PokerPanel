@@ -141,7 +141,7 @@ struct RootView: View {
             NavigationStack {
                 section(selection ?? .dashboard)
                     .navigationTitle(selection?.title ?? "PokerPanel")
-                    .navigationSubtitle(model.periodTitle)
+                    .navigationSubtitle(model.scopeTitle)
                     .navigationDestination(for: SessionLink.self) { SessionDetailView(initial: $0.session) }
             }
             .id(selection)
@@ -187,6 +187,11 @@ struct RootView: View {
         ToolbarItem {
             PeriodPicker()
         }
+        if model.stakes.count > 1 {
+            ToolbarItem {
+                StakePicker()
+            }
+        }
         ToolbarItem {
             Button("Import", systemImage: "square.and.arrow.down") { model.isPickingFiles = true }
                 .disabled(model.isImporting)
@@ -197,6 +202,30 @@ struct RootView: View {
             Button("Settings", systemImage: "gearshape") { model.isShowingSettings = true }
         }
         #endif
+    }
+}
+
+/// Filtro de limite, ao lado do período. Só aparece com mais de um limite na biblioteca.
+struct StakePicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Menu {
+            Picker("Stakes", selection: $model.stakeFilter) {
+                Text("All stakes").tag(Stake?.none)
+                ForEach(model.stakes, id: \.self) { Text(verbatim: $0.name).tag(Stake?.some($0)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label {
+                if let stake = model.stakeFilter { Text(verbatim: stake.name) } else { Text("All stakes") }
+            } icon: {
+                Image(systemName: "dollarsign.circle")
+            }
+            .labelStyle(.titleAndIcon)
+        }
+        .help("Stakes for stats, hands, sessions and the coach. The profile always uses all of them.")
     }
 }
 
