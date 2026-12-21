@@ -160,6 +160,19 @@ struct CoachVerifierTests {
         #expect(CoachVerifier.numbersNotFound(in: ["sobra 13,37"], export: export) == ["13,37"])
     }
 
+    @Test func evDeMaoDeAllIn() throws {
+        var object = try #require(try JSONSerialization.jsonObject(with: Data(Self.base.jsonString().utf8)) as? [String: Any])
+        var hands = try #require(object["keyHands"] as? [[String: Any]])
+        hands[0]["netBB"] = 98.5
+        hands[0]["luckBB"] = 164.2
+        object["keyHands"] = hands
+        let export = try JSONDecoder().decode(CoachExport.self, from: JSONSerialization.data(withJSONObject: object))
+        let without = String(format: "%.1f", export.results.evNetBB + 65.7)
+        // EV da mão (98.5 − 164.2) e o EV do período sem ela passam; um EV inventado não.
+        #expect(CoachVerifier.numbersNotFound(in: ["Essa mão tinha EV de -65.7bb; fora dela, \(without)bb"], export: export).isEmpty)
+        #expect(CoachVerifier.numbersNotFound(in: ["Essa mão tinha EV de -165.7bb"], export: export) == ["-165.7"])
+    }
+
     @Test func leakIncertoNaoViraPreviousLeak() throws {
         let export = try Self.export(stats: ["vpip": (24, 5_000), "af": (1.5, 20_000)])
         let advice = try Self.advice(leaks: [Self.leak("vpip_high"), Self.leak("af_low", priority: 2)])

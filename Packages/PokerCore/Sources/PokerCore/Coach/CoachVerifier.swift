@@ -156,6 +156,11 @@ public enum CoachVerifier {
         available += export.keyHands.flatMap { betSizes(in: $0.line) }
         available.append(results.netBB - results.evNetBB)
         if let real = results.bbPer100, let ev = results.evBBPer100 { available.append(real - ev) }
+        // EV de uma mão de all-in (net − luck) e o EV do período sem ela: "essa mão tinha EV de -65.7bb; fora dela, +20.5bb".
+        for hand in export.keyHands {
+            guard let luck = hand.luckBB else { continue }
+            available += [hand.netBB - luck, results.evNetBB - (hand.netBB - luck)]
+        }
         func matches(_ value: Double, _ candidates: [Double]) -> Bool {
             candidates.contains { abs(abs($0) - value) <= max(0.051, abs($0) * 0.005) }
         }
