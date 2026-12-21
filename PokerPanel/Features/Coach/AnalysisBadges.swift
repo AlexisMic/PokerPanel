@@ -1,27 +1,23 @@
 import PokerCore
 import SwiftUI
 
-/// Selo de resultado da sessão: seta para cima (verde) ou para baixo (vermelho), com bounce ao
-/// aparecer, e opcionalmente o valor. O tom da seta segue a faixa do resultado em bb
+/// Selo de resultado da sessão: seta para cima (verde) ou para baixo (vermelho) e, opcionalmente,
+/// o valor. O tom da seta segue a faixa do resultado em bb
 /// (`ResultTier`); o valor em dólar mantém a cor normal. O tooltip mostra os bb e a faixa.
 struct SessionResultBadge: View {
     let netUSD: Double
     let netBB: Double
     var showsAmount = true
 
-    @State private var bounceTrigger = false
-
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: tier.symbol)
-                .symbolEffect(netBB < 0 ? .bounce.down : .bounce.up, value: bounceTrigger)
                 .foregroundStyle(tier.color)
             if showsAmount {
                 Text(Format.usd(netUSD)).monospacedDigit()
                     .foregroundStyle(Color.result(netUSD))
             }
         }
-        .onAppear { bounceTrigger.toggle() }
         .help(helpText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(helpText), \(Format.usd(netUSD))"))
