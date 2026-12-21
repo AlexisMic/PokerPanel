@@ -141,35 +141,30 @@ public enum CoachVerifier {
 
     // MARK: Números no texto
 
-    /// Números de `texts` que não aparecem no JSON do export (nem nas faixas de referência do prompt), com
-    /// tolerância de arredondamento. Só confere decimais e inteiros com unidade ("12%", "45 bb"): inteiros
-    /// soltos costumam ser contagens, prioridades ou cartas ("T73", set de 77). Aceita também a diferença
-    /// entre dois números do export quando o número é decimal (ex.: bb real − bb em EV), conta que o coach faz
-    /// ao explicar a variância.
+    /// Números de `texts` que não aparecem no JSON do export (nem no prompt), com tolerância de arredondamento.
+    /// Só confere decimais e inteiros com unidade ("12%", "45 bb", "-90bb"): inteiros soltos costumam ser
+    /// contagens, prioridades ou cartas ("T73", set de 77). As únicas contas aceitas são as diferenças real − EV
+    /// (bb e bb/100), que o coach usa ao separar resultado de sorte. Uma regra mais larga (qualquer diferença
+    /// entre dois números do export) aceitava quase todo decimal pequeno, inclusive inventado.
     static func numbersNotFound(in texts: [String], export: CoachExport) -> [String] {
-        let exportNumbers = numbers(in: export.jsonString()).map(\.value)
-        let available = exportNumbers + numbers(in: CoachPrompt.system).map(\.value)
-        let operands = Array(Set(exportNumbers.map(abs).filter { $0 < 100_000 }))
-        func isDifference(_ value: Double) -> Bool {
-            for (i, a) in operands.enumerated() {
-                for b in operands[(i + 1)...] where abs(abs(a - b) - value) <= 0.051 { return true }
-            }
-            return false
-        }
+        let results = export.results
+        var available = numbers(in: export.jsonString()).map(\.value) + numbers(in: CoachPrompt.system).map(\.value)
+        available.append(results.netBB - results.evNetBB)
+        if let real = results.bbPer100, let ev = results.evBBPer100 { available.append(real - ev) }
         var missing: [String] = []
         for text in texts {
             for number in numbers(in: text) where !number.isInteger || number.hasUnit {
                 let value = abs(number.value)
                 if number.isInteger, value <= 10 { continue }
                 let found = available.contains { abs(abs($0) - value) <= max(0.051, abs($0) * 0.005) }
-                if !found, number.isInteger || !isDifference(value), !missing.contains(number.text) { missing.append(number.text) }
+                if !found, !missing.contains(number.text) { missing.append(number.text) }
             }
         }
         return missing
     }
 
     /// Números soltos de um texto: aceita sinal, decimal com ponto ou vírgula, e ignora números colados em
-    /// letras ("3bet", "100bb", "HD123"). O hífen entre dois números é faixa ("43-48"), não sinal.
+    /// letras ("3bet", "HD123"), exceto "bb" ("-90bb"). O hífen entre dois números é faixa ("43-48"), não sinal.
     /// `hasUnit`: seguido de "%" ou "bb" (com ou sem espaço).
     static func numbers(in text: String) -> [(text: String, value: Double, isInteger: Bool, hasUnit: Bool)] {
         let chars = Array(text)
@@ -186,7 +181,9 @@ public enum CoachVerifier {
                 i += 1
                 while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
             }
-            let followedByLetter = i < chars.count && chars[i].isLetter
+            let gluedBB = i + 1 < chars.count && chars[i].lowercased() == "b" && chars[i + 1].lowercased() == "b"
+                && !(i + 2 < chars.count && chars[i + 2].isLetter)
+            let followedByLetter = i < chars.count && chars[i].isLetter && !gluedBB
             guard !precededByWord, !followedByLetter else { continue }
             var literal = String(chars[start..<i])
             let isRange = start > 1 && chars[start - 2].isASCII && chars[start - 2].isNumber

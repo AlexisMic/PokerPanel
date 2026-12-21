@@ -140,8 +140,8 @@ struct CoachVerifierTests {
     }
 
     @Test func extracaoDeNumeros() {
-        let found = CoachVerifier.numbers(in: "3bet 9,4% vs −12.5bb, HD123 e 21-27%; 100bb").map(\.text)
-        #expect(found == ["9,4", "21", "27"])
+        let found = CoachVerifier.numbers(in: "3bet 9,4% vs −12.5bb, HD123 e 21-27%; 100bb; 3bets").map(\.text)
+        #expect(found == ["9,4", "-12.5", "21", "27", "100"])
         #expect(CoachVerifier.numbers(in: "perdeu -3.5 bb").map(\.value) == [-3.5])
         let units = CoachVerifier.numbers(in: "board 873, 45 bb, 12% e 66")
         #expect(units.map(\.hasUnit) == [false, true, true, false])
@@ -149,10 +149,15 @@ struct CoachVerifierTests {
 
     @Test func numerosQueNaoSaoAlucinacao() throws {
         let export = try Self.export(stats: ["vpip": (31.2, 5_000), "3bet": (9.4, 12_000)])
-        // Cartas e contagens soltas, faixa do prompt (BTN 43-48%) e diferença entre dois números do export.
-        let text = "Board 873 e set de 77; RFI do BTN fora de 43-48%; diferença de 21,8 entre VPIP e 3bet; 77 bb inventados"
-        let result = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: text)]), export: export)
-        #expect(result.warnings.contains(.numbersNotFound(["77"])))
+        let variance = String(format: "%.1f", abs(export.results.netBB - export.results.evNetBB))
+        // Cartas e contagens soltas, faixa do prompt (BTN 43-48%) e a diferença real − EV são aceitas.
+        let ok = "Board 873 e set de 77; RFI do BTN fora de 43-48%; \(variance) bb de variância"
+        #expect(CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: ok)]), export: export).warnings.isEmpty)
+        // Diferença qualquer entre dois stats (31,2 − 9,4) e número colado em bb não passam.
+        let bad = "VPIP 31,2% menos 3bet 9,4% dá 21,8; perdeu -777bb"
+        let result = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: bad)]), export: export)
+        #expect(result.warnings.contains(.numbersNotFound(["-777"])))
+        #expect(CoachVerifier.numbersNotFound(in: ["sobra 13,37"], export: export) == ["13,37"])
     }
 
     @Test func leakIncertoNaoViraPreviousLeak() throws {
