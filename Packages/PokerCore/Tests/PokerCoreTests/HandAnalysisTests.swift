@@ -20,7 +20,7 @@ struct HandAnalysisTests {
         ("2h 6d", "Jc 7s 2d", .bottomPair),
         ("Jh 7d", "Jc 7s 2d", .twoPair),
         ("7h 7d", "Jc 7s 2d", .set),
-        ("Ah 7d", "Jc 7s 7d", .trips),
+        ("Ah 7d", "Jc 7s 7h", .trips),
         ("Ah Kd", "Jc Js 2d", .nothing),
         ("Ah Kd", "Jc Js 2d Ad", .topPair),
         ("9h 8d", "Tc 7s 6d", .straight),
@@ -42,6 +42,8 @@ struct HandAnalysisTests {
         // Sequência aberta só do board não é draw do Hero.
         let boardOnly = try #require(HandStrength(hole: cards("2c 2d"), board: cards("9h 8s 7c")))
         #expect(!boardOnly.draws.contains(.openEnded))
+        // Carta repetida é recusada.
+        #expect(HandStrength(hole: cards("Ah 7d"), board: cards("Jc 7s 7d")) == nil)
         // No river não há draw.
         #expect(HandStrength(hole: cards("Ah 5h"), board: cards("Kh 9h 2c 3d 4s"))?.draws.isEmpty == true)
     }

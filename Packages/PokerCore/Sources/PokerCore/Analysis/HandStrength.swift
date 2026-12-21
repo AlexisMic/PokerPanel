@@ -53,9 +53,10 @@ public struct HandStrength: Hashable, Sendable {
     /// Flush draw ou sequência aberta: mão que continua por equity.
     public var hasStrongDraw: Bool { draws.contains(.flushDraw) || draws.contains(.openEnded) }
 
-    /// `nil` sem duas cartas ou sem flop.
+    /// `nil` sem duas cartas, sem flop ou com carta repetida.
     public init?(hole: [Card], board: [Card]) {
-        guard hole.count == 2, (3...5).contains(board.count) else { return nil }
+        guard hole.count == 2, (3...5).contains(board.count), Set(hole + board).count == hole.count + board.count
+        else { return nil }
         let value = HandEvaluator.evaluate(hole + board)
         let category = HandEvaluator.category(of: value)
         let boardRanks = board.map(\.rank)
