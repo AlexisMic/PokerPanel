@@ -45,7 +45,7 @@ struct CoachAnalyzedMark: View {
     }
 
     static var explanation: String {
-        String(localized: "Analyzed by the AI coach. Right-click the session and choose Open Analysis to read the report.")
+        String(localized: "Analyzed by the AI coach. Open the session to read the report.")
     }
 }
 

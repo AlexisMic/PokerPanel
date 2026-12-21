@@ -108,7 +108,7 @@ struct RootView: View {
     }
 
     /// macOS: sidebar + detail. iOS: `TabView` adaptável (tab bar no iPhone, sidebar no iPad),
-    /// cada aba com a própria pilha de navegação para o replayer e os relatórios do coach.
+    /// cada aba com a própria pilha de navegação para o replayer, a tela da sessão e os relatórios do coach.
     @ViewBuilder
     private var navigation: some View {
         #if os(macOS)
@@ -136,9 +136,14 @@ struct RootView: View {
                 .padding()
             }
         } detail: {
-            section(selection ?? .dashboard)
-                .navigationTitle(selection?.title ?? "PokerPanel")
-                .navigationSubtitle(model.periodTitle)
+            // Pilha por seção (o `.id` zera ao trocar de item na barra lateral): a tela da sessão empilha aqui.
+            NavigationStack {
+                section(selection ?? .dashboard)
+                    .navigationTitle(selection?.title ?? "PokerPanel")
+                    .navigationSubtitle(model.periodTitle)
+                    .navigationDestination(for: SessionLink.self) { SessionDetailView(initial: $0.session) }
+            }
+            .id(selection)
         }
         .toolbar { mainToolbar }
         #else
@@ -149,6 +154,7 @@ struct RootView: View {
                         section(item)
                             .navigationTitle(item.title)
                             .toolbar { mainToolbar }
+                            .navigationDestination(for: SessionLink.self) { SessionDetailView(initial: $0.session) }
                     }
                 }
             }

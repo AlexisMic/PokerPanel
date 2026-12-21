@@ -11,6 +11,13 @@ struct CoachReport: Codable, Identifiable, Hashable, Sendable {
     let costUSD: Double
     /// Sessão analisada (ID da primeira mão); `nil` em análises de período.
     var sessionKey: String? = nil
+    /// `SessionReanalysis.currentCoachVersion` quando foi gerado; ausente nos relatórios antigos.
+    var coachVersion: Int? = nil
+
+    /// Versão do coach que fez a análise (os antigos são inferidos pelo schema do export).
+    var effectiveCoachVersion: Int {
+        SessionReanalysis.coachVersion(stored: coachVersion, exportSchema: export.schema)
+    }
 
     static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()

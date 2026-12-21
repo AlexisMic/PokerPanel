@@ -11,12 +11,12 @@
         }
       }
     },
-    "Analyzed by the AI coach. Right-click the session and choose Open Analysis to read the report." : {
+    "Analyzed by the AI coach. Open the session to read the report." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analisada pelo coach de IA. Clique com o botão direito na sessão e escolha Abrir análise para ler o relatório."
+            "value" : "Analisada pelo coach de IA. Abra a sessão para ler o relatório."
           }
         }
       }
@@ -4371,6 +4371,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zero"
+          }
+        }
+      }
+    },
+    "All (%lld)" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas (%lld)"
+          }
+        }
+      }
+    },
+    "Analyze Again · %lld new hands" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Analyze Again · %lld new hand"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Analyze Again · %lld new hands"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Analisar de novo · %lld mão nova"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Analisar de novo · %lld mãos novas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Analyze Again · coach updated" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar de novo · coach atualizado"
+          }
+        }
+      }
+    },
+    "Cited by the coach" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Citada pelo coach"
+          }
+        }
+      }
+    },
+    "Cited by the coach (%lld)" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Citadas pelo coach (%lld)"
+          }
+        }
+      }
+    },
+    "Coach analysis" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análise do coach"
+          }
+        }
+      }
+    },
+    "Few hands per session: most stats won't reach the minimum sample. Use them as a hint, not a verdict." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poucas mãos por sessão: a maioria das stats não chega à amostra mínima. Use como pista, não como veredito."
+          }
+        }
+      }
+    },
+    "Hands were imported for this session after the analysis." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foram importadas mãos desta sessão depois da análise."
+          }
+        }
+      }
+    },
+    "Open the session" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a sessão"
+          }
+        }
+      }
+    },
+    "Session stats" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats da sessão"
+          }
+        }
+      }
+    },
+    "The coach was updated (prompt or ranges) after this analysis." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O coach foi atualizado (prompt ou ranges) depois desta análise."
+          }
+        }
+      }
+    },
+    "This session hasn't been analyzed yet. The coach reviews your stats, positions and key hands of the session." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão ainda não foi analisada. O coach revisa suas stats, posições e as mãos-chave da sessão."
+          }
+        }
+      }
+    },
+    "Up to date: no new hands and no coach updates since this analysis." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em dia: nenhuma mão nova e nenhuma atualização do coach desde esta análise."
           }
         }
       }
