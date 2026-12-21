@@ -76,16 +76,14 @@ struct ReplayTableView: View {
                              actionLabel: actionLabel(for: player),
                              highlight: player.isActor ? (player.isHero && heroVerdict != nil ? AnalysisText.color(heroVerdict) : .accentColor) : nil)
                         .position(point(on: felt, angle: angle, scale: 1))
-                }
-
-                // Fichas por cima dos assentos, mais perto do centro (o Hero tem cartas grandes acima da caixa).
-                ForEach(Array(seats.enumerated()), id: \.element.id) { slot, player in
+                    // Fichas por cima dos assentos (zIndex), mais perto do centro; a do Hero fica à direita das
+                    // cartas dele. Um ForEach só: dois ForEach irmãos com os mesmos IDs no ZStack entram em loop.
                     if player.committed.value > 0 {
                         BetChip(text: amount(player.committed))
-                            // Hero: ao lado das cartas, à direita, para não cobrir o pote nem ficar atrás delas.
                             .position(player.isHero
-                                      ? point(on: felt, angle: Self.angle(slot: slot, count: seats.count) - 0.5, scale: 0.8)
-                                      : point(on: felt, angle: Self.angle(slot: slot, count: seats.count), scale: 0.52))
+                                      ? point(on: felt, angle: angle - 0.5, scale: 0.8)
+                                      : point(on: felt, angle: angle, scale: 0.52))
+                            .zIndex(10)
                     }
                 }
             }

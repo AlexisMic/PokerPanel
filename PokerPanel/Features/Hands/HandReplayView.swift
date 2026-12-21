@@ -64,6 +64,8 @@ struct HandReplayView: View {
     }
 
     private func load() async {
+        // Já carregada (a task pode reiniciar sem a mão mudar): não refaz nada.
+        if replay?.handID == handID, analysis?.handID == handID { return }
         replay = nil
         analysis = nil
         failed = false
