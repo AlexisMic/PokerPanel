@@ -27,7 +27,10 @@ public struct HandAnalysis: Hashable, Sendable {
 
     /// Papel da ação na mão.
     public enum Role: String, Hashable, Sendable {
-        case open, isoRaise, threeBet, fourBet, cbet, donkBet, checkRaise, probeBet
+        /// `probeBet`: Hero age primeiro numa street depois de outra pessoa ter a iniciativa.
+        /// `barrel`: segue apostando depois de ter apostado na street anterior.
+        /// `stab`: aposta quando todos deram check antes dele, sem ter a iniciativa.
+        case open, isoRaise, threeBet, fourBet, cbet, donkBet, checkRaise, probeBet, barrel, stab
     }
 
     public enum Note: Hashable, Sendable {
@@ -138,12 +141,16 @@ public struct HandAnalysis: Hashable, Sendable {
 
         let preflopCheck = PreflopClassifier.check(hand, hero: hero)
         var preflopAggressor: String?
+        var previousStreetAggressor: String?
+        var currentStreetAggressor: String?
         var streetContexts: [StreetContext] = []
         var decisions: [Decision] = []
 
         for streetActions in hand.streets.sorted(by: { $0.street < $1.street }) {
             let street = streetActions.street
             if street > .preflop {
+                previousStreetAggressor = currentStreetAggressor
+                currentStreetAggressor = nil
                 collected = collected + committed.values.sum()
                 committed = [:]
             }
@@ -174,6 +181,7 @@ public struct HandAnalysis: Hashable, Sendable {
                         opponents: opponents, isFirstPreflop: street == .preflop && !decisions.contains { $0.street == .preflop },
                         preflopCheck: preflopCheck, raisesThisStreet: raisesThisStreet, betThisStreet: betThisStreet,
                         heroChecked: heroChecked, preflopAggressor: preflopAggressor,
+                        previousStreetAggressor: street == .flop ? preflopAggressor : previousStreetAggressor,
                         closesAction: index == streetActions.actions.count - 1,
                         id: decisions.count, samples: samples)
                     decisions.append(decision)
@@ -190,6 +198,7 @@ public struct HandAnalysis: Hashable, Sendable {
                     betThisStreet = true
                     if action.kind == .raise || street > .preflop { raisesThisStreet += 1 }
                     if street == .preflop { preflopAggressor = action.player }
+                    currentStreetAggressor = action.player
                 }
             }
         }
@@ -201,7 +210,7 @@ public struct HandAnalysis: Hashable, Sendable {
         hand: ParsedHand, hero: String, heroCards: [Card], street: Street, index: Int, action: Action,
         visible: [Card], pot: Cents, toCall: Cents, maxCommitted: Cents, opponents: [String], isFirstPreflop: Bool,
         preflopCheck: PreflopCheck?, raisesThisStreet: Int, betThisStreet: Bool, heroChecked: Bool,
-        preflopAggressor: String?, closesAction: Bool, id: Int, samples: Int
+        preflopAggressor: String?, previousStreetAggressor: String?, closesAction: Bool, id: Int, samples: Int
     ) -> Decision {
         var notes: [Note] = []
         var verdict: Verdict?
@@ -223,7 +232,11 @@ public struct HandAnalysis: Hashable, Sendable {
                     } else if let aggressor = preflopAggressor, aggressor != hero, opponents.contains(aggressor),
                               street == .flop, !hand.actions(on: .flop).prefix(index).contains(where: { $0.player == aggressor }) {
                         .donkBet
-                    } else if street > .flop, preflopAggressor != hero {
+                    } else if street > .flop, previousStreetAggressor == hero {
+                        .barrel
+                    } else if hand.actions(on: street).prefix(index).contains(where: { $0.kind == .check }) {
+                        .stab
+                    } else if street > .flop {
                         .probeBet
                     } else {
                         nil

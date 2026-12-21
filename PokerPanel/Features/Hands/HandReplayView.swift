@@ -29,8 +29,16 @@ struct HandReplayView: View {
                             ScrollView { main(replay, width: mainWidth - 32).padding(16) }
                                 .frame(width: mainWidth)
                             Divider()
-                            ScrollView { panel(replay).frame(width: panelWidth - 32).padding(16) }
-                                .frame(width: panelWidth)
+                            ScrollViewReader { proxy in
+                                ScrollView { panel(replay).frame(width: panelWidth - 32).padding(16) }
+                                    .onChange(of: currentDecision(replay)?.id) { _, id in
+                                        guard let id else { return }
+                                        withAnimation(.easeOut(duration: 0.2)) {
+                                            proxy.scrollTo(HandAnalysisPanel.scrollID(id), anchor: .center)
+                                        }
+                                    }
+                            }
+                            .frame(width: panelWidth)
                         }
                     } else {
                         let content = max(width - 32, 200)

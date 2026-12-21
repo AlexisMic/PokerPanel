@@ -68,19 +68,25 @@ struct ReplayTableView: View {
 
                 ForEach(Array(seats.enumerated()), id: \.element.id) { slot, player in
                     let angle = Self.angle(slot: slot, count: seats.count)
-                    let seatPoint = point(on: felt, angle: angle, scale: 1)
-                    if player.committed.value > 0 {
-                        BetChip(text: amount(player.committed))
-                            .position(point(on: felt, angle: angle, scale: 0.58))
-                    }
                     if player.position == .btn {
                         DealerButton()
-                            .position(point(on: felt, angle: angle + 0.32, scale: 0.74))
+                            .position(point(on: felt, angle: angle + 0.5, scale: 0.62))
                     }
-                    SeatView(player: player, amount: amount, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.62,
+                    SeatView(player: player, amount: amount, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.55,
                              actionLabel: actionLabel(for: player),
                              highlight: player.isActor ? (player.isHero && heroVerdict != nil ? AnalysisText.color(heroVerdict) : .accentColor) : nil)
-                        .position(seatPoint)
+                        .position(point(on: felt, angle: angle, scale: 1))
+                }
+
+                // Fichas por cima dos assentos, mais perto do centro (o Hero tem cartas grandes acima da caixa).
+                ForEach(Array(seats.enumerated()), id: \.element.id) { slot, player in
+                    if player.committed.value > 0 {
+                        BetChip(text: amount(player.committed))
+                            // Hero: ao lado das cartas, à direita, para não cobrir o pote nem ficar atrás delas.
+                            .position(player.isHero
+                                      ? point(on: felt, angle: Self.angle(slot: slot, count: seats.count) - 0.5, scale: 0.8)
+                                      : point(on: felt, angle: Self.angle(slot: slot, count: seats.count), scale: 0.52))
+                    }
                 }
             }
         }
@@ -195,7 +201,7 @@ private struct SeatView: View {
                         .padding(.vertical, 2)
                         .background(highlight ?? .accentColor, in: Capsule())
                         .foregroundStyle(.white)
-                        .offset(y: 14)
+                        .offset(y: 20)
                         .fixedSize()
                 }
             }

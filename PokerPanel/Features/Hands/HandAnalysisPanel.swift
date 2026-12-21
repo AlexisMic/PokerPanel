@@ -10,6 +10,9 @@ struct HandAnalysisPanel: View {
     let currentDecision: Int?
     let onSelect: (HandAnalysis.Decision) -> Void
 
+    /// ID de rolagem do cartão da decisão (para o replayer rolar até a decisão atual).
+    static func scrollID(_ decision: Int) -> String { "decision-\(decision)" }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
@@ -72,6 +75,7 @@ private struct StreetSection: View {
                 .foregroundStyle(.secondary)
             ForEach(decisions) { decision in
                 DecisionCard(decision: decision, amount: amount, isCurrent: decision.id == currentDecision)
+                    .id(HandAnalysisPanel.scrollID(decision.id))
                     .contentShape(Rectangle())
                     .onTapGesture { onSelect(decision) }
             }

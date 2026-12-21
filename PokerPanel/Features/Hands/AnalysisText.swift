@@ -88,6 +88,8 @@ enum AnalysisText {
         case .donkBet: String(localized: "Donk bet")
         case .checkRaise: String(localized: "Check-raise")
         case .probeBet: String(localized: "Probe bet")
+        case .barrel: String(localized: "Barrel")
+        case .stab: String(localized: "Bet after checks")
         }
     }
 

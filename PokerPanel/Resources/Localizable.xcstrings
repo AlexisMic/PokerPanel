@@ -5335,6 +5335,26 @@
           }
         }
       }
+    },
+    "Barrel" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barrel"
+          }
+        }
+      }
+    },
+    "Bet after checks" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta após checks"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
