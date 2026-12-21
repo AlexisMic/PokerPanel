@@ -185,8 +185,9 @@ struct HandFilterMenu: View {
         }
     }
 }
+#endif
 
-/// Linha compacta da lista de mãos (iPhone).
+/// Linha compacta da lista de mãos (iPhone e tela da sessão).
 struct HandRowView: View {
     let row: HandRow
 
@@ -223,4 +224,3 @@ struct HandRowView: View {
         }
     }
 }
-#endif

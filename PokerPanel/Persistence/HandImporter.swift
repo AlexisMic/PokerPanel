@@ -52,7 +52,7 @@ struct ProfileData: Sendable, Equatable {
     let months: [Month]
 }
 
-struct SessionSummary: Sendable, Equatable, Identifiable {
+struct SessionSummary: Sendable, Hashable, Identifiable {
     var id: Date { start }
     /// Identificador estável da sessão (ID da primeira mão), usado para ligar a análise do coach.
     let key: String
@@ -468,6 +468,11 @@ actor HandImporter {
             rows = rows.prefix(limit).map { row in records[row.id].map { HandRow(record: $0, includeFacts: true) } ?? row }
         }
         return (Array(rows.prefix(limit)), total)
+    }
+
+    /// Todas as mãos da sessão, em ordem cronológica (sessões não se sobrepõem: o intervalo basta).
+    func sessionHands(_ session: SessionSummary) throws -> [HandRow] {
+        try hands(in: session.start...session.end, filter: HandFilter(), limit: .max).rows.reversed()
     }
 
     /// Mão completa para o replayer, reparseada do texto bruto.

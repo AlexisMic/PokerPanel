@@ -41,7 +41,12 @@ struct DashboardView: View {
                         Text("No sessions in this period.").foregroundStyle(.secondary)
                     } else {
                         ForEach(model.sessions.prefix(Self.sessionLimit)) { session in
-                            SessionRow(session: session, analyzed: model.report(for: session) != nil)
+                            NavigationLink(value: SessionLink(session: session)) {
+                                SessionRow(session: session, analyzed: model.report(for: session) != nil)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Open the session")
                             Divider()
                         }
                         if model.sessions.count > Self.sessionLimit {

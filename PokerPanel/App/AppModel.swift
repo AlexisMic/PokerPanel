@@ -509,7 +509,8 @@ final class AppModel {
                 }
             }
             let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: label, export: export,
-                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD, sessionKey: sessionKey)
+                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD, sessionKey: sessionKey,
+                                     coachVersion: SessionReanalysis.currentCoachVersion)
             try await sharedImporter().saveCoachReport(report)
             coachReports.insert(report, at: 0)
             return report
@@ -541,6 +542,26 @@ final class AppModel {
 
     func report(for session: SessionSummary) -> CoachReport? {
         coachReports.first { $0.sessionKey == session.key }
+    }
+
+    /// Por que a análise da sessão pode ser refeita; `nil` = sem análise ou nada mudou desde ela.
+    func reanalysisReason(for session: SessionSummary) -> SessionReanalysis.Reason? {
+        guard let report = report(for: session) else { return nil }
+        return SessionReanalysis.reason(analyzedHands: report.export.results.hands, currentHands: session.handCount,
+                                        reportVersion: report.effectiveCoachVersion)
+    }
+
+    /// Stats e mãos de uma sessão, para a tela da sessão.
+    func sessionDetail(for session: SessionSummary) async -> SessionDetailData? {
+        do {
+            let importer = await sharedImporter()
+            let dashboard = try await importer.dashboard(in: session.start...session.end)
+            let hands = try await importer.sessionHands(session)
+            return SessionDetailData(snapshot: DashboardSnapshot(counts: dashboard.counts), hands: hands)
+        } catch {
+            errorMessage = String(localized: "Failed to load hands: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     func dismissSessionOffer() {
@@ -643,6 +664,12 @@ extension ReportPeriod {
     }
 
     static let presets: [ReportPeriod] = [.lastPlayedDay, .last7Days, .last30Days, .thisMonth, .thisYear, .all]
+}
+
+struct SessionDetailData: Sendable {
+    let snapshot: DashboardSnapshot
+    /// Em ordem cronológica.
+    let hands: [HandRow]
 }
 
 /// Análise que espera o consentimento do coach.

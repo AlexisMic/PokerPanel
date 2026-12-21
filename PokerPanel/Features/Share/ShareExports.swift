@@ -148,9 +148,9 @@ struct ReportShareCard: View {
                 block("Hand notes") {
                     ForEach(advice.handNotes) { note in
                         HStack(alignment: .top, spacing: 8) {
-                            Text(CoachReportView.verdictLabel(note.verdict))
+                            Text(CoachReportContent.verdictLabel(note.verdict))
                                 .font(.caption.bold())
-                                .foregroundStyle(CoachReportView.verdictColor(note.verdict))
+                                .foregroundStyle(CoachReportContent.verdictColor(note.verdict))
                                 .frame(width: 64, alignment: .leading)
                             VStack(alignment: .leading, spacing: 2) {
                                 if let hand = report.export.keyHands.first(where: { $0.id == note.handID }) {

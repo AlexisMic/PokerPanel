@@ -198,75 +198,89 @@ struct CoachReportView: View {
     let openHand: (String) -> Void
 
     var body: some View {
+        ScrollView {
+            CoachReportContent(report: report, openHand: openHand)
+                .padding(20)
+                .textSelection(.enabled)
+        }
+    }
+}
+
+/// Corpo do relatório, sem rolagem própria: vai no `CoachReportView` e na tela da sessão.
+struct CoachReportContent: View {
+    let report: CoachReport
+    let openHand: (String) -> Void
+    /// A tela da sessão já mostra a data no topo: lá o cabeçalho fica só com o compartilhar.
+    var showsTitle = true
+
+    var body: some View {
         let advice = report.advice
         let verification = CoachVerifier.verify(advice, export: report.export)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    if showsTitle {
                         Text(report.periodLabel).font(.title2.bold())
-                        Spacer()
-                        ShareLink(item: CoachReportShare(report: report), preview: SharePreview(report.periodLabel)) {
-                            Label("Share", systemImage: "square.and.arrow.up")
-                        }
-                        .help("Share this analysis as a PDF")
                     }
-                    AnalysisProfileCard(export: report.export)
-                    Text(advice.summary)
-                    Label(advice.sampleWarning, systemImage: "chart.bar.doc.horizontal")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Label(advice.resultVsLuck, systemImage: "dice").font(.callout).foregroundStyle(.secondary)
+                    Spacer()
+                    ShareLink(item: CoachReportShare(report: report), preview: SharePreview(report.periodLabel)) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    .help("Share this analysis as a PDF")
                 }
+                AnalysisProfileCard(export: report.export)
+                Text(advice.summary)
+                Label(advice.sampleWarning, systemImage: "chart.bar.doc.horizontal")
+                    .font(.callout).foregroundStyle(.secondary)
+                Label(advice.resultVsLuck, systemImage: "dice").font(.callout).foregroundStyle(.secondary)
+            }
 
-                section("Leaks") {
-                    // Confirmados primeiro, por prioridade; os incertos (contraditos pelos números) vão para o fim.
-                    let leaks = zip(advice.leaks, verification.leakChecks).sorted {
-                        ($0.1.isUncertain ? 1 : 0, $0.0.priority) < ($1.1.isUncertain ? 1 : 0, $1.0.priority)
-                    }
-                    ForEach(Array(leaks.enumerated()), id: \.offset) { _, pair in
-                        leakCard(pair.0, check: pair.1)
-                    }
+            section("Leaks") {
+                // Confirmados primeiro, por prioridade; os incertos (contraditos pelos números) vão para o fim.
+                let leaks = zip(advice.leaks, verification.leakChecks).sorted {
+                    ($0.1.isUncertain ? 1 : 0, $0.0.priority) < ($1.1.isUncertain ? 1 : 0, $1.0.priority)
                 }
-
-                if !advice.strengths.isEmpty {
-                    section("Strengths") {
-                        ForEach(advice.strengths, id: \.self) { Label($0, systemImage: "checkmark.circle").foregroundStyle(.green) }
-                    }
+                ForEach(Array(leaks.enumerated()), id: \.offset) { _, pair in
+                    leakCard(pair.0, check: pair.1)
                 }
+            }
 
-                if !verification.validHandNotes.isEmpty {
-                    section("Hand notes") {
-                        ForEach(verification.validHandNotes) { note in
-                            let contradicted = verification.contradictedNoteIDs.contains(note.handID)
-                            HStack(alignment: .top) {
-                                Button(note.handID) { openHand(note.handID) }.linkButtonStyle()
-                                Text(Self.verdictLabel(note.verdict))
-                                    .font(.caption.bold())
-                                    .foregroundStyle(Self.verdictColor(note.verdict))
-                                    .frame(width: 70, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(note.note)
-                                    if contradicted {
-                                        Label("Uncertain: this contradicts the reference range for the preflop decision.",
-                                              systemImage: "questionmark.diamond")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
+            if !advice.strengths.isEmpty {
+                section("Strengths") {
+                    ForEach(advice.strengths, id: \.self) { Label($0, systemImage: "checkmark.circle").foregroundStyle(.green) }
+                }
+            }
+
+            if !verification.validHandNotes.isEmpty {
+                section("Hand notes") {
+                    ForEach(verification.validHandNotes) { note in
+                        let contradicted = verification.contradictedNoteIDs.contains(note.handID)
+                        HStack(alignment: .top) {
+                            Button(note.handID) { openHand(note.handID) }.linkButtonStyle()
+                            Text(Self.verdictLabel(note.verdict))
+                                .font(.caption.bold())
+                                .foregroundStyle(Self.verdictColor(note.verdict))
+                                .frame(width: 70, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(note.note)
+                                if contradicted {
+                                    Label("Uncertain: this contradicts the reference range for the preflop decision.",
+                                          systemImage: "questionmark.diamond")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                 }
                             }
-                            .opacity(contradicted ? 0.7 : 1)
                         }
-                    }
-                }
-
-                section("Plan for the next session") {
-                    ForEach(Array(advice.nextSessionPlan.enumerated()), id: \.offset) { index, item in
-                        Text(verbatim: "\(index + 1). \(item)")
+                        .opacity(contradicted ? 0.7 : 1)
                     }
                 }
             }
-            .padding(20)
-            .textSelection(.enabled)
+
+            section("Plan for the next session") {
+                ForEach(Array(advice.nextSessionPlan.enumerated()), id: \.offset) { index, item in
+                    Text(verbatim: "\(index + 1). \(item)")
+                }
+            }
         }
     }
 

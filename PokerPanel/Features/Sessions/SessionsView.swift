@@ -3,39 +3,17 @@ import SwiftUI
 
 struct SessionsView: View {
     @Environment(AppModel.self) private var model
-    @State private var openReport: CoachReport?
 
     var body: some View {
         List(model.sessions) { session in
-            SessionRow(session: session, analyzed: model.report(for: session) != nil)
-                .contextMenu { actions(for: session) }
-                #if os(iOS)
-                .swipeActions { actions(for: session) }
-                #endif
+            NavigationLink(value: SessionLink(session: session)) {
+                SessionRow(session: session, analyzed: model.report(for: session) != nil)
+            }
         }
         .overlay {
             if model.sessions.isEmpty {
                 ContentUnavailableView("No sessions in this period", systemImage: "calendar")
             }
-        }
-        .sheet(item: $openReport) { report in
-            ReportSheet(report: report) { openReport = nil }
-        }
-    }
-
-    @ViewBuilder
-    private func actions(for session: SessionSummary) -> some View {
-        if let report = model.report(for: session) {
-            Button("Open Analysis", systemImage: "text.bubble") { openReport = report }
-        }
-        if model.hasAPIKey {
-            Button(model.report(for: session) == nil ? "Analyze Session" : "Analyze Again", systemImage: "sparkles") {
-                Task {
-                    await model.analyzeSession(session)
-                    openReport = model.report(for: session)
-                }
-            }
-            .disabled(model.isAdvising || session.handCount == 0)
         }
     }
 }
