@@ -70,7 +70,7 @@ struct ReplayTableView: View {
                     let angle = Self.angle(slot: slot, count: seats.count)
                     if player.position == .btn {
                         DealerButton()
-                            .position(point(on: felt, angle: angle + 0.5, scale: 0.62))
+                            .position(point(on: felt, angle: angle + 0.42, scale: 0.74))
                     }
                     SeatView(player: player, amount: amount, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.55,
                              actionLabel: actionLabel(for: player),
