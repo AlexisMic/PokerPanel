@@ -12,12 +12,13 @@ public enum AnthropicBatches {
 
     /// Um pedido do lote por export, com o mesmo corpo do app menos `stream` e `fallbacks`.
     public static func batchBody(requests: [(customID: String, exportJSON: String, language: CoachLanguage)],
-                                 effort: String = "high") throws -> Data {
+                                 effort: String = "high", maxTokens: Int? = nil) throws -> Data {
         let items: [[String: Any]] = try requests.map { request in
             let body = try AnthropicMessages.coachRequestBody(exportJSON: request.exportJSON, language: request.language, effort: effort)
             guard var params = try JSONSerialization.jsonObject(with: body) as? [String: Any] else { return [:] }
             params.removeValue(forKey: "stream")
             params.removeValue(forKey: "fallbacks")
+            if let maxTokens { params["max_tokens"] = maxTokens }
             return ["custom_id": request.customID, "params": params]
         }
         return try JSONSerialization.data(withJSONObject: ["requests": items], options: [.sortedKeys])

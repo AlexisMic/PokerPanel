@@ -77,6 +77,10 @@ struct CoachEvalTests {
         let english = try #require(((requests[1]["params"] as? [String: Any])?["messages"] as? [[String: Any]])?.first?["content"] as? String)
         #expect(english.contains(CoachLanguage.english.instruction))
         #expect(AnthropicBatches.headers(apiKey: "k")["anthropic-beta"] == nil)
+        #expect(params["max_tokens"] as? Int == 32_000)
+        let small = try AnthropicBatches.batchBody(requests: [("a", export.jsonString(), .portuguese)], maxTokens: 8_000)
+        let smallParams = try #require(((try JSONSerialization.jsonObject(with: small) as? [String: Any])?["requests"] as? [[String: Any]])?.first?["params"] as? [String: Any])
+        #expect(smallParams["max_tokens"] as? Int == 8_000)
     }
 
     @Test func resultadosERelatorio() throws {

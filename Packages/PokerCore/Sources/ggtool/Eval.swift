@@ -12,7 +12,7 @@ enum EvalCommand {
           escolhe 10 sessões/períodos do histórico (editável depois)
       ggtool eval build --manifest <manifest.json> --dir <pasta> <histórico...>
           gera <pasta>/exports/<id>.json com o mesmo export que o app manda ao coach
-      ggtool eval run --dir <pasta> --tag <nome> [--effort high] [--dry-run]
+      ggtool eval run --dir <pasta> --tag <nome> [--effort high] [--max-tokens 32000] [--dry-run]
           manda os exports num lote (ANTHROPIC_API_KEY), espera terminar e grava <pasta>/runs/<nome>/
           --dry-run só grava o corpo do lote, sem chamar a API
       ggtool eval fetch --dir <pasta> --tag <nome>
@@ -148,7 +148,8 @@ enum EvalCommand {
         let items = try exports(in: dir)
         let body = try AnthropicBatches.batchBody(
             requests: items.map { ($0.entry.id, $0.export.jsonString(), CoachLanguage(rawValue: $0.entry.language) ?? .portuguese) },
-            effort: options.values["effort"] ?? "high"
+            effort: options.values["effort"] ?? "high",
+            maxTokens: options.values["max-tokens"].flatMap(Int.init)
         )
         try FileManager.default.createDirectory(at: run, withIntermediateDirectories: true)
         try body.write(to: run.appending(path: "request.json"))
@@ -226,8 +227,11 @@ enum EvalCommand {
     // MARK: Rede
 
     static func apiKey() throws -> String {
-        guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], !key.isEmpty else {
-            throw Failure("defina ANTHROPIC_API_KEY (a mesma chave do app)")
+        let key = (ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { throw Failure("defina ANTHROPIC_API_KEY (a mesma chave do app)") }
+        guard key.allSatisfy({ $0.isASCII && !$0.isWhitespace }) else {
+            throw Failure("a chave tem espaços ou caracteres invisíveis; cole de novo")
         }
         return key
     }
