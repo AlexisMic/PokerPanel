@@ -130,6 +130,28 @@ struct StakeTierTests {
         #expect(try JSONDecoder().decode(CoachExport.self, from: Data(mixed.jsonString().utf8)) == mixed)
     }
 
+    /// O prompt é igual em qualquer limite: faixas e notas do pool só no export.
+    @Test func promptNaoCitaLimiteNemFaixa() throws {
+        #expect(!CoachPrompt.system.contains("NL"))
+        for benchmark in ["21-27", "17-23", "52-65", "45-57", "52-59"] {
+            #expect(!CoachPrompt.system.contains(benchmark))
+        }
+        #expect(Set(StakeTier.allCases.map(\.poolNote)).count == StakeTier.allCases.count)
+        let single = Self.export([Self.nl10: Self.counts(hands: 800), Self.nl25: Self.counts(hands: 200)])
+        #expect(single.poolNotes == [StakeTier.low.poolNote])
+        let mixed = Self.export([Self.nl10: Self.counts(hands: 800), Self.nl200: Self.counts(hands: 200)])
+        #expect(mixed.poolNotes == [StakeTier.low.poolNote, StakeTier.high.poolNote])
+    }
+
+    /// Relatório salvo antes do campo continua abrindo.
+    @Test func exportSemNotasDoPoolAbre() throws {
+        let export = Self.export([Self.nl10: Self.counts(hands: 800)])
+        var object = try #require(JSONSerialization.jsonObject(with: Data(export.jsonString().utf8)) as? [String: Any])
+        #expect(object.removeValue(forKey: "poolNotes") != nil)
+        let old = try JSONDecoder().decode(CoachExport.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(old.poolNotes == nil && old.stats == export.stats)
+    }
+
     /// Todo alvo que o export escreve volta igual em números (é dele que o verificador lê).
     @Test(arguments: StakeTier.allCases)
     func alvoDoExportIdaEVolta(tier: StakeTier) throws {

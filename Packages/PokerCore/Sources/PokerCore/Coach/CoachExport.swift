@@ -168,6 +168,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
     public let stakes: String
     /// Schema 4: só quando há mais de um limite (as faixas de `stats` são a mistura deles).
     public let stakeHands: [StakeLine]?
+    /// Tendências dos adversários, uma por faixa de limites do recorte. `nil` em exports de antes do campo.
+    public let poolNotes: [String]?
     public let period: Period
     public let results: Results
     public let stats: [StatLine]
@@ -194,6 +196,7 @@ public struct CoachExport: Codable, Hashable, Sendable {
         let shares = snapshot.reference.stakes
         stakes = (shares.isEmpty ? "NL10" : shares.map(\.stake.name).joined(separator: " + ")) + " 6-max"
         stakeHands = shares.count > 1 ? shares.map { StakeLine(stake: $0.stake.name, hands: $0.hands) } : nil
+        poolNotes = snapshot.reference.tiers.map(\.poolNote)
         period = Period(label: label, start: iso.string(from: start), end: iso.string(from: end))
         results = Results(
             hands: snapshot.hands, sessions: sessions,
