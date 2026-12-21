@@ -51,13 +51,15 @@ public struct PreflopCheck: Codable, Hashable, Sendable {
 }
 
 public enum PreflopClassifier {
-    /// Faixa de stack do Hero (em bb) em que os ranges de 100bb valem.
-    static let stackRange = 60.0...150.0
+    /// Faixa de stack do Hero (em bb) em que os ranges de 100bb valem. No RFI o range quase não muda até 200bb
+    /// (e quem joga fundo tem os maiores potes nessa faixa); contra open, o limite fica em 150bb.
+    static let stackRange = 60.0...200.0
+    static let vsOpenStackRange = 60.0...150.0
     /// Opens maiores que isso (em bb) ficam fora: os ranges supõem 2-3bb.
     static let maxOpenBB = 4.0
 
     /// `nil` quando o spot não é coberto na v1: potes com limp, squeeze, enfrentar 3bet, straddle ou missed
-    /// blind, stack fora de 60-150bb, open acima de 4bb, menos de 3 jogadores, ou sem as cartas do Hero.
+    /// blind, stack fora de 60-200bb no RFI ou de 60-150bb contra open, open acima de 4bb, menos de 3 jogadores, ou sem as cartas do Hero.
     public static func check(_ hand: ParsedHand, hero: String = ParsedHand.heroName) -> PreflopCheck? {
         guard let seat = hand.seats.first(where: { $0.player == hero && $0.isDealtIn }),
               let position = seat.position, hand.tableSize >= 3,
@@ -66,13 +68,15 @@ public enum PreflopClassifier {
               hand.bigBlind.value > 0
         else { return nil }
         let bb = Double(hand.bigBlind.value)
-        guard stackRange.contains(Double(seat.startingStack.value) / bb) else { return nil }
+        let stackBB = Double(seat.startingStack.value) / bb
+        guard stackRange.contains(stackBB) else { return nil }
 
         var raises = 0, limpers = 0, callers = 0
         var opener: String?
         var openTo = 0.0
         for action in hand.actions(on: .preflop) {
             if action.player == hero {
+                if raises > 0, !vsOpenStackRange.contains(stackBB) { return nil }
                 return classify(action, position: position, holeClass: holeClass, raises: raises, limpers: limpers,
                                 callers: callers, opener: opener.flatMap(hand.position(of:)), openToBB: openTo / bb)
             }
