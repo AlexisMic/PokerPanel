@@ -1,7 +1,7 @@
 import PokerCore
 import SwiftUI
 
-/// Selo de sessão analisada: polegar para cima/baixo pelo resultado e, opcionalmente, o valor.
+/// Selo de sessão analisada: seta para cima/baixo (ou igual) pelo resultado e, opcionalmente, o valor.
 struct SessionResultBadge: View {
     let netUSD: Double
     var showsAmount = true
@@ -20,7 +20,7 @@ struct SessionResultBadge: View {
     }
 
     private var symbol: String {
-        netUSD > 0 ? "hand.thumbsup.fill" : netUSD < 0 ? "hand.thumbsdown.fill" : "equal.circle.fill"
+        netUSD > 0 ? "arrow.up.right.circle.fill" : netUSD < 0 ? "arrow.down.right.circle.fill" : "equal.circle.fill"
     }
 
     private var helpText: String {
