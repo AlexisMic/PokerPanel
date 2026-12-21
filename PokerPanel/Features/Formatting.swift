@@ -35,10 +35,20 @@ enum Format {
     }
 
     static func target(_ reading: StatReading) -> String? {
-        guard let target = reading.benchmark?.target else { return nil }
-        switch reading.stat.kind {
-        case .percentage: return String(localized: "\(percent(target.lowerBound)) to \(percent(target.upperBound))", comment: "Benchmark range, e.g. 21% to 27%")
-        case .ratio, .per100: return String(localized: "\(decimal(target.lowerBound)) to \(decimal(target.upperBound))", comment: "Benchmark range, e.g. 21% to 27%")
+        reading.benchmark.map { range($0.target, kind: reading.stat.kind) }
+    }
+
+    /// Faixa de benchmark no formato da stat ("21% a 27%", "2,5 a 3,5").
+    static func range(_ range: ClosedRange<Double>, kind: Stat.Kind) -> String {
+        String(localized: "\(threshold(range.lowerBound, kind: kind)) to \(threshold(range.upperBound, kind: kind))",
+               comment: "Benchmark range, e.g. 21% to 27%")
+    }
+
+    /// Um limite de benchmark sem sinal (porcentagem ou número com uma casa).
+    static func threshold(_ value: Double, kind: Stat.Kind) -> String {
+        switch kind {
+        case .percentage: percent(value)
+        case .ratio, .per100: decimal(value)
         }
     }
 }
