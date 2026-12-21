@@ -4,6 +4,13 @@
 public enum HandFacts {
     public static let version = 3
 
+    /// Mão em que o Hero participou de verdade: pôs fichas por vontade própria (call, bet ou raise em
+    /// qualquer street) ou chegou ao showdown. Só postar blind (ou straddle) e foldar/checar não conta.
+    /// Derivado de fatos que já existem, então não exige subir `version` nem recalcular o histórico.
+    public static func isActive(_ facts: StatCounts) -> Bool {
+        facts["vpip"] > 0 || facts["af_betraise"] > 0 || facts["af_call"] > 0 || facts["wtsd"] > 0
+    }
+
     public static func extract(from hand: ParsedHand, hero: String = ParsedHand.heroName) -> StatCounts {
         var c = StatCounts()
         guard let heroSeat = hand.seats.first(where: { $0.player == hero && $0.isDealtIn }) else { return c }

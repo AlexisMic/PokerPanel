@@ -789,6 +789,26 @@
         }
       }
     },
+    "Active hands only" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só mãos ativas"
+          }
+        }
+      }
+    },
+    "Hands where you put chips in voluntarily (call, bet or raise) or reached showdown. Posting a blind and folding doesn't count." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mãos em que você pôs fichas por vontade própria (call, bet ou raise) ou chegou ao showdown. Postar o blind e foldar não conta."
+          }
+        }
+      }
+    },
     "All-in before the river" : {
       "localizations" : {
         "pt-BR" : {
