@@ -141,15 +141,22 @@ public enum CoachVerifier {
 
     // MARK: Números no texto
 
-    /// Números de `texts` (ignorando inteiros de 0 a 10, que costumam ser contagens e prioridades) que não
-    /// aparecem no JSON do export, com tolerância de arredondamento.
+    /// Números de `texts` que não aparecem no JSON do export (nem no prompt), com tolerância de arredondamento.
+    /// Só confere decimais e inteiros com unidade ("12%", "45 bb", "-90bb"): inteiros soltos costumam ser
+    /// contagens, prioridades ou cartas ("T73", set de 77). As únicas contas aceitas são as diferenças real − EV
+    /// (bb e bb/100), que o coach usa ao separar resultado de sorte. Uma regra mais larga (qualquer diferença
+    /// entre dois números do export) aceitava quase todo decimal pequeno, inclusive inventado.
     static func numbersNotFound(in texts: [String], export: CoachExport) -> [String] {
-        let available = numbers(in: export.jsonString()).map(\.value)
+        let results = export.results
+        var available = numbers(in: export.jsonString()).map(\.value) + numbers(in: CoachPrompt.system).map(\.value)
+        available.append(results.netBB - results.evNetBB)
+        if let real = results.bbPer100, let ev = results.evBBPer100 { available.append(real - ev) }
         var missing: [String] = []
         for text in texts {
-            for number in numbers(in: text) {
-                if number.value == number.value.rounded(), (0...10).contains(abs(number.value)) { continue }
-                let found = available.contains { abs(abs($0) - abs(number.value)) <= max(0.051, abs($0) * 0.005) }
+            for number in numbers(in: text) where !number.isInteger || number.hasUnit {
+                let value = abs(number.value)
+                if number.isInteger, value <= 10 { continue }
+                let found = available.contains { abs(abs($0) - value) <= max(0.051, abs($0) * 0.005) }
                 if !found, !missing.contains(number.text) { missing.append(number.text) }
             }
         }
@@ -157,26 +164,36 @@ public enum CoachVerifier {
     }
 
     /// Números soltos de um texto: aceita sinal, decimal com ponto ou vírgula, e ignora números colados em
-    /// letras ("3bet", "100bb", "HD123").
-    static func numbers(in text: String) -> [(text: String, value: Double)] {
+    /// letras ("3bet", "HD123"), exceto "bb" ("-90bb"). O hífen entre dois números é faixa ("43-48"), não sinal.
+    /// `hasUnit`: seguido de "%" ou "bb" (com ou sem espaço).
+    static func numbers(in text: String) -> [(text: String, value: Double, isInteger: Bool, hasUnit: Bool)] {
         let chars = Array(text)
-        var result: [(String, Double)] = []
+        var result: [(String, Double, Bool, Bool)] = []
         var i = 0
         while i < chars.count {
             guard chars[i].isASCII, chars[i].isNumber else { i += 1; continue }
             let start = i
             let precededByWord = start > 0 && (chars[start - 1].isLetter || chars[start - 1].isNumber || chars[start - 1] == "_")
             while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
+            var isInteger = true
             if i + 1 < chars.count, chars[i] == "." || chars[i] == ",", chars[i + 1].isASCII, chars[i + 1].isNumber {
+                isInteger = false
                 i += 1
                 while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
             }
-            let followedByLetter = i < chars.count && chars[i].isLetter
+            let gluedBB = i + 1 < chars.count && chars[i].lowercased() == "b" && chars[i + 1].lowercased() == "b"
+                && !(i + 2 < chars.count && chars[i + 2].isLetter)
+            let followedByLetter = i < chars.count && chars[i].isLetter && !gluedBB
             guard !precededByWord, !followedByLetter else { continue }
             var literal = String(chars[start..<i])
-            if start > 0, chars[start - 1] == "-" || chars[start - 1] == "−" { literal = "-" + literal }
+            let isRange = start > 1 && chars[start - 2].isASCII && chars[start - 2].isNumber
+            if start > 0, chars[start - 1] == "-" || chars[start - 1] == "−", !isRange { literal = "-" + literal }
+            var j = i
+            while j < chars.count, chars[j] == " " { j += 1 }
+            let rest = String(chars[j..<min(j + 2, chars.count)]).lowercased()
+            let hasUnit = rest.hasPrefix("%") || rest == "bb"
             if let value = Double(literal.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")) {
-                result.append((literal, value))
+                result.append((literal, value, isInteger, hasUnit))
             }
         }
         return result
