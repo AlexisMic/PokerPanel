@@ -27,8 +27,9 @@ extension CoachExport {
         let redFlags = stats.filter {
             $0.id != Stat.bbPer100.id && $0.verdict == "red_flag" && $0.sample >= Self.sampleRedFlagMinimum
         }.count
+        let cuts = line(.bbPer100)?.targetRange ?? PlayerClassifier.standardWinRateCuts
         let level = (results.evBBPer100 ?? results.bbPer100).map {
-            PlayerClassifier.sampleLevel(evBBPer100: $0, redFlags: redFlags)
+            PlayerClassifier.sampleLevel(evBBPer100: $0, redFlags: redFlags, cuts: cuts)
         } ?? .unknown
         return SampleProfile(type: type, level: level, hands: hands, redFlags: redFlags)
     }

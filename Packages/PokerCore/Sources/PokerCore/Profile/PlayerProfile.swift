@@ -95,8 +95,8 @@ public struct ExperienceAssessment: Hashable, Sendable {
 
 /// Classificação determinística do Hero a partir dos `StatCounts` de uma janela de mãos.
 ///
-/// Os limites são o ponto de partida para NL10 6-max descrito no plano da aba Perfil e devem ser calibrados
-/// com o histórico real. Tudo é puro e testável.
+/// Red flags e cortes de winrate vêm da referência do limite jogado (`BenchmarkSet`); o resto é o ponto de
+/// partida descrito no plano da aba Perfil e deve ser calibrado com o histórico real. Tudo é puro e testável.
 public enum PlayerClassifier {
     // MARK: Estilo
 
@@ -146,21 +146,26 @@ public enum PlayerClassifier {
     /// Oportunidades mínimas para um red flag contar no nível (os mínimos do dashboard são bem maiores).
     public static let redFlagMinimumSample = 300
 
-    /// Red flags do benchmark NL10 com amostra suficiente (bb/100 fica de fora: o EV já entra no nível).
-    public static func redFlags(in counts: StatCounts, benchmarks: [String: Benchmark] = Benchmark.nl10) -> [Stat] {
+    /// Winrate de `reg` (piso) e `shark` (teto) em NL10 a NL25.
+    public static let standardWinRateCuts: ClosedRange<Double> = 3...8
+
+    /// Red flags da referência com amostra suficiente (bb/100 fica de fora: o EV já entra no nível).
+    public static func redFlags(in counts: StatCounts, reference: BenchmarkSet = .standard) -> [Stat] {
         Stat.v0.filter { stat in
             guard stat.id != Stat.bbPer100.id,
                   stat.sampleSize(in: counts) >= redFlagMinimumSample,
                   let value = stat.value(in: counts),
-                  let benchmark = benchmarks[stat.id] else { return false }
+                  let benchmark = reference[stat] else { return false }
             return benchmark.verdict(for: value) == .redFlag
         }
     }
 
     /// - Parameter stdDevPer100: desvio padrão do resultado em bb/100 medido na amostra, se o chamador tiver.
-    public static func experience(for counts: StatCounts, stdDevPer100: Double? = nil) -> ExperienceAssessment {
+    public static func experience(for counts: StatCounts, stdDevPer100: Double? = nil,
+                                  reference: BenchmarkSet = .standard) -> ExperienceAssessment {
         let hands = counts["hands"]
-        let flags = redFlags(in: counts)
+        let flags = redFlags(in: counts, reference: reference)
+        let cuts = reference.winRateCuts
         guard hands >= minimumHandsForExperience else {
             return ExperienceAssessment(level: .unknown, hands: hands, evBBPer100: nil, evInterval: nil, redFlags: flags,
                                         toNextLevel: [.moreHands(atLeast: minimumHandsForExperience)])
@@ -168,44 +173,47 @@ public enum PlayerClassifier {
         let ev = counts.sum("ev_net_bb") / Double(hands) * 100
         let margin = 1.96 * (stdDevPer100 ?? typicalStdDevPer100) / (Double(hands) / 100).squareRoot()
         let interval = (ev - margin)...(ev + margin)
-        let level = level(ev: ev, lower: interval.lowerBound, redFlags: flags.count, hands: hands)
-        let missing = level.next.map { requirements(for: $0, ev: ev, lower: interval.lowerBound, flags: flags, hands: hands) } ?? []
+        let level = level(ev: ev, lower: interval.lowerBound, redFlags: flags.count, hands: hands, cuts: cuts)
+        let missing = level.next.map { requirements(for: $0, ev: ev, lower: interval.lowerBound, flags: flags, hands: hands, cuts: cuts) } ?? []
         return ExperienceAssessment(level: level, hands: hands, evBBPer100: ev, evInterval: interval, redFlags: flags, toNextLevel: missing)
     }
 
     /// Nível "nesta amostra" (sessão ou período curto): só EV bb/100 e red flags, sem as exigências de volume
     /// e de confiança estatística do Perfil. Descreve como o Hero jogou no recorte, não o nível real dele.
-    public static func sampleLevel(evBBPer100 ev: Double, redFlags: Int) -> PlayerExperience {
-        if ev >= 8 && redFlags == 0 { return .shark }
-        if ev >= 3 && redFlags <= 1 { return .reg }
+    public static func sampleLevel(evBBPer100 ev: Double, redFlags: Int,
+                                   cuts: ClosedRange<Double> = standardWinRateCuts) -> PlayerExperience {
+        if ev >= cuts.upperBound && redFlags == 0 { return .shark }
+        if ev >= cuts.lowerBound && redFlags <= 1 { return .reg }
         if ev < -15 || redFlags >= 5 { return .whale }
         if ev < -5 || redFlags >= 3 { return .fish }
         return .normal
     }
 
-    static func level(ev: Double, lower: Double, redFlags: Int, hands: Int) -> PlayerExperience {
-        if meets(.shark, ev: ev, lower: lower, redFlags: redFlags, hands: hands) { return .shark }
-        if meets(.reg, ev: ev, lower: lower, redFlags: redFlags, hands: hands) { return .reg }
+    static func level(ev: Double, lower: Double, redFlags: Int, hands: Int, cuts: ClosedRange<Double>) -> PlayerExperience {
+        if meets(.shark, ev: ev, lower: lower, redFlags: redFlags, hands: hands, cuts: cuts) { return .shark }
+        if meets(.reg, ev: ev, lower: lower, redFlags: redFlags, hands: hands, cuts: cuts) { return .reg }
         // Red flags limitam o nível, mas só derrubam para peixe quando são muitos: o EV pesa mais.
         if ev < -15 || redFlags >= 5 { return .whale }
         if ev < -5 || redFlags >= 3 { return .fish }
         return .normal
     }
 
-    private static func meets(_ level: PlayerExperience, ev: Double, lower: Double, redFlags: Int, hands: Int) -> Bool {
+    private static func meets(_ level: PlayerExperience, ev: Double, lower: Double, redFlags: Int, hands: Int,
+                              cuts: ClosedRange<Double>) -> Bool {
         switch level {
-        case .shark: ev >= 8 && lower > 0 && redFlags == 0 && hands >= 20_000
-        case .reg: ev >= 3 && redFlags <= 1 && hands >= 10_000
+        case .shark: ev >= cuts.upperBound && lower > 0 && redFlags == 0 && hands >= 20_000
+        case .reg: ev >= cuts.lowerBound && redFlags <= 1 && hands >= 10_000
         case .normal: ev >= -5 && redFlags <= 2
         case .fish: ev >= -15 && redFlags <= 4
         case .whale, .unknown: true
         }
     }
 
-    private static func requirements(for target: PlayerExperience, ev: Double, lower: Double, flags: [Stat], hands: Int) -> [ExperienceRequirement] {
+    private static func requirements(for target: PlayerExperience, ev: Double, lower: Double, flags: [Stat], hands: Int,
+                                     cuts: ClosedRange<Double>) -> [ExperienceRequirement] {
         let (minEV, maxFlags, minHands, needsConfidence): (Double, Int, Int, Bool) = switch target {
-        case .shark: (8, 0, 20_000, true)
-        case .reg: (3, 1, 10_000, false)
+        case .shark: (cuts.upperBound, 0, 20_000, true)
+        case .reg: (cuts.lowerBound, 1, 10_000, false)
         case .normal: (-5, 2, 0, false)
         case .fish: (-15, 4, 0, false)
         case .whale, .unknown: (-.infinity, .max, 0, false)
@@ -229,11 +237,12 @@ public struct PlayerProfile: Hashable, Sendable {
     public let lifetimeType: TypeAssessment
     public let lifetimeExperience: ExperienceAssessment
 
-    public init(recent: StatCounts, lifetime: StatCounts, recentStdDevPer100: Double? = nil, lifetimeStdDevPer100: Double? = nil) {
+    public init(recent: StatCounts, lifetime: StatCounts, recentStdDevPer100: Double? = nil, lifetimeStdDevPer100: Double? = nil,
+                recentReference: BenchmarkSet = .standard, lifetimeReference: BenchmarkSet = .standard) {
         recentType = PlayerClassifier.type(for: recent)
-        recentExperience = PlayerClassifier.experience(for: recent, stdDevPer100: recentStdDevPer100)
+        recentExperience = PlayerClassifier.experience(for: recent, stdDevPer100: recentStdDevPer100, reference: recentReference)
         lifetimeType = PlayerClassifier.type(for: lifetime)
-        lifetimeExperience = PlayerClassifier.experience(for: lifetime, stdDevPer100: lifetimeStdDevPer100)
+        lifetimeExperience = PlayerClassifier.experience(for: lifetime, stdDevPer100: lifetimeStdDevPer100, reference: lifetimeReference)
     }
 
     /// Desvio padrão em bb/100 a partir do resultado (EV) de cada mão em bb.

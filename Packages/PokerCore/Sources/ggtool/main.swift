@@ -33,8 +33,8 @@ var heroHands = 0
 var stats = StatCounts()
 var evHands = 0, evMismatches = 0, replayMismatches = 0
 var evSum = Cents.zero, evActual = Cents.zero
-/// Para `profile`: (data, facts) de cada mão única.
-var profileHands: [(date: Date, facts: StatCounts)] = []
+/// Para `profile`: (data, limite, facts) de cada mão única.
+var profileHands: [(date: Date, stake: Stake, facts: StatCounts)] = []
 let started = Date()
 
 for file in paths.flatMap(textFiles(at:)) {
@@ -58,7 +58,7 @@ for file in paths.flatMap(textFiles(at:)) {
             }
         }
         if command == "stats" || command == "preflop" { stats.merge(HandFacts.extract(from: hand)) }
-        if command == "profile" { profileHands.append((hand.playedAt, HandFacts.extract(from: hand))) }
+        if command == "profile" { profileHands.append((hand.playedAt, Stake(hand), HandFacts.extract(from: hand))) }
         if command == "ev" {
             // Replayer: stacks finais = inicial − investido + coletado.
             if let last = HandReplay(hand: hand).steps.last {
@@ -136,8 +136,12 @@ if command == "profile" {
     let lifetime = sorted.map(\.facts)
     let recent = Array(lifetime.suffix(PlayerProfile.recentWindow))
     func std(_ facts: [StatCounts]) -> Double? { PlayerProfile.stdDevPer100(perHandBB: facts.map { $0.sum("ev_net_bb") }) }
+    func reference(_ hands: ArraySlice<(date: Date, stake: Stake, facts: StatCounts)>) -> BenchmarkSet {
+        BenchmarkSet(countsByStake: Dictionary(grouping: hands, by: \.stake).mapValues { $0.map(\.facts).merged() })
+    }
     let profile = PlayerProfile(recent: recent.merged(), lifetime: lifetime.merged(),
-                                recentStdDevPer100: std(recent), lifetimeStdDevPer100: std(lifetime))
+                                recentStdDevPer100: std(recent), lifetimeStdDevPer100: std(lifetime),
+                                recentReference: reference(sorted.suffix(PlayerProfile.recentWindow)), lifetimeReference: reference(sorted[...]))
     func describe(_ label: String, _ type: TypeAssessment, _ exp: ExperienceAssessment, std: Double?) {
         let pct = { (v: Double?) in v.map { String(format: "%.1f%%", $0 * 100) } ?? "-" }
         print("== \(label): \(type.hands) mãos")
@@ -149,6 +153,7 @@ if command == "profile" {
     }
     describe("últimas \(PlayerProfile.recentWindow)", profile.recentType, profile.recentExperience, std: std(recent))
     describe("histórico", profile.lifetimeType, profile.lifetimeExperience, std: std(lifetime))
+    print("limites: " + reference(sorted[...]).stakes.map { "\($0.stake.name) \($0.hands)" }.joined(separator: ", "))
 }
 let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")

@@ -90,7 +90,7 @@ public enum CoachPrompt {
 
     Referência NL10 6-max (faixa de vencedores): VPIP 21-27, PFR 17-23 (gap VPIP-PFR > 6 é leak passivo), \
     3bet 6-10, fold to 3bet 52-65, 4bet 2-3.5, steal 35-45, BB fold vs steal 45-55, c-bet flop 55-70, \
-    turn 40-55, river 30-45, fold to c-bet flop 40-55, WTSD 26-30, W$SD 50-55, AF 2.5-3.5, bb/100 +3 a +8. \
+    turn 40-55, river 45-57, fold to c-bet flop 40-55, WTSD 26-30, W$SD 52-59, AF 2.5-3.5, bb/100 +3 a +8. \
     RFI aproximado: UTG 14-16%, HJ 18-20%, CO 26-29%, BTN 43-48%, SB 38-45% (raise ou fold, sem limp). \
     O pool de NL10 folda demais para steals e paga demais pós-flop com mãos fracas.
 

@@ -101,7 +101,7 @@ struct RangesTests {
 struct PreflopExportTests {
     @Test func exportLevaPreflopEResumo() throws {
         let export = CoachTests.export(keyHands: CoachTests.hands)
-        #expect(export.schema == 3)
+        #expect(export.schema == CoachExport.schemaVersion)
         let summary = try #require(export.preflopSummary)
         #expect(!summary.isEmpty)
         for line in summary {
