@@ -18,23 +18,32 @@ struct HandReplayView: View {
     var body: some View {
         Group {
             if let replay, replay.steps.indices.contains(stepIndex) {
+                // Larguras explícitas em cada coluna: o conteúdo nunca negocia largura com o GeometryReader
+                // (sem isso o HSplitView e o GeometryReader entram em loop de layout).
                 GeometryReader { geo in
-                    if geo.size.width >= Self.sideBySideWidth {
+                    let width = geo.size.width
+                    if width >= Self.sideBySideWidth {
+                        let panelWidth = min(380, (width * 0.36).rounded())
+                        let mainWidth = width - panelWidth - 1
                         HStack(spacing: 0) {
-                            ScrollView { main(replay).padding(16) }
+                            ScrollView { main(replay, width: mainWidth - 32).padding(16) }
+                                .frame(width: mainWidth)
                             Divider()
-                            ScrollView { panel(replay).padding(16) }
-                                .frame(width: min(380, geo.size.width * 0.36))
+                            ScrollView { panel(replay).frame(width: panelWidth - 32).padding(16) }
+                                .frame(width: panelWidth)
                         }
                     } else {
+                        let content = max(width - 32, 200)
                         ScrollView {
                             VStack(alignment: .leading, spacing: 20) {
-                                main(replay)
+                                main(replay, width: content)
                                 Divider()
                                 panel(replay)
                             }
+                            .frame(width: content)
                             .padding(16)
                         }
+                        .frame(width: width)
                     }
                 }
             } else if failed {
@@ -59,12 +68,14 @@ struct HandReplayView: View {
         stepIndex = 0
         if model.coachReports.isEmpty { await model.loadCoachReports() }
         let hand = result.hand
-        analysis = await Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }.value
+        let computed = await Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }.value
+        guard !Task.isCancelled, computed.handID == handID else { return }
+        analysis = computed
     }
 
     // MARK: Coluna principal
 
-    private func main(_ replay: HandReplay) -> some View {
+    private func main(_ replay: HandReplay, width: CGFloat) -> some View {
         let step = replay.steps[stepIndex]
         let amount = ReplayAmount(bigBlind: replay.bigBlind, inBB: inBB)
         return VStack(alignment: .leading, spacing: 12) {
@@ -82,8 +93,7 @@ struct HandReplayView: View {
             }
 
             ReplayTableView(step: step, amount: amount, heroVerdict: currentDecision(replay)?.verdict)
-                .aspectRatio(1.75, contentMode: .fit)
-                .frame(minHeight: 260)
+                .frame(width: width, height: (width / 1.75).rounded())
                 .padding(.vertical, 18)
 
             HStack(spacing: 8) {
@@ -266,8 +276,10 @@ struct FlowLayout: Layout {
     var spacing: CGFloat = 4
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let width = rows.map(\.width).max() ?? 0
+        let available = proposal.width ?? .infinity
+        let rows = arrange(width: available, subviews: subviews)
+        // Ocupa a largura proposta quando ela é finita: o tamanho não depende do conteúdo.
+        let width = available.isFinite ? available : (rows.map(\.width).max() ?? 0)
         let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
         return CGSize(width: width, height: height)
     }
