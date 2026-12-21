@@ -4534,6 +4534,797 @@
           }
         }
       }
+    },
+    "Questionable" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questionável"
+          }
+        }
+      }
+    },
+    "Within the reference range for this spot." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dentro do range de referência para este spot."
+          }
+        }
+      }
+    },
+    "Borderline hand: both playing and folding are fine here." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mão limítrofe: jogar ou foldar são aceitáveis aqui."
+          }
+        }
+      }
+    },
+    "Outside the reference range: the standard play is to fold." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fora do range de referência: o padrão aqui é foldar."
+          }
+        }
+      }
+    },
+    "This hand is in the core of the range: folding it gives up value." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta mão está no núcleo do range: foldar abre mão de valor."
+          }
+        }
+      }
+    },
+    "The reference range doesn't use this action here (limp, or flat from the SB): raise or fold." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O range de referência não usa essa ação aqui (limp, ou call no SB): raise ou fold."
+          }
+        }
+      }
+    },
+    "Call with the right price: %@ equity vs %@ needed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call com preço certo: equity de %1$@ contra %2$@ necessários."
+          }
+        }
+      }
+    },
+    "A bit below the price (%@ vs %@ needed), acceptable with implied odds." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um pouco abaixo do preço (%1$@ contra %2$@ necessários), aceitável com odds implícitas."
+          }
+        }
+      }
+    },
+    "Call without the price: %@ equity vs %@ needed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call sem preço: equity de %1$@ contra %2$@ necessários."
+          }
+        }
+      }
+    },
+    "Fold without the price: %@ equity vs %@ needed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold sem preço para pagar: equity de %1$@ contra %2$@ necessários."
+          }
+        }
+      }
+    },
+    "Fold with enough equity to call: %@ vs %@ needed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold com equity suficiente para pagar: %1$@ contra %2$@ necessários."
+          }
+        }
+      }
+    },
+    "Fold with two pair or better while getting the price (%@ vs %@ needed)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold com dois pares ou melhor tendo preço para pagar (%1$@ contra %2$@ necessários)."
+          }
+        }
+      }
+    },
+    "Raise for value: %@ equity against the estimated range." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raise por valor: equity de %@ contra o range estimado."
+          }
+        }
+      }
+    },
+    "Bet for value: %@ equity against the estimated range." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta por valor: equity de %@ contra o range estimado."
+          }
+        }
+      }
+    },
+    "Semi-bluff with a strong draw (%@ equity)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semi-blefe com draw forte (equity de %@)."
+          }
+        }
+      }
+    },
+    "Bluff with %@ equity: it only works if villain folds often." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blefe com equity de %@: só funciona se o vilão foldar com frequência."
+          }
+        }
+      }
+    },
+    "Thin bet: %@ equity against the estimated range." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta fina: equity de %@ contra o range estimado."
+          }
+        }
+      }
+    },
+    "Checked behind on the river with %@ equity: a value bet was likely missed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check atrás no river com equity de %@: provavelmente faltou uma aposta de valor."
+          }
+        }
+      }
+    },
+    "Open raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open raise"
+          }
+        }
+      }
+    },
+    "Iso-raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iso-raise"
+          }
+        }
+      }
+    },
+    "3-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3-bet"
+          }
+        }
+      }
+    },
+    "4-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4-bet"
+          }
+        }
+      }
+    },
+    "C-bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C-bet"
+          }
+        }
+      }
+    },
+    "Donk bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donk bet"
+          }
+        }
+      }
+    },
+    "Check-raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-raise"
+          }
+        }
+      }
+    },
+    "Probe bet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probe bet"
+          }
+        }
+      }
+    },
+    "No made hand" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem mão feita"
+          }
+        }
+      }
+    },
+    "Bottom pair" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom pair"
+          }
+        }
+      }
+    },
+    "Middle pair" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Middle pair"
+          }
+        }
+      }
+    },
+    "Top pair, weak kicker" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top pair, kicker fraco"
+          }
+        }
+      }
+    },
+    "Top pair, good kicker" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top pair, kicker bom"
+          }
+        }
+      }
+    },
+    "Overpair" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overpair"
+          }
+        }
+      }
+    },
+    "Two pair" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dois pares"
+          }
+        }
+      }
+    },
+    "Set" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set"
+          }
+        }
+      }
+    },
+    "Trips" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trinca"
+          }
+        }
+      }
+    },
+    "Straight" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sequência"
+          }
+        }
+      }
+    },
+    "Flush" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flush"
+          }
+        }
+      }
+    },
+    "Full house" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full house"
+          }
+        }
+      }
+    },
+    "Quads" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadra"
+          }
+        }
+      }
+    },
+    "Straight flush" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straight flush"
+          }
+        }
+      }
+    },
+    "flush draw" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flush draw"
+          }
+        }
+      }
+    },
+    "open-ended straight draw" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sequência aberta"
+          }
+        }
+      }
+    },
+    "gutshot" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gutshot"
+          }
+        }
+      }
+    },
+    "raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "raise"
+          }
+        }
+      }
+    },
+    "call" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "call"
+          }
+        }
+      }
+    },
+    "fold" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fold"
+          }
+        }
+      }
+    },
+    "mixed (any reasonable action)" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mista (qualquer ação razoável)"
+          }
+        }
+      }
+    },
+    "Unopened pot, %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pote não aberto, %@"
+          }
+        }
+      }
+    },
+    "%@ vs %@ open" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ contra open do %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · reference: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ · referência: %3$@"
+          }
+        }
+      }
+    },
+    "Preflop spot outside the reference ranges (limped pot, facing a 3-bet, straddle or stack outside 60–200 bb)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spot de pré-flop fora dos ranges de referência (pote com limp, enfrentando 3-bet, straddle ou stack fora de 60–200 bb)."
+          }
+        }
+      }
+    },
+    "Price: needs %@ equity to call" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preço: precisa de %@ de equity para pagar"
+          }
+        }
+      }
+    },
+    "Size: %@ of the pot" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: %@ do pote"
+          }
+        }
+      }
+    },
+    "Equity vs estimated ranges (%lld players): %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity contra os ranges estimados (%1$lld jogadores): %2$@"
+          }
+        }
+      }
+    },
+    "Equity vs estimated range: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity contra o range estimado: %@"
+          }
+        }
+      }
+    },
+    "Against the cards shown at showdown: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contra as cartas mostradas no showdown: %@"
+          }
+        }
+      }
+    },
+    "%@ bb" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bb"
+          }
+        }
+      }
+    },
+    "All-in %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All-in %@"
+          }
+        }
+      }
+    },
+    "Fold" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold"
+          }
+        }
+      }
+    },
+    "Check" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
+    "Call %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call %@"
+          }
+        }
+      }
+    },
+    "Bet %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aposta %@"
+          }
+        }
+      }
+    },
+    "Raise %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raise %@"
+          }
+        }
+      }
+    },
+    "Analysis" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análise"
+          }
+        }
+      }
+    },
+    "Automatic reading: reference ranges preflop, equity against estimated ranges after the flop. A review aid, not a solver." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leitura automática: ranges de referência no pré-flop e equity contra ranges estimados depois do flop. Ajuda para revisar, não é solver."
+          }
+        }
+      }
+    },
+    "Hero made no decision in this hand (walk or no cards)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Hero não tomou nenhuma decisão nesta mão (walk ou sem cartas)."
+          }
+        }
+      }
+    },
+    "Calculating equities…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculando equities…"
+          }
+        }
+      }
+    },
+    "SPR %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPR %@"
+          }
+        }
+      }
+    },
+    "Raise" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raise"
+          }
+        }
+      }
+    },
+    "Call" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call"
+          }
+        }
+      }
+    },
+    "Mixed" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mista"
+          }
+        }
+      }
+    },
+    "Amounts" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores"
+          }
+        }
+      }
+    },
+    "Show amounts in big blinds or dollars" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar valores em big blinds ou em dólar"
+          }
+        }
+      }
+    },
+    "Previous street" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Street anterior"
+          }
+        }
+      }
+    },
+    "Next street" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima street"
+          }
+        }
+      }
+    },
+    "%lld opponents" : {
+      "comment" : "Number of opponents still in the hand",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld opponent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld opponents"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oponente"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oponentes"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

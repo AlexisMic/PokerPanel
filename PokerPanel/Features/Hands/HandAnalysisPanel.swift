@@ -1,0 +1,223 @@
+import PokerCore
+import SwiftUI
+
+/// Painel com a análise de cada decisão do Hero, agrupada por street.
+struct HandAnalysisPanel: View {
+    let analysis: HandAnalysis?
+    let coachNote: CoachAdvice.HandNote?
+    let amount: ReplayAmount
+    /// Decisão do passo atual do replayer.
+    let currentDecision: Int?
+    let onSelect: (HandAnalysis.Decision) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Analysis").font(.title3.bold())
+                Text("Automatic reading: reference ranges preflop, equity against estimated ranges after the flop. A review aid, not a solver.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let coachNote {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Coach", systemImage: "sparkles").font(.caption.bold()).foregroundStyle(.yellow)
+                    Text(verbatim: coachNote.note).font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.yellow.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            }
+
+            if let analysis {
+                if analysis.decisions.isEmpty {
+                    Text("Hero made no decision in this hand (walk or no cards).")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(analysis.streets) { context in
+                    let decisions = analysis.decisions(on: context.street)
+                    if !decisions.isEmpty {
+                        StreetSection(context: context, decisions: decisions, amount: amount,
+                                      currentDecision: currentDecision, onSelect: onSelect)
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Calculating equities…").font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct StreetSection: View {
+    let context: HandAnalysis.StreetContext
+    let decisions: [HandAnalysis.Decision]
+    let amount: ReplayAmount
+    let currentDecision: Int?
+    let onSelect: (HandAnalysis.Decision) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(ReplayText.streetName(context.street)).font(.headline)
+                if !context.board.isEmpty { CardsView(cards: context.board, size: 12) }
+                Spacer()
+            }
+            Text(summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(decisions) { decision in
+                DecisionCard(decision: decision, amount: amount, isCurrent: decision.id == currentDecision)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onSelect(decision) }
+            }
+        }
+    }
+
+    private var summary: String {
+        var parts = [String(localized: "Pot \(amount(context.pot))")]
+        if let spr = context.spr { parts.append(String(localized: "SPR \(Format.decimal(spr))")) }
+        parts.append(String(localized: "\(context.opponents) opponents", comment: "Number of opponents still in the hand"))
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct DecisionCard: View {
+    let decision: HandAnalysis.Decision
+    let amount: ReplayAmount
+    let isCurrent: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: AnalysisText.symbol(decision.verdict))
+                    .foregroundStyle(AnalysisText.color(decision.verdict))
+                Text(verbatim: amount.label(decision.action)).font(.callout.bold())
+                if let role = AnalysisText.roleOf(decision) {
+                    Text(AnalysisText.role(role))
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.quaternary, in: Capsule())
+                }
+                Spacer()
+                if let verdict = decision.verdict {
+                    Text(AnalysisText.verdict(verdict))
+                        .font(.caption.bold())
+                        .foregroundStyle(AnalysisText.color(verdict))
+                }
+            }
+            if let reason = AnalysisText.reason(decision) {
+                Text(reason).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(decision.notes.compactMap(AnalysisText.fact).enumerated()), id: \.offset) { _, line in
+                    Text(verbatim: "• \(line)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let check = AnalysisText.preflopCheck(decision) {
+                PreflopRangeGrid(check: check)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isCurrent ? AnalysisText.color(decision.verdict).opacity(0.12) : Color.secondary.opacity(0.06),
+                    in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            if isCurrent {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(AnalysisText.color(decision.verdict).opacity(0.7), lineWidth: 1.5)
+            }
+        }
+    }
+}
+
+/// Grade 13×13 com o range de referência do spot e a mão do Hero destacada.
+struct PreflopRangeGrid: View {
+    let check: PreflopCheck
+
+    private enum Cell { case raise, raiseMixed, call, callMixed, fold }
+
+    private var cells: (HoleCardClass) -> Cell {
+        switch check.spot {
+        case .rfi:
+            let range = PreflopRanges.rfi(check.position)
+            return { c in
+                range?.core.contains(c) == true ? .raise : range?.borderline.contains(c) == true ? .raiseMixed : .fold
+            }
+        case .vsOpen:
+            let ranges = check.opener.flatMap { PreflopRanges.vsOpen(hero: check.position, opener: $0) }
+            return { c in
+                guard let ranges else { return .fold }
+                if ranges.threeBet.core.contains(c) { return .raise }
+                if ranges.call.core.contains(c) { return .call }
+                if ranges.threeBet.borderline.contains(c) { return .raiseMixed }
+                if ranges.call.borderline.contains(c) { return .callMixed }
+                return .fold
+            }
+        }
+    }
+
+    private static let ranks = Card.Rank.allCases.reversed() as [Card.Rank]
+
+    var body: some View {
+        let classify = cells
+        VStack(alignment: .leading, spacing: 4) {
+            Grid(horizontalSpacing: 1, verticalSpacing: 1) {
+                ForEach(Self.ranks, id: \.self) { row in
+                    GridRow {
+                        ForEach(Self.ranks, id: \.self) { column in
+                            // Acima da diagonal suited (rank da linha maior), abaixo offsuit.
+                            let holeClass = HoleCardClass(high: row, low: column, suited: row > column)
+                            cell(holeClass, classify(holeClass))
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 10) {
+                legend(check.spot == .rfi ? String(localized: "Raise") : String(localized: "3-bet"), color(.raise))
+                if check.spot == .vsOpen { legend(String(localized: "Call"), color(.call)) }
+                legend(String(localized: "Mixed"), color(.raiseMixed))
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func cell(_ holeClass: HoleCardClass, _ kind: Cell) -> some View {
+        let isHero = holeClass.description == check.hand
+        return Text(verbatim: holeClass.description)
+            .font(.system(size: 7, weight: isHero ? .heavy : .medium, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 16)
+            .background(color(kind))
+            .foregroundStyle(kind == .fold ? Color.secondary : Color.white)
+            .overlay {
+                if isHero { Rectangle().strokeBorder(Color.primary, lineWidth: 2) }
+            }
+    }
+
+    private func color(_ kind: Cell) -> Color {
+        switch kind {
+        case .raise: .red.opacity(0.8)
+        case .raiseMixed: .orange.opacity(0.6)
+        case .call: .green.opacity(0.75)
+        case .callMixed: .green.opacity(0.4)
+        case .fold: .secondary.opacity(0.12)
+        }
+    }
+
+    private func legend(_ text: String, _ color: Color) -> some View {
+        HStack(spacing: 3) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
+            Text(verbatim: text)
+        }
+    }
+}

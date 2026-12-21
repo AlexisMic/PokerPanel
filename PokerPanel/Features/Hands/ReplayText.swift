@@ -3,24 +3,25 @@ import PokerCore
 
 /// Frases do replayer no idioma do app. O PokerCore só descreve o evento (`HandReplay.Event`).
 enum ReplayText {
-    static func caption(_ event: HandReplay.Event) -> String {
+    /// `money` formata valores (dólar por padrão; o replayer pode passar big blinds).
+    static func caption(_ event: HandReplay.Event, money: (Cents) -> String = Format.money) -> String {
         switch event {
         case .blinds:
             return String(localized: "Blinds", comment: "Replayer: first step, blinds posted")
         case let .street(street, cards):
             return ([streetName(street)] + cards.map(\.description)).joined(separator: " ")
         case let .action(action):
-            return describe(action)
+            return describe(action, money: money)
         case let .showdown(boards):
             return boards > 1
                 ? String(localized: "Showdown (\(boards) boards)", comment: "Replayer: run it twice/three times")
                 : String(localized: "Showdown", comment: "Replayer step")
         case let .payout(payouts, fees):
             let winners = payouts
-                .map { String(localized: "\($0.player) wins \(Format.money($0.amount))", comment: "Replayer payout: player wins amount") }
+                .map { String(localized: "\($0.player) wins \(money($0.amount))", comment: "Replayer payout: player wins amount") }
                 .formatted(.list(type: .and))
             guard fees.value > 0 else { return winners }
-            return String(localized: "\(winners) · fees \(Format.money(fees))", comment: "Replayer payout followed by rake/jackpot")
+            return String(localized: "\(winners) · fees \(money(fees))", comment: "Replayer payout followed by rake/jackpot")
         }
     }
 
@@ -33,9 +34,9 @@ enum ReplayText {
         }
     }
 
-    static func describe(_ action: Action) -> String {
+    static func describe(_ action: Action, money: (Cents) -> String = Format.money) -> String {
         let player = action.player
-        let amount = Format.money(action.amount)
+        let amount = money(action.amount)
         switch (action.kind, action.isAllIn) {
         case (.fold, _):
             return String(localized: "\(player) folds")
@@ -50,7 +51,7 @@ enum ReplayText {
         case (.bet, true):
             return String(localized: "\(player) bets \(amount) (all-in)")
         case (.raise, let allIn):
-            let total = Format.money(action.toAmount ?? action.amount)
+            let total = money(action.toAmount ?? action.amount)
             return allIn
                 ? String(localized: "\(player) raises to \(total) (all-in)")
                 : String(localized: "\(player) raises to \(total)")

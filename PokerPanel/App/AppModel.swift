@@ -632,9 +632,9 @@ final class AppModel {
     }
 
     /// Replayer e texto bruto da mão.
-    func replay(for id: String) async -> (replay: HandReplay, rawText: String)? {
+    func replay(for id: String) async -> (replay: HandReplay, rawText: String, hand: ParsedHand)? {
         guard let hand = try? await sharedImporter().parsedHand(id: id) else { return nil }
-        return (HandReplay(hand: hand), hand.rawText)
+        return (HandReplay(hand: hand), hand.rawText, hand)
     }
 }
 
