@@ -157,5 +157,7 @@ struct CoachTests {
         let schema = try #require(try JSONSerialization.jsonObject(with: Data(CoachAdvice.jsonSchema.utf8)) as? [String: Any])
         #expect(schema["additionalProperties"] as? Bool == false)
         #expect((schema["required"] as? [String])?.count == 7)
+        let properties = try #require(schema["properties"] as? [String: [String: Any]])
+        #expect(properties["leaks"]?["minItems"] as? Int == 1 && properties["nextSessionPlan"]?["minItems"] as? Int == 1)
     }
 }

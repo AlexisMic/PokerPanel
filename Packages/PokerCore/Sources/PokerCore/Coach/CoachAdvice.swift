@@ -37,6 +37,7 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
     }
 
     /// JSON Schema da resposta. Todos os campos obrigatórios e `additionalProperties: false`.
+    /// `minItems: 1` em leaks e plano impede a resposta toda em branco (1 em 10 na baseline com esforço alto).
     public static let jsonSchema = #"""
     {"type":"object","additionalProperties":false,
      "required":["summary","sampleWarning","resultVsLuck","leaks","strengths","handNotes","nextSessionPlan"],
@@ -44,7 +45,7 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
       "summary":{"type":"string"},
       "sampleWarning":{"type":"string"},
       "resultVsLuck":{"type":"string"},
-      "leaks":{"type":"array","items":{"type":"object","additionalProperties":false,
+      "leaks":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
         "required":["title","leakKey","priority","evidence","fix","handIDs"],
         "properties":{"title":{"type":"string"},"leakKey":{"type":"string","enum":[\#(leakKeyEnum)]},
           "priority":{"type":"integer"},"evidence":{"type":"string"},
@@ -54,7 +55,7 @@ public struct CoachAdvice: Codable, Hashable, Sendable {
         "required":["handID","verdict","note"],
         "properties":{"handID":{"type":"string"},"verdict":{"type":"string","enum":["good","mistake","cooler","variance"]},
           "note":{"type":"string"}}}},
-      "nextSessionPlan":{"type":"array","items":{"type":"string"}}
+      "nextSessionPlan":{"type":"array","minItems":1,"items":{"type":"string"}}
      }}
     """#
 
