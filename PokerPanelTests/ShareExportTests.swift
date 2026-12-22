@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import PokerCore
 import Testing
 @testable import PokerPanel
@@ -34,6 +35,43 @@ struct ShareExportTests {
         let replay = HandReplay(hand: hand)
         let data = try ShareRenderer.png(HandShareCard(replay: replay, stepIndex: replay.steps.count - 1))
         #expect(data.starts(with: Data([0x89, 0x50, 0x4E, 0x47])))
+    }
+
+    /// A mão exportada leva todas as decisões, a nota do coach e nenhum nome de oponente.
+    @Test(arguments: [true, false])
+    func handAnalysisBecomesAPDF(inBB: Bool) throws {
+        let hands = try AppFixtures.sessionFiles.flatMap { AppFixtures.parser.parse(try AppFixtures.text($0)).hands }
+        // O maior pote que o Hero levou até o showdown decidindo no river: passa por todas as partes do PDF.
+        let hand = try #require(hands.filter { hand in
+            hand.shownCards.count >= 2 && hand.shownCards[ParsedHand.heroName] != nil
+                && hand.actions(on: .river).contains { $0.player == ParsedHand.heroName }
+        }.max { $0.pot.total < $1.pot.total })
+        let analysis = HandAnalysis(hand: hand)
+        #expect(!analysis.decisions.isEmpty)
+        let note = try JSONDecoder().decode(CoachAdvice.HandNote.self, from: Data("""
+        {"handID":"\(hand.handID)","verdict":"good","note":"Nota do coach"}
+        """.utf8))
+        let share = HandAnalysisShare(hand: hand, analysis: analysis, coachNote: note, inBB: inBB)
+        let data = try ShareRenderer.pdf(HandAnalysisShareCard(share), colorScheme: .dark)
+        let document = try #require(PDFDocument(data: data))
+        #expect(document.pageCount == 1)
+        let text = try #require(document.string)
+        #expect(text.contains("Nota do coach"))
+        for decision in analysis.decisions {
+            if let verdict = decision.verdict { #expect(text.contains(AnalysisText.verdict(verdict))) }
+        }
+        for seat in hand.seats where seat.player != ParsedHand.heroName {
+            #expect(!text.contains(seat.player.prefix(8)))
+        }
+        if inBB { Attachment.record(Array(data), named: "hand-analysis.pdf") }
+    }
+
+    /// Sem showdown a mesa mostra a última ação, nunca o pagamento (pote zerado).
+    @Test func sharedTableNeverShowsThePayoutStep() throws {
+        for hand in AppFixtures.parser.parse(try AppFixtures.text(AppFixtures.sessionFiles[0])).hands {
+            let step = try #require(HandAnalysisShareCard.tableStep(in: HandReplay(hand: hand)))
+            #expect(step.pot.value > 0)
+        }
     }
 
     @Test func finalPotMatchesTotalPotWithoutUncalledBet() throws {
