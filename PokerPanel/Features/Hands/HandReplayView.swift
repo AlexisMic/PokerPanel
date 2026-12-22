@@ -5,6 +5,7 @@ struct HandReplayView: View {
     let handID: String
     @Environment(AppModel.self) private var model
     @State private var replay: HandReplay?
+    @State private var hand: ParsedHand?
     @State private var analysis: HandAnalysis?
     @State private var rawText = ""
     @State private var stepIndex = 0
@@ -73,6 +74,7 @@ struct HandReplayView: View {
         }
         guard !Task.isCancelled else { return }
         replay = result.replay
+        hand = result.hand
         rawText = result.rawText
         stepIndex = 0
         let computed = await model.analysis(for: result.hand)
@@ -118,7 +120,7 @@ struct HandReplayView: View {
             controls(replay)
 
             StreetTimeline(replay: replay, amount: amount, stepIndex: stepIndex,
-                           verdicts: heroVerdictsByStep(replay)) { stepIndex = $0 }
+                           verdicts: analysis.map(replay.heroVerdicts) ?? [:]) { stepIndex = $0 }
 
             DisclosureGroup("Original text", isExpanded: $showRaw) {
                 ScrollView {
@@ -148,9 +150,19 @@ struct HandReplayView: View {
             Spacer()
             ShareLink(item: HandShare(replay: replay, stepIndex: stepIndex),
                       preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label("Share Image", systemImage: "photo")
             }
             .help("Share this moment of the hand as an image")
+            if let hand, hand.handID == replay.handID, let analysis {
+                ShareLink(item: HandAnalysisShare(hand: hand, analysis: analysis, coachNote: coachNote, inBB: inBB),
+                          preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .help("Share the hand and its analysis as a PDF")
+            } else {
+                Button("Share", systemImage: "square.and.arrow.up") {}
+                    .disabled(true)
+            }
         }
         .labelStyle(.iconOnly)
     }
@@ -159,34 +171,17 @@ struct HandReplayView: View {
         HandAnalysisPanel(analysis: analysis, coachNote: coachNote,
                           amount: ReplayAmount(bigBlind: replay.bigBlind, inBB: inBB),
                           currentDecision: currentDecision(replay)?.id) { decision in
-            let steps = heroSteps(replay)
+            let steps = replay.heroSteps
             if steps.indices.contains(decision.id) { stepIndex = steps[decision.id] }
         }
     }
 
     // MARK: Passos ↔ decisões
 
-    /// Índices dos passos com ação do Hero, na ordem (o n-ésimo corresponde à decisão n da análise).
-    private func heroSteps(_ replay: HandReplay) -> [Int] {
-        replay.steps.filter { step in
-            if case let .action(action) = step.event { action.player == ParsedHand.heroName } else { false }
-        }
-        .map(\.index)
-    }
-
     private func currentDecision(_ replay: HandReplay) -> HandAnalysis.Decision? {
-        guard let analysis, let ordinal = heroSteps(replay).firstIndex(of: stepIndex),
+        guard let analysis, let ordinal = replay.heroSteps.firstIndex(of: stepIndex),
               analysis.decisions.indices.contains(ordinal) else { return nil }
         return analysis.decisions[ordinal]
-    }
-
-    private func heroVerdictsByStep(_ replay: HandReplay) -> [Int: HandAnalysis.Verdict] {
-        guard let analysis else { return [:] }
-        var result: [Int: HandAnalysis.Verdict] = [:]
-        for (ordinal, step) in heroSteps(replay).enumerated() where analysis.decisions.indices.contains(ordinal) {
-            if let verdict = analysis.decisions[ordinal].verdict { result[step] = verdict }
-        }
-        return result
     }
 
     private func streetStarts(_ replay: HandReplay) -> [Int] {
@@ -214,70 +209,6 @@ struct HandReplayView: View {
     private func caption(_ event: HandReplay.Event, amount: ReplayAmount) -> String {
         guard inBB else { return ReplayText.caption(event) }
         return ReplayText.caption(event, money: amount.callAsFunction)
-    }
-}
-
-/// Linha do tempo: uma linha por street com as ações em chips; clicar leva ao passo.
-private struct StreetTimeline: View {
-    let replay: HandReplay
-    let amount: ReplayAmount
-    let stepIndex: Int
-    let verdicts: [Int: HandAnalysis.Verdict]
-    let onSelect: (Int) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Street.allCases, id: \.self) { street in
-                let steps = replay.steps.filter { step in
-                    guard step.street == street, case .action = step.event else { return false }
-                    return true
-                }
-                if !steps.isEmpty {
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(ReplayText.streetName(street)).font(.caption.bold())
-                            if let board = steps.first?.boards.first, !board.isEmpty {
-                                CardsView(cards: board, size: 9)
-                            }
-                        }
-                        .frame(width: 92, alignment: .leading)
-                        FlowLayout(spacing: 4) {
-                            ForEach(steps) { step in chip(step) }
-                        }
-                    }
-                }
-            }
-        }
-        .padding(10)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func chip(_ step: HandReplay.Step) -> some View {
-        guard case let .action(action) = step.event else { return AnyView(EmptyView()) }
-        let isHero = action.player == ParsedHand.heroName
-        let position = replay.steps[0].players.first { $0.name == action.player }?.position?.rawValue ?? "—"
-        let current = step.index == stepIndex
-        let verdict = verdicts[step.index]
-        return AnyView(
-            Button { onSelect(step.index) } label: {
-                HStack(spacing: 3) {
-                    if isHero, let verdict {
-                        Circle().fill(AnalysisText.color(verdict)).frame(width: 6, height: 6)
-                    }
-                    Text(verbatim: isHero ? "\(position) Hero" : position).fontWeight(isHero ? .bold : .semibold)
-                    Text(verbatim: amount.label(action))
-                }
-                .font(.caption)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(current ? Color.accentColor.opacity(0.3) : action.kind == .fold ? Color.clear : Color.secondary.opacity(0.12),
-                            in: Capsule())
-                .overlay(Capsule().strokeBorder(current ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: 1))
-                .foregroundStyle(action.kind == .fold ? .secondary : .primary)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-        )
     }
 }
 
