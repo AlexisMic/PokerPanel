@@ -3444,26 +3444,6 @@
         }
       }
     },
-    "Share this analysis as a PDF" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhar esta análise em PDF"
-          }
-        }
-      }
-    },
-    "Share this moment of the hand as an image" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhar este momento da mão como imagem"
-          }
-        }
-      }
-    },
     "Shark" : {
       "comment" : "Player level: strongest",
       "localizations" : {
@@ -5437,32 +5417,72 @@
         }
       }
     },
-    "Share the hand and its analysis as a PDF" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhar a mão com a análise em PDF"
-          }
-        }
-      }
-    },
-    "Share Image" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhar imagem"
-          }
-        }
-      }
-    },
     "Starting stacks" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stacks iniciais"
+          }
+        }
+      }
+    },
+    "Share PDF…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar PDF…"
+          }
+        }
+      }
+    },
+    "Share Image…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar imagem…"
+          }
+        }
+      }
+    },
+    "Save PDF…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar PDF…"
+          }
+        }
+      }
+    },
+    "Save Image…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar imagem…"
+          }
+        }
+      }
+    },
+    "Copy Image" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar imagem"
+          }
+        }
+      }
+    },
+    "Share or save as PDF or image" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar ou salvar em PDF ou imagem"
           }
         }
       }

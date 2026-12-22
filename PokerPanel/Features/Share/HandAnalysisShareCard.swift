@@ -1,7 +1,7 @@
 import PokerCore
 import SwiftUI
 
-/// PDF de uma mão: resultado, stacks, mesa final, ações por street e o mesmo painel de análise do replayer.
+/// Página de uma mão (PDF ou imagem): resultado, stacks, mesa final, ações por street e o mesmo painel de análise do replayer.
 /// Oponentes só pela posição.
 struct HandAnalysisShareCard: View {
     private let hand: ParsedHand
@@ -56,7 +56,7 @@ struct HandAnalysisShareCard: View {
                 Text(verbatim: (hand.heroNet.value > 0 ? "+" : "") + amount(hand.heroNet))
                     .font(.title2.bold())
                     .foregroundStyle(Color.result(Double(hand.heroNet.value)))
-                if let pot = HandShareCard.finalPot(in: replay) {
+                if let pot = Self.finalPot(in: replay) {
                     Text("Pot \(amount(pot))").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
@@ -83,6 +83,14 @@ struct HandAnalysisShareCard: View {
                 }
             }
         }
+    }
+
+    /// Pote final (prêmios + rake/jackpot, sem o uncalled devolvido), igual ao "Total pot" do arquivo.
+    static func finalPot(in replay: HandReplay) -> Cents? {
+        for case let .payout(payouts, fees) in replay.steps.map(\.event) {
+            return payouts.reduce(fees) { $0 + $1.amount }
+        }
+        return nil
     }
 
     /// Quem levou o pote, pela posição.

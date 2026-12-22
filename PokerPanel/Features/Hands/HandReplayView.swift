@@ -148,23 +148,14 @@ struct HandReplayView: View {
                 .keyboardShortcut(.downArrow, modifiers: [])
             Button("End", systemImage: "forward.end.fill") { stepIndex = replay.steps.count - 1 }
             Spacer()
-            ShareLink(item: HandShare(replay: replay, stepIndex: stepIndex),
-                      preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
-                Label("Share Image", systemImage: "photo")
-            }
-            .help("Share this moment of the hand as an image")
-            if let hand, hand.handID == replay.handID, let analysis {
-                ShareLink(item: HandAnalysisShare(hand: hand, analysis: analysis, coachNote: coachNote, inBB: inBB),
-                          preview: SharePreview(Text(verbatim: "PokerPanel · \(handID)"))) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                }
-                .help("Share the hand and its analysis as a PDF")
-            } else {
-                Button("Share", systemImage: "square.and.arrow.up") {}
-                    .disabled(true)
-            }
+            ShareMenu(document: shareDocument(replay))
         }
         .labelStyle(.iconOnly)
+    }
+
+    private func shareDocument(_ replay: HandReplay) -> HandAnalysisShare? {
+        guard let hand, hand.handID == replay.handID, let analysis else { return nil }
+        return HandAnalysisShare(hand: hand, analysis: analysis, coachNote: coachNote, inBB: inBB)
     }
 
     private func panel(_ replay: HandReplay) -> some View {

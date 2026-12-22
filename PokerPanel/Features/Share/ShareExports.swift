@@ -4,49 +4,109 @@ import PokerCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Compartilhar uma análise (PDF) ou uma mão (PNG), com a marca PokerPanel discreta no rodapé.
+// Exportar uma análise do coach ou uma mão, em PDF ou PNG, com a marca PokerPanel discreta no rodapé.
 // Tudo renderizado no app com `ImageRenderer`; o arquivo só é gerado quando o usuário escolhe o destino.
 
-/// Análise do coach como PDF.
-struct CoachReportShare: Transferable, Sendable {
-    let report: CoachReport
+enum ShareFormat: Sendable, CaseIterable {
+    case pdf, png
 
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .pdf) { item in
-            try await MainActor.run { try ShareRenderer.pdf(ReportShareCard(report: item.report)) }
+    var contentType: UTType {
+        switch self {
+        case .pdf: .pdf
+        case .png: .png
         }
-        .suggestedFileName { "PokerPanel - \(ShareRenderer.fileSafe($0.report.periodLabel)).pdf" }
+    }
+
+    var fileExtension: String {
+        switch self {
+        case .pdf: "pdf"
+        case .png: "png"
+        }
     }
 }
 
-/// A mão inteira com a análise de cada decisão, como PDF.
-struct HandAnalysisShare: Transferable, Sendable {
+/// O que o `ShareMenu` sabe exportar.
+protocol ShareableDocument: Sendable {
+    /// Nome do arquivo sem extensão.
+    var baseName: String { get }
+    @MainActor func data(_ format: ShareFormat) throws -> Data
+}
+
+extension ShareableDocument {
+    func fileName(_ format: ShareFormat) -> String { "\(ShareRenderer.fileSafe(baseName)).\(format.fileExtension)" }
+}
+
+/// Análise do coach.
+struct CoachReportShare: ShareableDocument {
+    let report: CoachReport
+
+    var baseName: String { "PokerPanel - \(report.periodLabel)" }
+
+    func data(_ format: ShareFormat) throws -> Data {
+        try ShareRenderer.data(ReportShareCard(report: report), format)
+    }
+}
+
+/// A mão inteira com a análise de cada decisão.
+struct HandAnalysisShare: ShareableDocument {
     let hand: ParsedHand
     let analysis: HandAnalysis
     let coachNote: CoachAdvice.HandNote?
     /// Mesma unidade que o usuário está vendo no replayer.
     let inBB: Bool
 
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .pdf) { item in
-            try await MainActor.run { try ShareRenderer.pdf(HandAnalysisShareCard(item), colorScheme: .dark) }
-        }
-        .suggestedFileName { "PokerPanel - \($0.hand.handID).pdf" }
+    var baseName: String { "PokerPanel - \(hand.handID)" }
+
+    func data(_ format: ShareFormat) throws -> Data {
+        try ShareRenderer.data(HandAnalysisShareCard(self), format, colorScheme: .dark)
     }
 }
 
-/// Um momento de uma mão (o passo aberto no replayer) como imagem.
-struct HandShare: Transferable, Sendable {
-    let replay: HandReplay
-    let stepIndex: Int
+/// Arquivos temporários entregues ao sistema. Quem recebe pode ler depois (AirDrop, Mail), então cada um só é
+/// apagado quando outro é gerado mais de um dia depois.
+enum ShareFile {
+    static func write(_ data: Data, name: String,
+                      root: URL = .temporaryDirectory.appending(path: "Share", directoryHint: .isDirectory)) throws -> URL {
+        removeOld(in: root)
+        let folder = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: name)
+        try data.write(to: url, options: .atomic)
+        return url
+    }
 
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .png) { item in
-            try await MainActor.run { try ShareRenderer.png(HandShareCard(replay: item.replay, stepIndex: item.stepIndex)) }
+    private static func removeOld(in root: URL) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        for folder in folders {
+            guard let created = try? folder.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                  created < Date.now.addingTimeInterval(-86_400) else { continue }
+            try? FileManager.default.removeItem(at: folder)
         }
-        .suggestedFileName { "PokerPanel - \($0.replay.handID).png" }
     }
 }
+
+#if os(iOS)
+/// `Transferable` tem um tipo de conteúdo fixo por tipo: um para PDF, outro para imagem.
+struct SharedPDF<Document: ShareableDocument>: Transferable {
+    let document: Document
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .pdf) { item in
+            SentTransferredFile(try ShareFile.write(try await item.document.data(.pdf), name: item.document.fileName(.pdf)))
+        }
+    }
+}
+
+struct SharedImage<Document: ShareableDocument>: Transferable {
+    let document: Document
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .png) { item in
+            SentTransferredFile(try ShareFile.write(try await item.document.data(.png), name: item.document.fileName(.png)))
+        }
+    }
+}
+#endif
 
 enum ShareRenderError: LocalizedError {
     case renderFailed
@@ -57,6 +117,13 @@ enum ShareRenderError: LocalizedError {
 enum ShareRenderer {
     /// Largura de A4 em pontos. A altura acompanha o conteúdo (uma página só, boa para ler no celular).
     static let pageWidth: CGFloat = 595
+
+    static func data<V: View>(_ view: V, _ format: ShareFormat, colorScheme: ColorScheme = .light) throws -> Data {
+        switch format {
+        case .pdf: try pdf(view, colorScheme: colorScheme)
+        case .png: try png(view, colorScheme: colorScheme)
+        }
+    }
 
     static func pdf<V: View>(_ view: V, colorScheme: ColorScheme = .light) throws -> Data {
         let renderer = ImageRenderer(content: printable(view, width: pageWidth, colorScheme: colorScheme))
@@ -77,9 +144,11 @@ enum ShareRenderer {
         return data as Data
     }
 
-    static func png<V: View>(_ view: V, width: CGFloat = 420) throws -> Data {
-        let renderer = ImageRenderer(content: printable(view, width: width))
-        renderer.scale = 3
+    /// A mesma página do PDF, em 2x.
+    static func png<V: View>(_ view: V, colorScheme: ColorScheme = .light) throws -> Data {
+        let renderer = ImageRenderer(content: printable(view, width: pageWidth, colorScheme: colorScheme))
+        renderer.proposedSize = ProposedViewSize(width: pageWidth, height: nil)
+        renderer.scale = 2
         guard let image = renderer.cgImage else { throw ShareRenderError.renderFailed }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil)
@@ -220,82 +289,5 @@ struct ReportShareCard: View {
             Text(title).font(.title3.bold())
             content()
         }
-    }
-}
-
-// MARK: Mão
-
-/// Cartão de uma mão: mesa no passo escolhido, board, pote e o que aconteceu. Oponentes só pela posição.
-struct HandShareCard: View {
-    let replay: HandReplay
-    let stepIndex: Int
-
-    var body: some View {
-        let step = replay.steps[min(max(stepIndex, 0), replay.steps.count - 1)]
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(verbatim: "NL\(replay.bigBlind.value)").font(.headline)
-                Spacer()
-                Text("Pot \(Format.money(displayedPot(step)))").font(.headline).monospacedDigit()
-            }
-            if step.boards.contains(where: { !$0.isEmpty }) {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(step.boards.enumerated()), id: \.offset) { _, board in
-                        HStack(spacing: 4) {
-                            ForEach(0..<5, id: \.self) { i in CardView(card: i < board.count ? board[i] : nil, size: 22) }
-                        }
-                    }
-                }
-            }
-            Text(ReplayText.caption(step.event)).font(.title3.weight(.semibold))
-
-            VStack(spacing: 4) {
-                ForEach(step.players) { player in
-                    HStack {
-                        Text(player.position?.rawValue ?? "—").font(.caption.bold()).frame(width: 36, alignment: .leading)
-                        Text(verbatim: player.isHero ? "Hero" : "")
-                            .fontWeight(.bold)
-                            .frame(width: 44, alignment: .leading)
-                        CardsView(cards: player.cards, size: 14)
-                        Spacer()
-                        if player.committed.value > 0 {
-                            Text(verbatim: Format.money(player.committed)).monospacedDigit().foregroundStyle(.orange)
-                        }
-                        Text(verbatim: stackText(player.stack))
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .fixedSize()
-                            .frame(minWidth: 84, alignment: .trailing)
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(player.isActor ? Color.accentColor.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                    .opacity(player.folded ? 0.4 : 1)
-                }
-            }
-            Divider()
-            ShareBrandFooter()
-        }
-        .padding(20)
-        .foregroundStyle(.black)
-    }
-
-    /// Depois do pagamento o pote do passo é zero; mostra o pote final (prêmios + rake/jackpot, sem o uncalled
-    /// devolvido), igual ao "Total pot" do arquivo.
-    private func displayedPot(_ step: HandReplay.Step) -> Cents {
-        step.pot.value == 0 ? (Self.finalPot(in: replay) ?? step.pot) : step.pot
-    }
-
-    static func finalPot(in replay: HandReplay) -> Cents? {
-        for case let .payout(payouts, fees) in replay.steps.map(\.event) {
-            return payouts.reduce(fees) { $0 + $1.amount }
-        }
-        return nil
-    }
-
-
-    private func stackText(_ stack: Cents) -> String {
-        guard replay.bigBlind.value > 0 else { return Format.money(stack) }
-        return Format.decimal(Double(stack.value) / Double(replay.bigBlind.value)) + " bb"
     }
 }

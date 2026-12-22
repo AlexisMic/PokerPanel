@@ -1,10 +1,11 @@
 import Foundation
+import ImageIO
 import PDFKit
 import PokerCore
 import Testing
 @testable import PokerPanel
 
-/// Arquivos de compartilhamento gerados no app (PDF da análise e PNG da mão).
+/// Arquivos de compartilhamento gerados no app (PDF e imagem da análise e da mão).
 @Suite("Compartilhar análise e mão")
 @MainActor
 struct ShareExportTests {
@@ -30,13 +31,6 @@ struct ShareExportTests {
         #expect(ReportShareCard.handNotes(of: report).map(\.handID) == [hand.handID])
     }
 
-    @Test func handStepBecomesAPNG() throws {
-        let hand = try #require(AppFixtures.parser.parse(try AppFixtures.text(AppFixtures.sessionFiles[0])).hands.first)
-        let replay = HandReplay(hand: hand)
-        let data = try ShareRenderer.png(HandShareCard(replay: replay, stepIndex: replay.steps.count - 1))
-        #expect(data.starts(with: Data([0x89, 0x50, 0x4E, 0x47])))
-    }
-
     /// A mão exportada leva todas as decisões, a nota do coach e nenhum nome de oponente.
     @Test(arguments: [true, false])
     func handAnalysisBecomesAPDF(inBB: Bool) throws {
@@ -52,7 +46,7 @@ struct ShareExportTests {
         {"handID":"\(hand.handID)","verdict":"good","note":"Nota do coach"}
         """.utf8))
         let share = HandAnalysisShare(hand: hand, analysis: analysis, coachNote: note, inBB: inBB)
-        let data = try ShareRenderer.pdf(HandAnalysisShareCard(share), colorScheme: .dark)
+        let data = try share.data(.pdf)
         let document = try #require(PDFDocument(data: data))
         #expect(document.pageCount == 1)
         let text = try #require(document.string)
@@ -63,7 +57,17 @@ struct ShareExportTests {
         for seat in hand.seats where seat.player != ParsedHand.heroName {
             #expect(!text.contains(seat.player.prefix(8)))
         }
-        if inBB { Attachment.record(Array(data), named: "hand-analysis.pdf") }
+        // A imagem é a mesma página do PDF, em 2x.
+        let png = try share.data(.png)
+        let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let page = try #require(document.page(at: 0)).bounds(for: .mediaBox)
+        #expect(CGFloat(image.width) == page.width * 2)
+        #expect(abs(CGFloat(image.height) - page.height * 2) <= 2)
+        if inBB {
+            Attachment.record(Array(data), named: "hand-analysis.pdf")
+            Attachment.record(Array(png), named: "hand-analysis.png")
+        }
     }
 
     /// Sem showdown a mesa mostra a última ação, nunca o pagamento (pote zerado).
@@ -78,10 +82,23 @@ struct ShareExportTests {
         let hands = try AppFixtures.sessionFiles.flatMap { AppFixtures.parser.parse(try AppFixtures.text($0)).hands }
         // "Total pot $4.73" no arquivo; $0.28 de uncalled voltaram para o Hero e não entram.
         let showdown = try #require(hands.first { $0.handID == "HD3163432958" })
-        #expect(HandShareCard.finalPot(in: HandReplay(hand: showdown)) == Cents(473))
+        #expect(HandAnalysisShareCard.finalPot(in: HandReplay(hand: showdown)) == Cents(473))
         // Walk no BB: "Total pot $0.1", com $0.05 de uncalled devolvido.
         let walk = try #require(hands.first { $0.handID == "HD3163432917" })
-        #expect(HandShareCard.finalPot(in: HandReplay(hand: walk)) == Cents(10))
+        #expect(HandAnalysisShareCard.finalPot(in: HandReplay(hand: walk)) == Cents(10))
+    }
+
+    /// O sistema recebe um arquivo de verdade, com nome e extensão certos, e dois envios não se sobrescrevem.
+    @Test func sharedFilesAreWrittenWithTheirNames() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let share = CoachReportShare(report: try CoachReportsTests.report(0))
+        let first = try ShareFile.write(Data("a".utf8), name: share.fileName(.pdf), root: root)
+        let second = try ShareFile.write(Data("b".utf8), name: share.fileName(.pdf), root: root)
+        #expect(first.lastPathComponent == "PokerPanel - Hoje.pdf")
+        #expect(share.fileName(.png) == "PokerPanel - Hoje.png")
+        #expect(try Data(contentsOf: first) == Data("a".utf8))
+        #expect(try Data(contentsOf: second) == Data("b".utf8))
     }
 
     @Test func fileNamesAreSafe() {
