@@ -63,7 +63,17 @@ struct ShareExportTests {
         let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
         let page = try #require(document.page(at: 0)).bounds(for: .mediaBox)
         #expect(CGFloat(image.width) == page.width * 2)
-        #expect(abs(CGFloat(image.height) - page.height * 2) <= 2)
+        #expect(CGFloat(image.height) == page.height * 2)
+        // Fundo até a última linha: altura fracionária deixava um risco transparente embaixo.
+        let lastRow = try #require(image.cropping(to: CGRect(x: 0, y: image.height - 1, width: image.width, height: 1)))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        try pixel.withUnsafeMutableBytes { buffer in
+            let context = try #require(CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                                 space: CGColorSpaceCreateDeviceRGB(),
+                                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(lastRow, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        #expect(pixel[3] == 255)
         if inBB {
             Attachment.record(Array(data), named: "hand-analysis.pdf")
             Attachment.record(Array(png), named: "hand-analysis.png")

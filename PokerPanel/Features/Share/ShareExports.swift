@@ -160,14 +160,25 @@ enum ShareRenderer {
 
     /// Tema e fundo fixos: o arquivo fica igual em qualquer aparelho.
     private static func printable<V: View>(_ view: V, width: CGFloat, colorScheme: ColorScheme = .light) -> some View {
-        view
-            .frame(width: width)
+        WholePointHeight { view.frame(width: width) }
             .background(colorScheme == .dark ? Color(white: 0.13) : .white)
             .environment(\.colorScheme, colorScheme)
     }
 
     nonisolated static func fileSafe(_ name: String) -> String {
         name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined(separator: "-")
+    }
+}
+
+/// Arredonda a altura para cima. Com altura fracionária, a última linha de pixels da imagem fica transparente.
+private struct WholePointHeight: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(proposal) ?? .zero
+        return CGSize(width: size.width, height: size.height.rounded(.up))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: proposal)
     }
 }
 

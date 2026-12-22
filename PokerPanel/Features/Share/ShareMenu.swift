@@ -7,8 +7,8 @@ import AppKit
 
 /// Botão único de exportação: compartilhar, salvar ou copiar o documento, em imagem (primeira opção) ou PDF.
 ///
-/// No macOS o seletor recebe a URL de um arquivo já gravado. Com dados "prometidos" (o `ShareLink` com
-/// `DataRepresentation`) o sistema esconde os serviços que só aceitam arquivos.
+/// No macOS o seletor recebe a URL de um arquivo já gravado: para um PDF só em dados, sem arquivo, o sistema não
+/// oferece nenhum serviço (AirDrop, Mail, Mensagens...).
 struct ShareMenu<Document: ShareableDocument>: View {
     /// `nil` enquanto o documento não está pronto: o botão fica desativado.
     let document: Document?
