@@ -5,9 +5,14 @@ import PokerCore
 let arguments = Array(CommandLine.arguments.dropFirst())
 let command = arguments.first ?? ""
 if command == "eval" { exit(await EvalCommand.run(Array(arguments.dropFirst()))) }
-guard ["parse", "stats", "facts", "ev", "profile", "preflop"].contains(command) else {
-    print("uso: ggtool parse|stats|facts|ev|profile|preflop [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
+if command == "solver-calibration" {
+    SolverCalibration.run(arguments.dropFirst().first ?? "realization", boards: arguments.dropFirst(2).first.flatMap { Int($0) } ?? 12)
+    exit(0)
+}
+guard ["parse", "stats", "facts", "ev", "profile", "preflop", "analyze"].contains(command) else {
+    print("uso: ggtool parse|stats|facts|ev|profile|preflop|analyze [--strict] [--verbose] [--month=AAAA-MM] <arquivo ou pasta>...")
     print("     ggtool eval manifest|build|run|fetch|report ... (ggtool eval para ajuda)")
+    print("     ggtool solver-calibration realization|frequencies [boards]")
     exit(2)
 }
 let monthFilter = arguments.first { $0.hasPrefix("--month=") }.map { String($0.dropFirst("--month=".count)) }
@@ -35,6 +40,8 @@ var evHands = 0, evMismatches = 0, replayMismatches = 0
 var evSum = Cents.zero, evActual = Cents.zero
 /// Para `profile`: (data, limite, facts) de cada mão única.
 var profileHands: [(date: Date, stake: Stake, facts: StatCounts)] = []
+/// Para `analyze`.
+var analyzed: [ParsedHand] = []
 let started = Date()
 
 for file in paths.flatMap(textFiles(at:)) {
@@ -89,6 +96,7 @@ for file in paths.flatMap(textFiles(at:)) {
                 if verbose { print("\(hand.handID) \(ev.street) eq=\(String(format: "%.3f", ev.heroEquity)) ev=\(ev.evNet) real=\(ev.actualNet)") }
             }
         }
+        if command == "analyze" { analyzed.append(hand) }
         if command == "facts" {
             // Uma linha por mão com os contadores do Hero (para depurar definições de stats).
             let facts = HandFacts.extract(from: hand)
@@ -155,6 +163,7 @@ if command == "profile" {
     describe("histórico", profile.lifetimeType, profile.lifetimeExperience, std: std(lifetime))
     print("limites: " + reference(sorted[...]).stakes.map { "\($0.stake.name) \($0.hands)" }.joined(separator: ", "))
 }
+if command == "analyze" { AnalyzeCommand.run(hands: analyzed, arguments: arguments) }
 let elapsed = Date().timeIntervalSince(started)
 print("mãos: \(total)  únicas: \(seen.count)  duplicadas: \(duplicates)  rejeitadas: \(rejected)  com aviso: \(withWarnings)")
 print("Hero: \(heroHands) mãos  resultado \(heroNet)  \(String(format: "%.1f", heroNetBB)) bb  \(String(format: "%.2f", heroHands > 0 ? heroNetBB / Double(heroHands) * 100 : 0)) bb/100")

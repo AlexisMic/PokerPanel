@@ -73,6 +73,69 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let shown: [String: String]
         /// Schema 3: primeira decisão pré-flop contra o range de referência. Ausente em spot não coberto.
         public let preflop: PreflopCheck?
+        /// Schema 5: leitura do app para cada decisão do Hero depois da primeira pré-flop. Ausente sem análise.
+        public let decisions: [DecisionLine]?
+    }
+
+    /// Uma decisão do Hero já lida pelo app (`HandAnalysis`), para o coach não ter que ler a mão no olho.
+    public struct DecisionLine: Codable, Hashable, Sendable {
+        public let street: String
+        /// Ação do Hero: "x", "c5.7", "b21.7", "r13.9", "f".
+        public let action: String
+        /// Mão feita nesse board: "two_pair", "top_pair_weak_kicker"... Ausente no pré-flop.
+        public let made: String?
+        public let draws: [String]?
+        /// Equity (%) contra o range estimado do vilão.
+        public let equity: Double?
+        /// Equity (%) mínima para pagar.
+        public let needed: Double?
+        /// good, fine, questionable ou mistake.
+        public let verdict: String?
+        /// "solver" (equilíbrio heads-up) ou "estimate" (equity e preço).
+        public let source: String
+        /// Só com solver: melhor ação e quanto a do Hero perde para ela, em bb.
+        public let best: String?
+        public let evLossBB: Double?
+
+        init(_ decision: HandAnalysis.Decision, bigBlind: Cents) {
+            let bb = Double(max(bigBlind.value, 1))
+            func amount(_ cents: Cents) -> String { CoachExport.trim(Double(cents.value) / bb) }
+            func snake(_ name: String) -> String {
+                name.reduce(into: "") { $0 += $1.isUppercase ? "_" + $1.lowercased() : String($1) }
+            }
+            street = switch decision.street {
+            case .preflop: "preflop"
+            case .flop: "flop"
+            case .turn: "turn"
+            case .river: "river"
+            }
+            action = switch decision.action.kind {
+            case .fold: "f"
+            case .check: "x"
+            case .call: "c" + amount(decision.action.amount)
+            case .bet: "b" + amount(decision.action.amount)
+            case .raise: "r" + amount(decision.action.toAmount ?? decision.action.amount)
+            }
+            made = decision.strength.map { snake($0.made.rawValue) }
+            draws = decision.strength.flatMap { strength in
+                strength.draws.isEmpty ? nil : HandStrength.Draw.allCases.filter(strength.draws.contains).map { snake($0.rawValue) }
+            }
+            equity = decision.priceEquity.map { CoachExport.round($0 * 100, 1) }
+            needed = decision.potOdds.map { CoachExport.round($0 * 100, 1) }
+            verdict = decision.verdict?.rawValue
+            source = decision.gto == nil ? "estimate" : "solver"
+            best = decision.gto.map { gto in
+                switch gto.best.choice {
+                case .fold: "f"
+                case .check: "x"
+                case .call: "c"
+                case let .bet(to): "b" + amount(to)
+                case let .raise(to): "r" + amount(to)
+                case .allIn: "ai"
+                }
+            }
+            evLossBB = decision.gto.map { CoachExport.round($0.evLoss, 1) }
+        }
     }
 
     /// Schema 3: primeira decisão pré-flop por spot no período. `examples`: mãos-chave com desvio nesse spot.
@@ -185,11 +248,12 @@ public struct CoachExport: Codable, Hashable, Sendable {
     public let scope: Scope?
 
     /// 2: `profile`, `previousLeaks` e `leakKey` na resposta. 3: ranges pré-flop. 4: faixas pelo limite jogado.
-    public static let schemaVersion = 4
+    /// 5: `decisions` nas mãos-chave.
+    public static let schemaVersion = 5
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
-                scope: Scope? = nil) {
+                scope: Scope? = nil, analyses: [String: HandAnalysis] = [:]) {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withFullDate]
         schema = Self.schemaVersion
@@ -237,7 +301,7 @@ public struct CoachExport: Codable, Hashable, Sendable {
         }
         if let gap = snapshot.vpipPfrGap, gap > 6 { flags.append("Gap VPIP-PFR de \(Self.trim(gap)) pontos") }
         self.flags = flags
-        let keyHands = hands.map(Self.keyHand)
+        let keyHands = hands.map { Self.keyHand($0, analysis: analyses[$0.handID]) }
         self.keyHands = keyHands
         let summary = snapshot.preflopSpots.map { spot in
             PreflopSummaryLine(
@@ -265,7 +329,7 @@ public struct CoachExport: Codable, Hashable, Sendable {
 
     // MARK: Mãos
 
-    static func keyHand(_ hand: ParsedHand) -> KeyHand {
+    static func keyHand(_ hand: ParsedHand, analysis: HandAnalysis? = nil) -> KeyHand {
         let bb = Double(hand.bigBlind.value)
         let label: (String) -> String = { player in
             let position = hand.position(of: player)?.rawValue ?? "?"
@@ -334,7 +398,14 @@ public struct CoachExport: Codable, Hashable, Sendable {
             showdown: hand.shownCards.count >= 2,
             line: parts.joined(separator: " | "),
             shown: shown,
-            preflop: PreflopClassifier.check(hand)
+            preflop: PreflopClassifier.check(hand),
+            // A primeira decisão pré-flop já vai em `preflop` quando o spot é coberto.
+            decisions: analysis.map { analysis in
+                analysis.decisions.filter { decision in
+                    decision.reason != nil && !decision.notes.contains { if case .preflop = $0 { true } else { false } }
+                }
+                    .map { DecisionLine($0, bigBlind: hand.bigBlind) }
+            }
         )
     }
 

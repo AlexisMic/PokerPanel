@@ -72,22 +72,12 @@ struct HandAnalysisTests {
         #expect(RangeEquity.equity(hero: cards("Ah Ad"), board: cards("As Ac 2d"), opponents: [ComboRange(try HandRange("AA"))]) == nil)
     }
 
-    @Test func apostaEstreitaORange() throws {
-        let board = cards("Ah 7c 2d")
-        let full = ComboRange(try HandRange("22+, A2s+, KTs+, ATo+, KQo")).removing(board)
-        let top = full.keepingTop(0.3, board: board)
-        #expect(top.totalWeight < full.totalWeight * 0.4)
-        // Sets ficam; ar sai.
-        #expect(top.combos.contains { HoleCardClass(cards: $0.cards)?.description == "77" })
-        #expect(!top.combos.contains { HoleCardClass(cards: $0.cards)?.description == "KQo" })
-    }
-
     // MARK: Mãos reais
 
     @Test func todasAsMaosDosFixtures() {
         var decisions = 0, judged = 0
         for hand in HandFactsTests.hands.values.prefix(250) {
-            let analysis = HandAnalysis(hand: hand, samples: 400)
+            let analysis = HandAnalysis(hand: hand, samples: 400, precision: .fast)
             let heroActions = hand.streets.flatMap(\.actions).filter { $0.player == ParsedHand.heroName }
             #expect(analysis.decisions.count == heroActions.count, "\(hand.handID)")
             #expect(analysis.decisions.map(\.action) == heroActions, "\(hand.handID)")
@@ -182,7 +172,7 @@ struct HandAnalysisTests {
         // Em toda mão com showdown heads-up, a decisão do river com equity vs mostradas é 0, 0.5 ou 1.
         var checked = 0
         for hand in HandFactsTests.hands.values where hand.boards.first?.count == 5 && hand.shownCards.count == 2 {
-            let analysis = HandAnalysis(hand: hand, samples: 300)
+            let analysis = HandAnalysis(hand: hand, samples: 300, precision: .fast)
             for decision in analysis.decisions(on: .river) {
                 for case let .equityVsShown(e) in decision.notes {
                     #expect(e == 0 || e == 0.5 || e == 1, "\(hand.handID)")

@@ -5145,32 +5145,12 @@
         }
       }
     },
-    "Automatic reading: reference ranges preflop, equity against estimated ranges after the flop. A review aid, not a solver." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leitura automática: ranges de referência no pré-flop e equity contra ranges estimados depois do flop. Ajuda para revisar, não é solver."
-          }
-        }
-      }
-    },
     "Hero made no decision in this hand (walk or no cards)." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Hero não tomou nenhuma decisão nesta mão (walk ou sem cartas)."
-          }
-        }
-      }
-    },
-    "Calculating equities…" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calculando equities…"
           }
         }
       }
@@ -5433,6 +5413,121 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite das stats, mãos, sessões e do coach. O Perfil sempre usa todos."
+          }
+        }
+      }
+    },
+    "Matches GTO for the estimated ranges." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De acordo com o GTO para os ranges estimados."
+          }
+        }
+      }
+    },
+    "Close to GTO: loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto do GTO: perde %@ bb em média para a melhor opção."
+          }
+        }
+      }
+    },
+    "Away from GTO: loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longe do GTO: perde %@ bb em média para a melhor opção."
+          }
+        }
+      }
+    },
+    "GTO: %@" : {
+      "comment" : "Solver strategy: actions with their frequencies",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GTO: %@"
+          }
+        }
+      }
+    },
+    "Equity it realizes after the flop (position and playability): %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity que ela realiza depois do flop (posição e jogabilidade): %@"
+          }
+        }
+      }
+    },
+    "check" : {
+      "comment" : "Solver option",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "check"
+          }
+        }
+      }
+    },
+    "all-in" : {
+      "comment" : "Solver option",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all-in"
+          }
+        }
+      }
+    },
+    "bet %@" : {
+      "comment" : "Solver option, with the amount",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aposta %@"
+          }
+        }
+      }
+    },
+    "raise to %@" : {
+      "comment" : "Solver option, with the amount",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "raise para %@"
+          }
+        }
+      }
+    },
+    "Solving the hand…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolvendo a mão…"
+          }
+        }
+      }
+    },
+    "Preflop: reference ranges. Postflop heads-up: GTO solver on the estimated ranges of both players. Three or more players: approximate reading." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pré-flop: ranges de referência. Pós-flop heads-up: solver de GTO sobre os ranges estimados dos dois. Com três ou mais jogadores: leitura aproximada."
           }
         }
       }
