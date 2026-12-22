@@ -215,10 +215,13 @@ public struct HandAnalysis: Hashable, Sendable {
             var betThisStreet = false
             var heroChecked = false
             for (index, action) in streetActions.actions.enumerated() {
-                let maxCommitted = committed.values.max() ?? .zero
                 let mine = committed[action.player] ?? .zero
                 if action.player == hero {
-                    let pot = collected + committed.values.sum()
+                    // Preço pela aposta efetiva: o que passa do stack do Hero não está em jogo para ele.
+                    let limit = mine + (stacks[hero] ?? .zero)
+                    let matched = committed.values.map { min($0, limit) }
+                    let maxCommitted = matched.max() ?? .zero
+                    let pot = collected + matched.sum()
                     let toCall = min(maxCommitted - mine, (stacks[hero] ?? .zero))
                     let opponents = active().filter { $0 != hero }
                     let decision = Self.decide(
@@ -259,8 +262,7 @@ public struct HandAnalysis: Hashable, Sendable {
     /// Se o Hero age depois de `player` no pós-flop (SB e BB agem primeiro).
     private static func isInPosition(_ hand: ParsedHand, hero: String, against player: String?) -> Bool {
         guard let mine = hand.position(of: hero), let player, let other = hand.position(of: player) else { return false }
-        func order(_ position: Position) -> Int { (position.seatOrder + 2) % 6 }
-        return order(mine) > order(other)
+        return mine.postflopOrder > other.postflopOrder
     }
 
     private static func decide(

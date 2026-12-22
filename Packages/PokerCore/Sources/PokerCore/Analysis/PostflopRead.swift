@@ -88,7 +88,7 @@ struct RangeTracker {
            let solved = solve(board: board, actions: actions, seats: [first, second], stacks: stacks, pot: pot) {
             return solved
         }
-        return approximate(board: board, actions: actions, players: players, pot: pot)
+        return approximate(board: board, actions: actions, players: players, stacks: stacks, pot: pot)
     }
 
     // MARK: Heads-up
@@ -191,7 +191,7 @@ struct RangeTracker {
 
     // MARK: Três ou mais jogadores
 
-    private mutating func approximate(board: [Card], actions: [Action], players: [String], pot: Cents) -> [DecisionRead] {
+    private mutating func approximate(board: [Card], actions: [Action], players: [String], stacks: [String: Cents], pot: Cents) -> [DecisionRead] {
         var active = Set(players)
         var reads: [DecisionRead] = []
         var committed: [String: Int64] = [:]
@@ -209,6 +209,9 @@ struct RangeTracker {
             case .call, .bet: to = mine + action.amount.value
             case .raise: to = (action.toAmount ?? action.amount).value
             }
+            // Aposta maior que o stack de todos os outros vale só o que eles podem pagar.
+            let cover = active.filter { $0 != action.player }.map { (stacks[$0] ?? .zero).value }.max() ?? 0
+            to = max(min(to, cover), min(to, mine))
             let base = current + highest - mine
             let fraction = action.isAggressive ? (base > 0 ? Double(to - highest) / Double(base) : 1) : lastFraction
             if let range = ranges[action.player] {

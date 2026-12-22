@@ -75,6 +75,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let preflop: PreflopCheck?
         /// Schema 5: leitura do app para cada decisão do Hero depois da primeira pré-flop. Ausente sem análise.
         public let decisions: [DecisionLine]?
+        /// Schema 5: "ip" ou "oop" num flop heads-up com o Hero. Ausente em multiway ou sem flop.
+        public let postflopPosition: String?
     }
 
     /// Uma decisão do Hero já lida pelo app (`HandAnalysis`), para o coach não ter que ler a mão no olho.
@@ -341,6 +343,9 @@ public struct CoachExport: Codable, Hashable, Sendable {
         var potBefore = Cents.zero
         let board = hand.boards.first ?? []
         var invested: [String: Cents] = [:]
+        var stacks: [String: Cents] = [:], folded = Set<String>()
+        for seat in hand.seats where seat.isDealtIn { stacks[seat.player] = seat.startingStack }
+        for post in hand.posts { stacks[post.player, default: .zero] = stacks[post.player, default: .zero] - post.amount }
         for post in hand.posts { invested[post.player, default: .zero] = invested[post.player, default: .zero] + post.amount }
         for street in hand.streets.sorted(by: { $0.street < $1.street }) where !street.actions.isEmpty {
             var header: String
@@ -354,18 +359,26 @@ public struct CoachExport: Codable, Hashable, Sendable {
             var streetInvested: [String: Cents] = street.street == .preflop ? invested : [:]
             for action in street.actions {
                 let who = label(action.player)
+                let before = streetInvested[action.player] ?? .zero
+                defer { stacks[action.player, default: .zero] = stacks[action.player, default: .zero] - ((streetInvested[action.player] ?? .zero) - before) }
+                // Aposta efetiva: o que nenhum adversário na mão pode pagar volta para quem apostou.
+                let cover = stacks.keys.filter { $0 != action.player && !folded.contains($0) }
+                    .map { (stacks[$0] ?? .zero) + (streetInvested[$0] ?? .zero) }.max() ?? .zero
                 let allIn = action.isAllIn ? " ai" : ""
                 switch action.kind {
-                case .fold: actions.append("\(who) f")
+                case .fold:
+                    actions.append("\(who) f")
+                    folded.insert(action.player)
                 case .check: actions.append("\(who) x")
                 case .call:
                     actions.append("\(who) c\(amount(action.amount))\(allIn)")
                     streetInvested[action.player, default: .zero] = streetInvested[action.player, default: .zero] + action.amount
                 case .bet:
-                    actions.append("\(who) b\(amount(action.amount))\(allIn)")
-                    streetInvested[action.player, default: .zero] = streetInvested[action.player, default: .zero] + action.amount
+                    let to = min(before + action.amount, cover)
+                    actions.append("\(who) b\(amount(to - before))\(allIn)")
+                    streetInvested[action.player] = to
                 case .raise:
-                    let to = action.toAmount ?? action.amount
+                    let to = min(action.toAmount ?? action.amount, cover)
                     actions.append("\(who) r\(amount(to))\(allIn)")
                     streetInvested[action.player] = to
                 }
@@ -405,8 +418,18 @@ public struct CoachExport: Codable, Hashable, Sendable {
                     decision.reason != nil && !decision.notes.contains { if case .preflop = $0 { true } else { false } }
                 }
                     .map { DecisionLine($0, bigBlind: hand.bigBlind) }
-            }
+            },
+            postflopPosition: postflopPosition(hand)
         )
+    }
+
+    static func postflopPosition(_ hand: ParsedHand) -> String? {
+        let folded = Set(hand.actions(on: .preflop).filter { $0.kind == .fold }.map(\.player))
+        let active = hand.seats.filter { $0.isDealtIn && !folded.contains($0.player) }.map(\.player)
+        guard (hand.boards.first?.count ?? 0) >= 3, active.count == 2, active.contains(ParsedHand.heroName),
+              let villain = active.first(where: { $0 != ParsedHand.heroName }),
+              let mine = hand.position(of: ParsedHand.heroName), let other = hand.position(of: villain) else { return nil }
+        return mine.postflopOrder > other.postflopOrder ? "ip" : "oop"
     }
 
     // MARK: Formatação

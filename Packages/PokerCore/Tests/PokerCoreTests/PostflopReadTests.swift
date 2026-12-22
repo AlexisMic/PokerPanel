@@ -13,8 +13,8 @@ struct PostflopReadTests {
     Seat 2: aaaa0002 ($6.47 in chips)
     Seat 3: aaaa0003 ($14.52 in chips)
     Seat 4: aaaa0004 ($10 in chips)
-    Seat 5: aaaa0005 ($13.39 in chips)
-    Seat 6: aaaa0006 ($10.33 in chips)
+    Seat 5: aaaa0005 ($13.44 in chips)
+    Seat 6: aaaa0006 ($10.43 in chips)
     aaaa0005: posts small blind $0.05
     aaaa0006: posts big blind $0.1
     *** HOLE CARDS ***
@@ -40,18 +40,18 @@ struct PostflopReadTests {
     Hero: bets $2.17
     aaaa0005: calls $2.17
     *** RIVER *** [Jc Ac 5d Qh] [5h]
-    aaaa0005: bets $9.1 and is all-in
+    aaaa0005: bets $9.15 and is all-in
     Hero: calls $5.71 and is all-in
-    Uncalled bet ($3.39) returned to aaaa0005
-    aaaa0005: shows [Qs Qd] (a full house, Queens full of Fives)
+    Uncalled bet ($3.44) returned to aaaa0005
+    aaaa0005: shows [Qd As] (two pair, Aces and Queens)
     Hero: shows [Js Ah] (two pair, Aces and Jacks)
     *** SHOWDOWN ***
-    aaaa0005 collected $19.1 from pot
+    aaaa0005 collected $19 from pot
     *** SUMMARY ***
-    Total pot $20.1 | Rake $1 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+    Total pot $20.1 | Rake $1 | Jackpot $0.1 | Bingo $0 | Fortune $0 | Tax $0
     Board [Jc Ac 5d Qh 5h]
     Seat 1: Hero showed [Js Ah] and lost with two pair, Aces and Jacks
-    Seat 5: aaaa0005 (small blind) showed [Qs Qd] and won ($19.1) with a full house, Queens full of Fives
+    Seat 5: aaaa0005 (small blind) showed [Qd As] and won ($19) with two pair, Aces and Queens
 
 
     """
@@ -74,7 +74,10 @@ struct PostflopReadTests {
         let river = try #require(analysis.decisions(on: .river).first)
         let equity = try #require(river.equityVsRange), needed = try #require(river.potOdds)
         #expect((0.2...0.42).contains(equity))
-        #expect(abs(needed - 0.243) < 0.001)
+        // All-in de 91,5 bb contra 57,1 bb: o preço é o da aposta efetiva, 5,71 / 20,10. Era 24,3%, com a aposta inteira.
+        #expect(abs(needed - 0.284) < 0.001)
+        #expect(river.toCall == Cents(571))
+        #expect(river.potBefore == Cents(1439))
 
         // O coach recebe a mão feita certa em cada street.
         let export = CoachExport.keyHand(hand, analysis: analysis)
@@ -83,6 +86,10 @@ struct PostflopReadTests {
         #expect(lines.dropFirst().allSatisfy { $0.made == "two_pair" && $0.source == "solver" })
         #expect(lines.map(\.action) == ["c4.7", "r13.9", "b21.7", "c57.1"])
         #expect(CoachExport.keyHand(hand).decisions == nil)
+        // A linha também: "b57.1 ai", não "b91.5 ai". E o Hero (UTG) age depois do SB.
+        #expect(export.line.contains("SB b57.1 ai, H(UTG) c57.1 ai"))
+        #expect(!export.line.contains("91.5"))
+        #expect(export.postflopPosition == "ip")
     }
 
     @Test func apostaPequenaNaoDerrubaAEquity() throws {
