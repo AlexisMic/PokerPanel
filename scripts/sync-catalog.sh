@@ -1,5 +1,6 @@
 #!/bin/bash
-# Deixa o Localizable.xcstrings igual ao que o Xcode grava no build: comentários do código e ordem das chaves.
+# Põe no Localizable.xcstrings os comentários do código e a ordem de chaves do editor do Xcode.
+# Basta um comentário diferente do código para o build do Xcode regravar e reordenar o arquivo inteiro.
 # Rode no Mac depois de editar o catálogo fora do Xcode. Não marca chaves como stale: o build de Mac não vê as de iOS.
 set -euo pipefail
 cd "$(dirname "$0")/.."
