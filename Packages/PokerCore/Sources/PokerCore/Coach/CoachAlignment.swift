@@ -1,7 +1,7 @@
 extension CoachAdvice {
     /// Resposta ajustada ao que o app calculou, antes de salvar:
-    /// - mão com desvio pré-flop ou decisão `mistake` fica com o selo "mistake" (na avaliação v6 o texto apontava o
-    ///   desvio e o selo dizia "good" ou "variance" em 2 de 160 notas);
+    /// - mão com erro médio ou grave fica com o selo "mistake"; com erro leve ou desvio pré-flop ela só não pode ser
+    ///   "good". Um cooler com um erro leve continua cooler: não foi o erro que decidiu a mão;
     /// - nomes internos do JSON que escaparam para o texto viram palavras.
     public func aligned(with export: CoachExport, language: CoachLanguage) -> CoachAdvice {
         let hands = Dictionary(export.keyHands.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -18,7 +18,7 @@ extension CoachAdvice {
             },
             strengths: strengths.map(clean),
             handNotes: handNotes.map { note in
-                HandNote(handID: note.handID, verdict: hands[note.handID]?.hasMistake == true ? "mistake" : note.verdict,
+                HandNote(handID: note.handID, verdict: hands[note.handID]?.label(for: note.verdict) ?? note.verdict,
                          note: clean(note.note))
             },
             nextSessionPlan: nextSessionPlan.map(clean))
@@ -33,8 +33,11 @@ extension CoachAdvice {
 }
 
 extension CoachExport.KeyHand {
-    /// O app marcou erro em alguma decisão, inclusive na primeira do pré-flop.
-    var hasMistake: Bool {
-        preflop?.verdict.isDeviation == true || decisions?.contains { $0.verdict == HandAnalysis.Verdict.mistake.rawValue } == true
+    /// Selo da mão, dado o que o app calculou e o que o coach respondeu.
+    func label(for verdict: String) -> String {
+        let mistakes = (decisions ?? []).filter { $0.verdict == HandAnalysis.Verdict.mistake.rawValue }
+        if mistakes.contains(where: { $0.severity != HandAnalysis.Severity.minor.rawValue }) { return "mistake" }
+        let hasSmallMistake = !mistakes.isEmpty || preflop?.verdict.isDeviation == true
+        return hasSmallMistake && verdict == "good" ? "mistake" : verdict
     }
 }

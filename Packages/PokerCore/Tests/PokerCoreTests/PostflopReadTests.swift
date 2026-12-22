@@ -153,14 +153,24 @@ struct PostflopReadTests {
     /// O selo da nota acompanha o erro que o app calculou, e nome interno do JSON não chega ao texto.
     @Test func respostaDoCoachSegueOApp() throws {
         let hand = try #require(Fixtures.parser.parse(Self.ajHand).hands.first)
-        let analysis = HandAnalysis(hand: hand, precision: .fast)
+        let analysis = HandAnalysis(hand: hand, precision: SolverPrecision(flopBudget: 25_000, maxIterations: 100, target: 0.005))
         let export = CoachExport(snapshot: .empty, sessions: 1, period: "Hoje", start: .distantPast, end: .distantPast,
                                  keyHands: [hand], analyses: [hand.handID: analysis])
         let advice = CoachAdvice(summary: "Seu luckBB foi -3.", sampleWarning: "", resultVsLuck: "", leaks: [], strengths: [],
                                  handNotes: [.init(handID: hand.handID, verdict: "cooler", note: "n"), .init(handID: "X", verdict: "good", note: "n")],
                                  nextSessionPlan: ["p"])
         let aligned = advice.aligned(with: export, language: .portuguese)
-        #expect(aligned.handNotes.map(\.verdict) == ["mistake", "good"])
+        // Erro leve no pré-flop: cooler continua cooler, mas a mão não pode ser "good".
+        #expect(aligned.handNotes.map(\.verdict) == ["cooler", "good"])
+        let key = try #require(export.keyHands.first)
+        #expect(key.label(for: "good") == "mistake" && key.label(for: "mistake") == "mistake")
+        // Com um erro médio, o selo é sempre "mistake".
+        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(key)) as? [String: Any])
+        var decisions = try #require(object["decisions"] as? [[String: Any]])
+        decisions[0]["severity"] = "moderate"
+        object["decisions"] = decisions
+        let worse = try JSONDecoder().decode(CoachExport.KeyHand.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(worse.label(for: "cooler") == "mistake")
         #expect(aligned.summary == "Seu saldo de sorte foi -3.")
         #expect(advice.aligned(with: export, language: .english).summary.contains("all-in luck"))
     }
