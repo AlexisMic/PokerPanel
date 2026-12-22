@@ -10,11 +10,13 @@ let package = Package(
     ],
     targets: [
         // Domain/, Parser/ e Stats/ são pastas do mesmo target. Só Foundation.
-        .target(name: "PokerCore"),
-        .executableTarget(name: "ggtool", dependencies: ["PokerCore"]),
+        .target(name: "PokerCore", dependencies: ["PokerSolver"]),
+        // Solver de GTO: só cálculo numérico, sem dependências. Otimizado também em debug, onde seria ~50x mais lento.
+        .target(name: "PokerSolver", swiftSettings: [.unsafeFlags(["-Ounchecked"], .when(configuration: .debug))]),
+        .executableTarget(name: "ggtool", dependencies: ["PokerCore", "PokerSolver"]),
         .testTarget(
             name: "PokerCoreTests",
-            dependencies: ["PokerCore"],
+            dependencies: ["PokerCore", "PokerSolver"],
             resources: [.copy("Fixtures")]
         ),
     ]

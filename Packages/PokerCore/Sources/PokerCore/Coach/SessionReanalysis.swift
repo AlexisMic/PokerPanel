@@ -6,7 +6,8 @@ public enum SessionReanalysis {
     /// Versão do coach: prompt, schema da resposta, export e ranges. Suba quando uma mudança justificar
     /// pagar de novo pelas análises de sessão já feitas (o botão "Analisar de novo" volta a ligar em todas).
     /// 1 = schema 3 do export (ranges pré-flop), prompt e verificador de dezembro de 2026.
-    public static let currentCoachVersion = 1
+    /// 2 = schema 5 (leitura de cada decisão pelo solver e mão feita calculada).
+    public static let currentCoachVersion = 2
 
     public enum Reason: Equatable, Sendable {
         /// Mãos importadas para a sessão depois da análise.

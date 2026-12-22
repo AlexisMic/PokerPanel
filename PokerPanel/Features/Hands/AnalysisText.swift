@@ -36,8 +36,8 @@ enum AnalysisText {
     /// Frase que explica o veredito, com os números da decisão.
     static func reason(_ decision: HandAnalysis.Decision) -> String? {
         guard let reason = decision.reason else { return nil }
-        let equity = Format.percent(decision.equityVsRange)
-        let needed = Format.percent(decision.notes.lazy.compactMap { if case let .potOdds(n) = $0 { n } else { nil } }.first)
+        let equity = Format.percent(decision.priceEquity)
+        let needed = Format.percent(decision.potOdds)
         switch reason {
         case .inRange:
             return String(localized: "Within the reference range for this spot.")
@@ -75,7 +75,33 @@ enum AnalysisText {
                 : String(localized: "Thin bet: \(equity) equity against the estimated range.")
         case .checkBehindStrong:
             return String(localized: "Checked behind on the river with \(equity) equity: a value bet was likely missed.")
+        case .gtoFollows:
+            return String(localized: "Matches GTO for the estimated ranges.")
+        case .gtoSmallLoss:
+            return String(localized: "Close to GTO: loses \(Format.decimal(decision.gto?.evLoss)) bb on average against the best option.")
+        case .gtoLoss:
+            return String(localized: "Away from GTO: loses \(Format.decimal(decision.gto?.evLoss)) bb on average against the best option.")
         }
+    }
+
+    /// Uma opção do solver: "check", "bet 5.5 bb".
+    static func choice(_ choice: GTORead.Choice, amount: ReplayAmount) -> String {
+        switch choice {
+        case .fold: String(localized: "fold", comment: "Solver option")
+        case .check: String(localized: "check", comment: "Solver option")
+        case .call: String(localized: "call", comment: "Solver option")
+        case let .bet(to): String(localized: "bet \(amount(to))", comment: "Solver option, with the amount")
+        case let .raise(to): String(localized: "raise to \(amount(to))", comment: "Solver option, with the amount")
+        case .allIn: String(localized: "all-in", comment: "Solver option")
+        }
+    }
+
+    /// Estratégia do equilíbrio com a mão do Hero: "GTO: check 35% · bet 21.7 bb 45%". Opções abaixo de 1% ficam de fora.
+    static func strategy(_ gto: GTORead, amount: ReplayAmount) -> String {
+        let options = gto.options.filter { $0.frequency >= 0.01 }.sorted { $0.frequency > $1.frequency }
+            .map { "\(choice($0.choice, amount: amount)) \($0.frequency.formatted(.percent.precision(.fractionLength(0))))" }
+            .joined(separator: " · ")
+        return String(localized: "GTO: \(options)", comment: "Solver strategy: actions with their frequencies")
     }
 
     static func role(_ role: HandAnalysis.Role) -> String {
@@ -164,7 +190,9 @@ enum AnalysisText {
                 : String(localized: "Equity vs estimated range: \(Format.percent(equity))")
         case let .equityVsShown(equity):
             return String(localized: "Against the cards shown at showdown: \(Format.percent(equity))")
-        case .role:
+        case let .realizedEquity(equity):
+            return String(localized: "Equity it realizes after the flop (position and playability): \(Format.percent(equity))")
+        case .role, .gto:
             return nil
         }
     }

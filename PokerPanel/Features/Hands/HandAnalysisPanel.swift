@@ -17,7 +17,7 @@ struct HandAnalysisPanel: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Analysis").font(.title3.bold())
-                Text("Automatic reading: reference ranges preflop, equity against estimated ranges after the flop. A review aid, not a solver.")
+                Text("Preflop: reference ranges. Postflop heads-up: GTO solver on the estimated ranges of both players. Three or more players: approximate reading.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -49,7 +49,7 @@ struct HandAnalysisPanel: View {
             } else {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Calculating equities…").font(.callout).foregroundStyle(.secondary)
+                    Text("Solving the hand…").font(.callout).foregroundStyle(.secondary)
                 }
             }
         }
@@ -117,6 +117,11 @@ private struct DecisionCard: View {
             }
             if let reason = AnalysisText.reason(decision) {
                 Text(reason).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+            if let gto = decision.gto {
+                Text(verbatim: AnalysisText.strategy(gto, amount: amount))
+                    .font(.callout.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(decision.notes.compactMap(AnalysisText.fact).enumerated()), id: \.offset) { _, line in

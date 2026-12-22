@@ -157,7 +157,8 @@ public enum CoachEval {
         // MARK: Export
 
         /// Export de um conjunto de mãos (posições em `hands`), como o app monta para o coach.
-        func export(positions: [Int], label: String, scope: CoachExport.Scope, previousLeaks: [CoachExport.PreviousLeak]) -> CoachExport {
+        func export(positions: [Int], label: String, scope: CoachExport.Scope, previousLeaks: [CoachExport.PreviousLeak],
+                    analyses: [String: HandAnalysis] = [:]) -> CoachExport {
             let counts = Self.byStake(positions.map { (Stake(hands[$0]), facts[$0]) })
             let ids = Set(positions.map { hands[$0].handID })
             let sessionsIn = sessions.filter { ids.contains($0.key) }
@@ -174,14 +175,17 @@ public enum CoachEval {
             let last = positions.map { hands[$0].playedAt }.max() ?? .distantPast
             return CoachExport(snapshot: DashboardSnapshot(countsByStake: counts), sessions: sessionsIn.count, period: label,
                                start: sessionsIn.first?.start ?? first, end: sessionsIn.last?.end ?? last,
-                               keyHands: keyHands, profile: profile, previousLeaks: previousLeaks, scope: scope)
+                               keyHands: keyHands, profile: profile, previousLeaks: previousLeaks, scope: scope, analyses: analyses)
         }
+
+        public func hand(_ id: String) -> ParsedHand? { index[id].map { hands[$0] } }
 
         func positions(in range: ClosedRange<Date>) -> [Int] {
             hands.indices.filter { range.contains(hands[$0].playedAt) }
         }
 
-        public func export(for entry: Entry) throws -> CoachExport {
+        /// - Parameter analyses: leitura das mãos-chave por ID, como o app manda. Sem ela, `decisions` fica de fora.
+        public func export(for entry: Entry, analyses: [String: HandAnalysis] = [:]) throws -> CoachExport {
             let previous = try previousLeaks(for: entry)
             switch entry.kind {
             case .session:
@@ -190,17 +194,17 @@ public enum CoachEval {
                 }
                 let positions = session.handIDs.compactMap { index[$0] }
                 let scope = CoachExport.Scope.session(start: session.start, end: session.end, hands: positions.count, tables: session.tables)
-                return export(positions: positions, label: Self.sessionLabel(session.start), scope: scope, previousLeaks: previous)
+                return export(positions: positions, label: Self.sessionLabel(session.start), scope: scope, previousLeaks: previous, analyses: analyses)
             case .period:
                 let range = try range(entry.start ?? "", entry.end ?? entry.start ?? "")
                 let positions = positions(in: range)
                 guard !positions.isEmpty else { throw EvalError.emptyRange(entry.id) }
-                return export(positions: positions, label: "\(entry.start ?? "") a \(entry.end ?? "")", scope: .period, previousLeaks: previous)
+                return export(positions: positions, label: "\(entry.start ?? "") a \(entry.end ?? "")", scope: .period, previousLeaks: previous, analyses: analyses)
             case .lastHands:
                 let count = entry.lastHands ?? PlayerProfile.recentWindow
                 let positions = Array(hands.indices.suffix(count))
                 guard !positions.isEmpty else { throw EvalError.emptyRange(entry.id) }
-                return export(positions: positions, label: "Últimas \(positions.count) mãos", scope: .period, previousLeaks: previous)
+                return export(positions: positions, label: "Últimas \(positions.count) mãos", scope: .period, previousLeaks: previous, analyses: analyses)
             }
         }
 
