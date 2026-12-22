@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
-/// Botão único de exportação: compartilhar, salvar ou copiar o documento, em PDF ou imagem.
+/// Botão único de exportação: compartilhar, salvar ou copiar o documento, em imagem (primeira opção) ou PDF.
 ///
 /// No macOS o seletor recebe a URL de um arquivo já gravado. Com dados "prometidos" (o `ShareLink` com
 /// `DataRepresentation`) o sistema esconde os serviços que só aceitam arquivos.
@@ -42,11 +42,11 @@ struct ShareMenu<Document: ShareableDocument>: View {
     #if os(macOS)
     @ViewBuilder
     private func items(_ document: Document) -> some View {
-        Button("Share PDF…", systemImage: "square.and.arrow.up") { share(document, .pdf) }
-        Button("Share Image…", systemImage: "photo") { share(document, .png) }
+        Button("Share Image…", systemImage: "square.and.arrow.up") { share(document, .png) }
+        Button("Share PDF…", systemImage: "document") { share(document, .pdf) }
         Divider()
-        Button("Save PDF…", systemImage: "arrow.down.document") { save(document, .pdf) }
         Button("Save Image…", systemImage: "square.and.arrow.down") { save(document, .png) }
+        Button("Save PDF…", systemImage: "arrow.down.document") { save(document, .pdf) }
         Divider()
         Button("Copy Image", systemImage: "document.on.document") {
             attempt {
@@ -86,11 +86,11 @@ struct ShareMenu<Document: ShareableDocument>: View {
     /// No iOS a folha do sistema já traz salvar em Arquivos/Fotos, copiar e imprimir.
     @ViewBuilder
     private func items(_ document: Document) -> some View {
-        ShareLink(item: SharedPDF(document: document), preview: SharePreview(Text(verbatim: document.fileName(.pdf)))) {
-            Label("Share PDF…", systemImage: "square.and.arrow.up")
-        }
         ShareLink(item: SharedImage(document: document), preview: SharePreview(Text(verbatim: document.fileName(.png)))) {
-            Label("Share Image…", systemImage: "photo")
+            Label("Share Image…", systemImage: "square.and.arrow.up")
+        }
+        ShareLink(item: SharedPDF(document: document), preview: SharePreview(Text(verbatim: document.fileName(.pdf)))) {
+            Label("Share PDF…", systemImage: "document")
         }
     }
     #endif
