@@ -82,7 +82,7 @@ extension HandReplay {
     func heroVerdicts(_ analysis: HandAnalysis) -> [Int: HandAnalysis.Verdict] {
         var result: [Int: HandAnalysis.Verdict] = [:]
         for (step, decision) in zip(heroSteps, analysis.decisions) {
-            if let verdict = decision.verdict { result[step] = verdict }
+            if let verdict = decision.visualVerdict { result[step] = verdict }
         }
         return result
     }

@@ -40,7 +40,8 @@ struct CoachTests {
         #expect(key.line.contains("H(BTN) r"))
         #expect(key.line.contains("| F ["))
         #expect(key.showdown)
-        #expect(!key.shown.isEmpty)
+        #expect(key.shown == nil)
+        #expect(key.outcome?.villainMade.isEmpty == false)
         #expect(!key.line.contains("Hero"))
     }
 

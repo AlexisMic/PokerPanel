@@ -504,7 +504,7 @@ public final class PostflopSolver {
         let mine = me == 0 ? node.invested.0 : node.invested.1
         let theirs = me == 0 ? node.invested.1 : node.invested.0
         let pot = spot.pot + mine + theirs
-        let net = pot - min(pot * spot.rakeRate, spot.rakeCap)
+        let net = pot - spot.fees(pot)
         return (Float(net - mine), Float(net / 2 - mine), Float(-mine))
     }
 
@@ -514,7 +514,7 @@ public final class PostflopSolver {
         let other = me == 0 ? node.invested.1 : node.invested.0
         let matched = min(mine, other)
         let pot = spot.pot + 2 * matched
-        let payoff = node.player == me ? Float(-mine) : Float(pot - min(pot * spot.rakeRate, spot.rakeCap) - matched)
+        let payoff = node.player == me ? Float(-mine) : Float(pot - spot.fees(pot) - matched)
         let my = me == 0 ? cards.0 : cards.1, their = me == 0 ? cards.1 : cards.0
         withPerCard { perCard in
             var total: Float = 0

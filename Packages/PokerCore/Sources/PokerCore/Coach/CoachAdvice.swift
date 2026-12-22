@@ -126,15 +126,19 @@ public enum CoachPrompt {
     `needed` são porcentagens contra o range estimado. Com `source` = "solver", `verdict`, `best` e `evLossBB` vêm \
     de um solver heads-up para os ranges estimados; com "estimate", de equity e preço, que é mais fraco. Seu veredito \
     da mão tem que concordar com eles: não chame de mistake uma mão em que todas as decisões são good ou fine, nem de \
-    good uma com mistake. `postflopPosition` diz se ele jogou em posição (ip) ou fora (oop) no pós-flop, e \
-    `preflopRaise` é o último raise do pré-flop (o segundo raise é 3bet, o terceiro é 4bet): use os dois como estão. `shown` e \
-    `netBB` são o resultado: explicam cooler e variance, mas nunca servem para dizer que ele devia ter jogado \
-    diferente. O `summary`, os leaks e o plano seguem os mesmos vereditos das mãos. Perder o pote não torna a decisão errada: se foi bem jogada, é cooler ou variance. Quando os \
-    adversários do limite pedirem desviar do equilíbrio (pagar menos um river de quem blefa pouco), diga que é ajuste \
-    contra esse field, não erro.
+    good uma com mistake. `severity` é o peso do erro e \
+    `evLossBB` o custo em bb: um minor é erro leve, não trate como o que decidiu a mão. `postflopPosition` diz se ele \
+    agiu por último (ip), primeiro (oop) ou no meio (middle) no pós-flop, e `preflopRaise` é o último raise do pré-flop \
+    (o segundo raise é 3bet, o terceiro é 4bet): use os dois como estão. O `summary`, os leaks e o plano seguem os \
+    mesmos vereditos das mãos.
+    - `keyHands[].outcome` e `netBB` são o resultado: a mão feita do adversário em cada street e a equity do Hero \
+    contra ela. Servem só para dizer se foi cooler ou variance e quem estava na frente; nunca para dizer que ele devia \
+    ter jogado diferente. As cartas do adversário não vêm no JSON: não tente adivinhar quais eram. Perder o \
+    pote não torna a decisão errada: se foi bem jogada, é cooler ou variance. Quando os adversários do limite pedirem \
+    desviar do equilíbrio (pagar menos um river de quem blefa pouco), diga que é ajuste contra esse field, não erro.
     - Plano para a próxima sessão: 2 a 4 ações concretas e mensuráveis.
     - Escreva para o jogador: não cite nomes de campos nem valores internos do JSON (poolNotes, preflopSummary, \
-    wrong_action, valueThen...). Diga o que eles significam.
+    wrong_action, valueThen, luckBB, borderline, minor...). Diga o que eles significam.
     - Não invente números nem mãos que não estejam no JSON. Não some resultados de várias mãos de cabeça: cite o \
     netBB de cada mão.
     """

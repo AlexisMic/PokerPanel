@@ -70,15 +70,27 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let showdown: Bool
         /// Ações por street, valores em bb. Ex.: "PF: CO r2.5, H(BTN) 3b8, CO c | F [Ks 7d 2c] 16.5bb: CO x, H cb5.5, CO f".
         public let line: String
-        public let shown: [String: String]
+        /// Cartas mostradas pelos oponentes, só em relatórios até o schema 5. Saíram porque viravam conselho com
+        /// viés de resultado; `outcome` leva o que o coach precisa para reconhecer um cooler.
+        public let shown: [String: String]?
+        /// Schema 6: como a mão terminou, sem cartas. Ausente sem showdown.
+        public let outcome: Outcome?
         /// Schema 3: primeira decisão pré-flop contra o range de referência. Ausente em spot não coberto.
         public let preflop: PreflopCheck?
         /// Schema 5: leitura do app para cada decisão do Hero depois da primeira pré-flop. Ausente sem análise.
         public let decisions: [DecisionLine]?
-        /// Schema 5: "ip" ou "oop" num flop heads-up com o Hero. Ausente em multiway ou sem flop.
+        /// "ip" se o Hero age por último no flop, "oop" se age primeiro, "middle" entre os dois. Ausente sem flop.
         public let postflopPosition: String?
         /// Schema 5: último raise do pré-flop: "raise", "3bet", "4bet", "5bet"... Ausente em pote limpado.
         public let preflopRaise: String?
+    }
+
+    /// Resultado já lido pelo app, para o coach não reler cartas nem usá-las contra a decisão.
+    public struct Outcome: Codable, Hashable, Sendable {
+        /// Mão feita de cada oponente que mostrou, por street: ["SB": ["flop": "top_pair", "turn": "two_pair"]].
+        public let villainMade: [String: [String: String]]
+        /// Equity (%) do Hero contra as cartas mostradas em cada street em que ele decidiu.
+        public let heroEquity: [String: Double]?
     }
 
     /// Uma decisão do Hero já lida pelo app (`HandAnalysis`), para o coach não ter que ler a mão no olho.
@@ -97,22 +109,17 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let verdict: String?
         /// "solver" (equilíbrio heads-up) ou "estimate" (equity e preço).
         public let source: String
-        /// Só com solver: melhor ação e quanto a do Hero perde para ela, em bb.
+        /// Schema 6: peso do erro (minor até 3 bb, moderate até 10, severe acima). Ausente fora de mistake.
+        public let severity: String?
+        /// Só com solver: melhor ação.
         public let best: String?
+        /// Quanto a ação do Hero perde para a melhor, em bb: do solver ou do preço.
         public let evLossBB: Double?
 
         init(_ decision: HandAnalysis.Decision, bigBlind: Cents) {
             let bb = Double(max(bigBlind.value, 1))
             func amount(_ cents: Cents) -> String { CoachExport.trim(Double(cents.value) / bb) }
-            func snake(_ name: String) -> String {
-                name.reduce(into: "") { $0 += $1.isUppercase ? "_" + $1.lowercased() : String($1) }
-            }
-            street = switch decision.street {
-            case .preflop: "preflop"
-            case .flop: "flop"
-            case .turn: "turn"
-            case .river: "river"
-            }
+            street = CoachExport.name(decision.street)
             action = switch decision.action.kind {
             case .fold: "f"
             case .check: "x"
@@ -120,9 +127,9 @@ public struct CoachExport: Codable, Hashable, Sendable {
             case .bet: "b" + amount(decision.action.amount)
             case .raise: "r" + amount(decision.action.toAmount ?? decision.action.amount)
             }
-            made = decision.strength.map { snake($0.made.rawValue) }
+            made = decision.strength.map { CoachExport.snake($0.made.rawValue) }
             draws = decision.strength.flatMap { strength in
-                strength.draws.isEmpty ? nil : HandStrength.Draw.allCases.filter(strength.draws.contains).map { snake($0.rawValue) }
+                strength.draws.isEmpty ? nil : HandStrength.Draw.allCases.filter(strength.draws.contains).map { CoachExport.snake($0.rawValue) }
             }
             equity = decision.priceEquity.map { CoachExport.round($0 * 100, 1) }
             needed = decision.potOdds.map { CoachExport.round($0 * 100, 1) }
@@ -138,7 +145,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
                 case .allIn: "ai"
                 }
             }
-            evLossBB = decision.gto.map { CoachExport.round($0.evLoss, 1) }
+            severity = decision.severity?.rawValue
+            evLossBB = decision.evLossBB.map { CoachExport.round($0, 1) }
         }
     }
 
@@ -253,7 +261,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
 
     /// 2: `profile`, `previousLeaks` e `leakKey` na resposta. 3: ranges pré-flop. 4: faixas pelo limite jogado.
     /// 5: `decisions` nas mãos-chave.
-    public static let schemaVersion = 5
+    /// 6: `outcome` no lugar das cartas mostradas, e `severity` nas decisões.
+    public static let schemaVersion = 6
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
@@ -399,10 +408,6 @@ public struct CoachExport: Codable, Hashable, Sendable {
         let heroStack = hand.hero?.startingStack ?? .zero
         let net = hand.heroNet
         let allIn = AllInEV.compute(for: hand)
-        var shown: [String: String] = [:]
-        for (player, cards) in hand.shownCards where player != ParsedHand.heroName {
-            shown[label(player)] = cards.map(\.description).joined(separator: " ")
-        }
         return KeyHand(
             id: hand.handID,
             position: hand.heroPosition?.rawValue ?? "?",
@@ -412,7 +417,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
             luckBB: allIn.map { round(Double($0.luck.value) / bb, 1) },
             showdown: hand.shownCards.count >= 2,
             line: parts.joined(separator: " | "),
-            shown: shown,
+            shown: nil,
+            outcome: outcome(hand, analysis: analysis, label: label),
             preflop: PreflopClassifier.check(hand),
             // A primeira decisão pré-flop já vai em `preflop` quando o spot é coberto.
             decisions: analysis.map { analysis in
@@ -426,6 +432,37 @@ public struct CoachExport: Codable, Hashable, Sendable {
         )
     }
 
+    static func outcome(_ hand: ParsedHand, analysis: HandAnalysis?, label: (String) -> String) -> Outcome? {
+        // Com mais de um board não existe uma mão final só.
+        guard hand.boards.count == 1, let board = hand.boards.first else { return nil }
+        var made: [String: [String: String]] = [:]
+        for (player, cards) in hand.shownCards where player != ParsedHand.heroName && cards.count == 2 {
+            for (street, count) in [(Street.flop, 3), (.turn, 4), (.river, 5)] where board.count >= count {
+                guard let strength = HandStrength(hole: cards, board: Array(board.prefix(count))) else { continue }
+                made[label(player), default: [:]][name(street)] = snake(strength.made.rawValue)
+            }
+        }
+        guard !made.isEmpty else { return nil }
+        var equity: [String: Double] = [:]
+        for decision in analysis?.decisions ?? [] {
+            if let value = decision.equityVsShown { equity[name(decision.street)] = round(value * 100, 1) }
+        }
+        return Outcome(villainMade: made, heroEquity: equity.isEmpty ? nil : equity)
+    }
+
+    static func name(_ street: Street) -> String {
+        switch street {
+        case .preflop: "preflop"
+        case .flop: "flop"
+        case .turn: "turn"
+        case .river: "river"
+        }
+    }
+
+    static func snake(_ name: String) -> String {
+        name.reduce(into: "") { $0 += $1.isUppercase ? "_" + $1.lowercased() : String($1) }
+    }
+
     static func preflopRaise(_ hand: ParsedHand) -> String? {
         let raises = hand.actions(on: .preflop).count { $0.kind == .raise }
         return raises == 0 ? nil : raises == 1 ? "raise" : "\(raises + 1)bet"
@@ -434,10 +471,11 @@ public struct CoachExport: Codable, Hashable, Sendable {
     static func postflopPosition(_ hand: ParsedHand) -> String? {
         let folded = Set(hand.actions(on: .preflop).filter { $0.kind == .fold }.map(\.player))
         let active = hand.seats.filter { $0.isDealtIn && !folded.contains($0.player) }.map(\.player)
-        guard (hand.boards.first?.count ?? 0) >= 3, active.count == 2, active.contains(ParsedHand.heroName),
-              let villain = active.first(where: { $0 != ParsedHand.heroName }),
-              let mine = hand.position(of: ParsedHand.heroName), let other = hand.position(of: villain) else { return nil }
-        return mine.postflopOrder > other.postflopOrder ? "ip" : "oop"
+        guard (hand.boards.first?.count ?? 0) >= 3, active.contains(ParsedHand.heroName),
+              let mine = hand.position(of: ParsedHand.heroName)?.postflopOrder else { return nil }
+        let others = active.filter { $0 != ParsedHand.heroName }.compactMap { hand.position(of: $0)?.postflopOrder }
+        guard let first = others.min(), let last = others.max(), others.count == active.count - 1 else { return nil }
+        return mine > last ? "ip" : mine < first ? "oop" : "middle"
     }
 
     // MARK: Formatação

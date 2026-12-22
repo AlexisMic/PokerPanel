@@ -4,7 +4,7 @@ import SwiftUI
 /// Painel com a análise de cada decisão do Hero, agrupada por street.
 struct HandAnalysisPanel: View {
     let analysis: HandAnalysis?
-    let coachNote: CoachAdvice.HandNote?
+    let coachNote: CoachNoteState?
     let amount: ReplayAmount
     /// Decisão do passo atual do replayer.
     let currentDecision: Int?
@@ -26,7 +26,13 @@ struct HandAnalysisPanel: View {
             if let coachNote {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Coach", systemImage: "sparkles").font(.caption.bold()).foregroundStyle(.yellow)
-                    Text(verbatim: coachNote.note).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    switch coachNote {
+                    case let .current(note):
+                        Text(verbatim: note.note).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    case .outdated:
+                        Text("The coach's note on this hand came from an older version and may contradict the verdicts below. Analyze the session again to get a new one.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,6 +52,7 @@ struct HandAnalysisPanel: View {
                                       currentDecision: currentDecision, onSelect: onSelect)
                     }
                 }
+                ResultSection(decisions: analysis.decisions.filter { $0.equityVsShown != nil })
             } else {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
@@ -90,6 +97,32 @@ private struct StreetSection: View {
     }
 }
 
+/// Equity contra as cartas mostradas, depois de todos os vereditos: é resultado, não base da avaliação.
+private struct ResultSection: View {
+    let decisions: [HandAnalysis.Decision]
+
+    var body: some View {
+        if !decisions.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Result").font(.headline)
+                Text("Hero's equity against the cards shown at showdown. It doesn't count in the verdicts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: byStreet).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Uma vez por street: a equity contra cartas fixas só muda com o board.
+    private var byStreet: String {
+        var seen = Set<Street>()
+        return decisions.filter { seen.insert($0.street).inserted }
+            .map { "\(ReplayText.streetName($0.street)) \(Format.percent($0.equityVsShown))" }
+            .joined(separator: " · ")
+    }
+}
+
 private struct DecisionCard: View {
     let decision: HandAnalysis.Decision
     let amount: ReplayAmount
@@ -98,8 +131,8 @@ private struct DecisionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: AnalysisText.symbol(decision.verdict))
-                    .foregroundStyle(AnalysisText.color(decision.verdict))
+                Image(systemName: AnalysisText.symbol(decision.visualVerdict))
+                    .foregroundStyle(AnalysisText.color(decision.visualVerdict))
                 Text(verbatim: amount.label(decision.action)).font(.callout.bold())
                 if let role = AnalysisText.roleOf(decision) {
                     Text(AnalysisText.role(role))
@@ -109,10 +142,10 @@ private struct DecisionCard: View {
                         .background(.quaternary, in: Capsule())
                 }
                 Spacer()
-                if let verdict = decision.verdict {
-                    Text(AnalysisText.verdict(verdict))
+                if let verdict = AnalysisText.verdict(of: decision) {
+                    Text(verbatim: verdict)
                         .font(.caption.bold())
-                        .foregroundStyle(AnalysisText.color(verdict))
+                        .foregroundStyle(AnalysisText.color(decision.visualVerdict))
                 }
             }
             if let reason = AnalysisText.reason(decision) {
@@ -137,11 +170,11 @@ private struct DecisionCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCurrent ? AnalysisText.color(decision.verdict).opacity(0.12) : Color.secondary.opacity(0.06),
+        .background(isCurrent ? AnalysisText.color(decision.visualVerdict).opacity(0.12) : Color.secondary.opacity(0.06),
                     in: RoundedRectangle(cornerRadius: 8))
         .overlay {
             if isCurrent {
-                RoundedRectangle(cornerRadius: 8).strokeBorder(AnalysisText.color(decision.verdict).opacity(0.7), lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 8).strokeBorder(AnalysisText.color(decision.visualVerdict).opacity(0.7), lineWidth: 1.5)
             }
         }
     }

@@ -9,6 +9,10 @@ public enum SessionReanalysis {
     /// 2 = schema 5 (leitura de cada decisão pelo solver e mão feita calculada).
     public static let currentCoachVersion = 2
 
+    /// Primeira versão em que o coach recebe os vereditos do app. A nota de uma versão anterior pode contradizer a
+    /// análise que o app mostra hoje, então ela não aparece ao lado dos vereditos.
+    public static let firstVersionWithVerdicts = 2
+
     public enum Reason: Equatable, Sendable {
         /// Mãos importadas para a sessão depois da análise.
         case newHands(Int)

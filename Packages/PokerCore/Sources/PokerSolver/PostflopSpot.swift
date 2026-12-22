@@ -37,12 +37,16 @@ public struct PostflopSpot: Hashable, Sendable {
     public var raiseSize: Double
     public var rakeRate: Double
     public var rakeCap: Double
+    /// Valor fixo tirado de potes a partir de `jackpotFrom` (jackpot do GG).
+    public var jackpot: Double
+    public var jackpotFrom: Double
     /// Rivers amostrados por turn quando a árvore começa no flop; `nil` = todos. Os turns entram sempre todos:
     /// amostrar turns dá peso errado aos outs e muda o EV em até ~6% do pote.
     public var riversPerTurn: Int?
 
     public init(board: [UInt8], pot: Double, stack: Double, ranges: [[SolverCombo]], line: [SolverAction] = [],
                 betSizes: [Double] = [0.33, 0.75], raiseSize: Double = 0.75, rakeRate: Double = 0, rakeCap: Double = 0,
+                jackpot: Double = 0, jackpotFrom: Double = .infinity,
                 riversPerTurn: Int? = nil, focus: Int? = nil) {
         self.board = board
         self.pot = pot
@@ -53,7 +57,12 @@ public struct PostflopSpot: Hashable, Sendable {
         self.raiseSize = raiseSize
         self.rakeRate = rakeRate
         self.rakeCap = rakeCap
+        self.jackpot = jackpot
+        self.jackpotFrom = jackpotFrom
         self.riversPerTurn = riversPerTurn
         self.focus = focus
     }
+
+    /// O que a casa tira de um pote desse tamanho.
+    func fees(_ pot: Double) -> Double { min(pot * rakeRate, rakeCap) + (pot >= jackpotFrom ? jackpot : 0) }
 }

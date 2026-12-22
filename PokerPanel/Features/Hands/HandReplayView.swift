@@ -102,15 +102,15 @@ struct HandReplayView: View {
                 .help("Show amounts in big blinds or dollars")
             }
 
-            ReplayTableView(step: step, amount: amount, heroVerdict: currentDecision(replay)?.verdict)
+            ReplayTableView(step: step, amount: amount, heroVerdict: currentDecision(replay)?.visualVerdict)
                 .aspectRatio(1.75, contentMode: .fit)
                 .frame(maxWidth: 900)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
 
             HStack(spacing: 8) {
-                Image(systemName: AnalysisText.symbol(currentDecision(replay)?.verdict))
-                    .foregroundStyle(AnalysisText.color(currentDecision(replay)?.verdict))
+                Image(systemName: AnalysisText.symbol(currentDecision(replay)?.visualVerdict))
+                    .foregroundStyle(AnalysisText.color(currentDecision(replay)?.visualVerdict))
                     .opacity(currentDecision(replay) == nil ? 0 : 1)
                 Text(caption(step.event, amount: amount))
                     .font(.title3.weight(.semibold))
@@ -155,7 +155,7 @@ struct HandReplayView: View {
 
     private func shareDocument(_ replay: HandReplay) -> HandAnalysisShare? {
         guard let hand, hand.handID == replay.handID, let analysis else { return nil }
-        return HandAnalysisShare(hand: hand, analysis: analysis, coachNote: coachNote, inBB: inBB)
+        return HandAnalysisShare(hand: hand, analysis: analysis, coachNote: coachNote?.note, inBB: inBB)
     }
 
     private func panel(_ replay: HandReplay) -> some View {
@@ -193,9 +193,7 @@ struct HandReplayView: View {
         streetStarts(replay).last { $0 < stepIndex } ?? 0
     }
 
-    private var coachNote: CoachAdvice.HandNote? {
-        model.coachReports.lazy.flatMap(\.advice.handNotes).first { $0.handID == handID }
-    }
+    private var coachNote: CoachNoteState? { CoachNoteState(handID: handID, reports: model.coachReports) }
 
     private func caption(_ event: HandReplay.Event, amount: ReplayAmount) -> String {
         guard inBB else { return ReplayText.caption(event) }

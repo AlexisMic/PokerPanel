@@ -13,6 +13,18 @@ enum AnalysisText {
         }
     }
 
+    /// Veredito com o peso do erro e, quando dá para estimar, o custo: "Minor mistake · −2.1 bb".
+    static func verdict(of decision: HandAnalysis.Decision) -> String? {
+        guard let verdict = decision.verdict else { return nil }
+        let name = switch decision.severity {
+        case .minor: String(localized: "Minor mistake", comment: "Hand analysis verdict: loses less than 3 bb")
+        case .severe: String(localized: "Serious mistake", comment: "Hand analysis verdict: loses more than 10 bb")
+        case .moderate, nil: Self.verdict(verdict)
+        }
+        guard verdict >= .questionable, let loss = decision.evLossBB, loss >= 0.05 else { return name }
+        return "\(name) · −\(Format.decimal(loss)) bb"
+    }
+
     static func color(_ verdict: HandAnalysis.Verdict?) -> Color {
         switch verdict {
         case .good: .green
@@ -52,7 +64,7 @@ enum AnalysisText {
         case .callWithOdds:
             return String(localized: "Call with the right price: \(equity) equity vs \(needed) needed.")
         case .callCloseToOdds:
-            return String(localized: "A bit below the price (\(equity) vs \(needed) needed), acceptable with implied odds.")
+            return String(localized: "A bit below the price (\(equity) vs \(needed) needed), within the margin of the estimate.")
         case .callWithoutOdds:
             return String(localized: "Call without the price: \(equity) equity vs \(needed) needed.")
         case .foldWithoutOdds:
@@ -180,19 +192,20 @@ enum AnalysisText {
             return String(localized: "Preflop spot outside the reference ranges (limped pot, facing a 3-bet, straddle or stack outside 60–200 bb).")
         case let .strength(value):
             return Self.strength(value)
-        case let .potOdds(needed):
-            return String(localized: "Price: needs \(Format.percent(needed)) equity to call")
+        case let .potOdds(needed, afterRake):
+            return afterRake
+                ? String(localized: "Price after rake: needs \(Format.percent(needed)) equity to call")
+                : String(localized: "Price: needs \(Format.percent(needed)) equity to call")
         case let .betSize(fraction):
             return String(localized: "Size: \(Format.percent(fraction)) of the pot")
         case let .equityVsRange(equity, opponents):
             return opponents > 1
                 ? String(localized: "Equity vs estimated ranges (\(opponents) players): \(Format.percent(equity))")
                 : String(localized: "Equity vs estimated range: \(Format.percent(equity))")
-        case let .equityVsShown(equity):
-            return String(localized: "Against the cards shown at showdown: \(Format.percent(equity))")
         case let .realizedEquity(equity):
-            return String(localized: "Equity it realizes after the flop (position and playability): \(Format.percent(equity))")
-        case .role, .gto:
+            return String(localized: "Equity it realizes after the flop (position, playability and rake): \(Format.percent(equity))")
+        // O resultado fica num bloco próprio, fora da avaliação.
+        case .role, .gto, .priceLoss, .equityVsShown:
             return nil
         }
     }
