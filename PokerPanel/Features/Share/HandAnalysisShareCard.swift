@@ -32,7 +32,7 @@ struct HandAnalysisShareCard: View {
             }
             StreetTimeline(replay: replay, amount: amount, verdicts: replay.heroVerdicts(analysis))
             Divider()
-            HandAnalysisPanel(analysis: analysis, coachNote: coachNote, amount: amount, currentDecision: nil) { _ in }
+            HandAnalysisPanel(analysis: analysis, coachNote: coachNote.map(CoachNoteState.current), amount: amount, currentDecision: nil) { _ in }
             Divider()
             ShareBrandFooter()
         }

@@ -63,6 +63,13 @@ struct PostflopReadTests {
         // AJo fora de qualquer range de continuar contra 3bet do SB, e sem preço.
         let call = analysis.decisions(on: .preflop)[1]
         #expect(call.reason == .callWithoutOdds)
+        // UTG contra o SB joga em posição: a realização é a de quem está em posição.
+        let raw = try #require(call.equityVsRange), realized = try #require(call.priceEquity)
+        #expect(abs(realized / raw - PreflopPrice.realization(try #require(HoleCardClass(cards: hand.heroCards)), inPosition: true)) < 0.001)
+        #expect(call.verdict == .mistake && call.severity == .minor)
+        #expect((0.5...2.5).contains(try #require(call.evLossBB)))
+        // A realização já desconta o rake, então o preço é o bruto: 4,7 / 15,6.
+        #expect(abs(try #require(call.potOdds) - 0.3013) < 0.001)
 
         for street in [Street.flop, .turn, .river] {
             let decision = try #require(analysis.decisions(on: street).first)
@@ -74,8 +81,10 @@ struct PostflopReadTests {
         let river = try #require(analysis.decisions(on: .river).first)
         let equity = try #require(river.equityVsRange), needed = try #require(river.potOdds)
         #expect((0.2...0.42).contains(equity))
-        // All-in de 91,5 bb contra 57,1 bb: o preço é o da aposta efetiva, 5,71 / 20,10. Era 24,3%, com a aposta inteira.
-        #expect(abs(needed - 0.284) < 0.001)
+        // All-in de 91,5 bb contra 57,1 bb: o preço é o da aposta efetiva, já sem o US$ 1 de rake e o US$ 0,10 de
+        // jackpot que o GG tirou desta mão: 5,71 / 19,00. Era 24,3%, com a aposta inteira.
+        #expect(abs(needed - 0.3005) < 0.0005)
+        #expect(!decisionHasPrice(analysis, .flop) && !decisionHasPrice(analysis, .turn)) // raise e aposta não têm preço
         #expect(river.toCall == Cents(571))
         #expect(river.potBefore == Cents(1439))
 
@@ -91,6 +100,12 @@ struct PostflopReadTests {
         #expect(!export.line.contains("91.5"))
         #expect(export.postflopPosition == "ip")
         #expect(export.preflopRaise == "3bet")
+        // Do adversário vai a mão feita e a equity, nunca as cartas.
+        #expect(export.outcome?.villainMade["SB"] == ["flop": "top_pair", "turn": "two_pair", "river": "two_pair"])
+        #expect(export.outcome?.heroEquity?["river"] == 0)
+        let json = String(decoding: try JSONEncoder().encode(export), as: UTF8.self)
+        #expect(!json.contains("Qd") && !json.contains("As\""))
+        #expect(lines[0].severity == "minor" && lines[0].evLossBB == 2.1)
     }
 
     @Test func apostaPequenaNaoDerrubaAEquity() throws {
@@ -114,11 +129,57 @@ struct PostflopReadTests {
         }
     }
 
-    @Test func tetoDoRakeDoGG() {
-        // Mão do AJ: pote de US$ 20,10, rake de US$ 1,00.
-        #expect(RangeTracker.rakeCap(bigBlind: Cents(10), players: 6) == 100)
-        #expect(RangeTracker.rakeCap(bigBlind: Cents(25), players: 5) == 200)
-        #expect(RangeTracker.rakeCap(bigBlind: Cents(10), players: 4) == 75)
+    private func decisionHasPrice(_ analysis: HandAnalysis, _ street: Street) -> Bool {
+        analysis.decisions(on: street).contains { $0.potOdds != nil }
+    }
+
+    @Test func rakeDoGG() {
+        let nl10 = GGRake(bigBlind: Cents(10), players: 6)
+        // Mão do AJ: pote de US$ 20,10, rake de US$ 1,00 e jackpot de US$ 0,10.
+        #expect(nl10.fees(pot: 2010) == 110)
+        // Abaixo do teto e do pote mínimo do jackpot.
+        #expect(nl10.fees(pot: 200) == 10)
+        #expect(GGRake(bigBlind: Cents(25), players: 5).cap == 200)
+        #expect(GGRake(bigBlind: Cents(10), players: 4).cap == 75)
+    }
+
+    @Test func gravidadePeloCustoEmBB() {
+        #expect(HandAnalysis.Severity(evLossBB: 2.1) == .minor)
+        #expect(HandAnalysis.Severity(evLossBB: 3) == .moderate)
+        #expect(HandAnalysis.Severity(evLossBB: 10) == .moderate)
+        #expect(HandAnalysis.Severity(evLossBB: 10.5) == .severe)
+    }
+
+    /// O selo da nota acompanha o erro que o app calculou, e nome interno do JSON não chega ao texto.
+    @Test func respostaDoCoachSegueOApp() throws {
+        let hand = try #require(Fixtures.parser.parse(Self.ajHand).hands.first)
+        let analysis = HandAnalysis(hand: hand, precision: SolverPrecision(flopBudget: 25_000, maxIterations: 100, target: 0.005))
+        let export = CoachExport(snapshot: .empty, sessions: 1, period: "Hoje", start: .distantPast, end: .distantPast,
+                                 keyHands: [hand], analyses: [hand.handID: analysis])
+        let advice = CoachAdvice(summary: "Seu luckBB foi -3.", sampleWarning: "", resultVsLuck: "", leaks: [], strengths: [],
+                                 handNotes: [.init(handID: hand.handID, verdict: "cooler", note: "n"), .init(handID: "X", verdict: "good", note: "n")],
+                                 nextSessionPlan: ["p"])
+        let aligned = advice.aligned(with: export, language: .portuguese)
+        // Erro leve no pré-flop: cooler continua cooler, mas a mão não pode ser "good".
+        #expect(aligned.handNotes.map(\.verdict) == ["cooler", "good"])
+        let key = try #require(export.keyHands.first)
+        #expect(key.label(for: "good") == "mistake" && key.label(for: "mistake") == "mistake")
+        // Com um erro médio, o selo é sempre "mistake".
+        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(key)) as? [String: Any])
+        var decisions = try #require(object["decisions"] as? [[String: Any]])
+        decisions[0]["severity"] = "moderate"
+        object["decisions"] = decisions
+        let worse = try JSONDecoder().decode(CoachExport.KeyHand.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(worse.label(for: "cooler") == "mistake")
+        #expect(aligned.summary == "Seu saldo de sorte foi -3.")
+        #expect(advice.aligned(with: export, language: .english).summary.contains("all-in luck"))
+    }
+
+    @Test func posicaoEmPoteMultiway() throws {
+        let hands = CoachTests.hands.filter { CoachExport.postflopPosition($0) != nil }
+        #expect(Set(hands.compactMap(CoachExport.postflopPosition)) == ["ip", "oop", "middle"])
+        // O botão que viu o flop sempre age por último.
+        #expect(hands.filter { $0.heroPosition == .btn }.allSatisfy { CoachExport.postflopPosition($0) == "ip" })
     }
 
     /// Multiway também usa a aposta efetiva: um all-in de 100 bb contra 20 bb do Hero custa 20 bb.

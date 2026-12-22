@@ -59,17 +59,6 @@ struct DecisionRead {
 
 /// Acompanha o range de todos os jogadores street a street.
 struct RangeTracker {
-    /// Rake do GG medido em 44.872 mãos reais de NL10 e NL25 (2023 e 2026): 5% do pote, com teto de US$ 1 no NL10 e
-    /// US$ 2 no NL25 em mesa de 5 ou 6. O jackpot (1 bb em potes a partir de 30 bb) fica de fora.
-    static let rakeRate = 0.05
-
-    /// Teto em centavos. Com 4 jogadores é 3/4; com 2 ou 3 a amostra é mínima e metade é a melhor estimativa.
-    /// Fora de NL10 e NL25 vale a mesma proporção em bb.
-    static func rakeCap(bigBlind: Cents, players: Int) -> Double {
-        let full = Double(bigBlind.value) * (bigBlind.value <= 10 ? 10 : 8)
-        return full * (players >= 5 ? 1 : players == 4 ? 0.75 : 0.5)
-    }
-
     let hand: ParsedHand
     let hero: String
     let precision: SolverPrecision
@@ -134,10 +123,11 @@ struct RangeTracker {
                 SolverCombo(HandEvaluator.code($0.first), HandEvaluator.code($0.second), weight: Float($0.weight))
             }
         }
+        let rake = GGRake(hand: hand)
         let spot = PostflopSpot(
             board: board.map(HandEvaluator.code), pot: Double(pot.value), stack: stack, ranges: combos, line: line,
             betSizes: board.count == 5 ? [0.33, 0.75, 1.5] : [0.33, 0.75],
-            rakeRate: Self.rakeRate, rakeCap: Self.rakeCap(bigBlind: hand.bigBlind, players: hand.seats.count { $0.isDealtIn }),
+            rakeRate: GGRake.rate, rakeCap: rake.cap, jackpot: rake.jackpot, jackpotFrom: rake.jackpotFrom,
             riversPerTurn: board.count == 3 ? precision.riversPerTurn(combos: combos[0].count + combos[1].count) : nil,
             focus: seats[0] == hero ? 0 : 1)
         guard let solver = PostflopSolver(spot) else { return nil }

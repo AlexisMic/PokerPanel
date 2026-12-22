@@ -33,6 +33,29 @@ struct CoachReport: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+/// Nota do coach sobre uma mão, do ponto de vista da análise que o app mostra hoje.
+enum CoachNoteState: Hashable, Sendable {
+    case current(CoachAdvice.HandNote)
+    /// Só há nota de antes de o coach receber os vereditos do app: mostrar o texto contradiria a análise.
+    case outdated
+
+    /// - Parameter reports: do mais novo para o mais antigo.
+    init?(handID: String, reports: [CoachReport]) {
+        let notes = reports.lazy.compactMap { report in
+            report.advice.handNotes.first { $0.handID == handID }.map { (note: $0, version: report.effectiveCoachVersion) }
+        }
+        if let match = notes.first(where: { $0.version >= SessionReanalysis.firstVersionWithVerdicts }) {
+            self = .current(match.note)
+        } else if notes.first != nil {
+            self = .outdated
+        } else {
+            return nil
+        }
+    }
+
+    var note: CoachAdvice.HandNote? { if case let .current(note) = self { note } else { nil } }
+}
+
 /// Formato antigo (até a V2 do store): um JSON por relatório em Application Support, só neste aparelho.
 /// Hoje só é lido uma vez, para migrar para o `CoachReportRecord`, e depois a pasta vira `Coach-backup`.
 struct CoachReportStore: Sendable {

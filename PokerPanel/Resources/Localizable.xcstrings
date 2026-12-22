@@ -691,12 +691,12 @@
         }
       }
     },
-    "A bit below the price (%@ vs %@ needed), acceptable with implied odds." : {
+    "A bit below the price (%@ vs %@ needed), within the margin of the estimate." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um pouco abaixo do preço (%1$@ contra %2$@ necessários), aceitável com odds implícitas."
+            "value" : "Um pouco abaixo do preço (%1$@ contra %2$@ necessários), dentro da margem da estimativa."
           }
         }
       }
@@ -748,16 +748,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AF"
-          }
-        }
-      }
-    },
-    "Against the cards shown at showdown: %@" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contra as cartas mostradas no showdown: %@"
           }
         }
       }
@@ -1966,12 +1956,12 @@
         }
       }
     },
-    "Equity it realizes after the flop (position and playability): %@" : {
+    "Equity it realizes after the flop (position, playability and rake): %@" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Equity que ela realiza depois do flop (posição e jogabilidade): %@"
+            "value" : "Equity que ela realiza depois do flop (posição, jogabilidade e rake): %@"
           }
         }
       }
@@ -2477,6 +2467,16 @@
         }
       }
     },
+    "Hero's equity against the cards shown at showdown. It doesn't count in the verdicts." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity do Hero contra as cartas mostradas no showdown. Não entra nos vereditos."
+          }
+        }
+      }
+    },
     "Hide data" : {
       "localizations" : {
         "pt-BR" : {
@@ -2944,6 +2944,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Par do meio"
+          }
+        }
+      }
+    },
+    "Minor mistake" : {
+      "comment" : "Hand analysis verdict: loses less than 3 bb",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erro leve"
           }
         }
       }
@@ -3615,6 +3626,16 @@
         }
       }
     },
+    "Price after rake: needs %@ equity to call" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preço já com o rake: precisa de %@ de equity para pagar"
+          }
+        }
+      }
+    },
     "Price: needs %@ equity to call" : {
       "localizations" : {
         "pt-BR" : {
@@ -4169,6 +4190,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar dados para o coach?"
+          }
+        }
+      }
+    },
+    "Serious mistake" : {
+      "comment" : "Hand analysis verdict: loses more than 10 bb",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erro grave"
           }
         }
       }
@@ -4805,6 +4837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O coach foi atualizado (prompt ou ranges) depois desta análise."
+          }
+        }
+      }
+    },
+    "The coach's note on this hand came from an older version and may contradict the verdicts below. Analyze the session again to get a new one." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A nota do coach sobre esta mão é de uma versão antiga e pode contradizer os vereditos abaixo. Analise a sessão de novo para ter uma nota nova."
           }
         }
       }

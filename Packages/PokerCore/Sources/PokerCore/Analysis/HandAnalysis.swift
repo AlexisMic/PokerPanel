@@ -14,6 +14,13 @@ public struct HandAnalysis: Hashable, Sendable {
         }
     }
 
+    public enum Severity: String, Hashable, Sendable {
+        /// Até 3 bb, de 3 a 10 bb e acima disso.
+        case minor, moderate, severe
+
+        init(evLossBB: Double) { self = evLossBB < 3 ? .minor : evLossBB <= 10 ? .moderate : .severe }
+    }
+
     /// Por que a decisão recebeu o veredito. Sem texto: a UI monta a frase no idioma do app.
     public enum Reason: String, Hashable, Sendable {
         // Pré-flop, pelos ranges de referência.
@@ -48,8 +55,11 @@ public struct HandAnalysis: Hashable, Sendable {
         /// Spot pré-flop que os ranges não cobrem (limp, 3bet, straddle, stack fora da faixa...).
         case preflopNotCovered
         case strength(HandStrength)
-        /// Equity mínima para pagar: a pagar / (pote + a pagar).
-        case potOdds(needed: Double)
+        /// Equity mínima para pagar, só em call e fold: a pagar / (pote depois do call). `afterRake`: já sem rake e
+        /// jackpot. No call pré-flop com flop pela frente o preço é o bruto, porque a equity realizada já desconta o rake.
+        case potOdds(needed: Double, afterRake: Bool)
+        /// Quanto a ação perde em bb pelo preço, quando não há solver.
+        case priceLoss(Double)
         /// Tamanho da aposta em fração do pote (raise: o aumento sobre o pote depois do call).
         case betSize(potFraction: Double)
         /// Equity contra o range estimado dos oponentes ativos.
@@ -84,9 +94,30 @@ public struct HandAnalysis: Hashable, Sendable {
             notes.lazy.compactMap { if case let .realizedEquity(e) = $0 { e } else { nil } }.first ?? equityVsRange
         }
 
-        public var potOdds: Double? {
-            notes.lazy.compactMap { if case let .potOdds(needed) = $0 { needed } else { nil } }.first
+        public var equityVsShown: Double? {
+            notes.lazy.compactMap { if case let .equityVsShown(e) = $0 { e } else { nil } }.first
         }
+
+        public var potOdds: Double? {
+            notes.lazy.compactMap { if case let .potOdds(needed, _) = $0 { needed } else { nil } }.first
+        }
+
+        /// EV perdido em bb para a melhor opção: do solver ou, sem ele, do preço. `nil` quando não dá para calcular.
+        public var evLossBB: Double? {
+            gto?.evLoss ?? notes.lazy.compactMap { if case let .priceLoss(loss) = $0 { loss } else { nil } }.first
+        }
+
+        /// Peso de um erro, em bb perdidos. `nil` fora de `mistake` ou sem como estimar.
+        public var severity: Severity? {
+            guard verdict == .mistake else { return nil }
+            if let evLossBB { return Severity(evLossBB: evLossBB) }
+            // Entrar com uma mão fora do range, ou de limp, custa uma fração do que foi investido, bem menos de 3 bb.
+            // Foldar mão do núcleo pode custar mais, e aí não há estimativa.
+            return reason == .tooLoose || reason == .wrongAction ? .minor : nil
+        }
+
+        /// Veredito para cor e ícone: um erro leve não pesa na tela como um grave.
+        public var visualVerdict: Verdict? { severity == .minor ? .questionable : verdict }
 
         public var gto: GTORead? {
             notes.lazy.compactMap { if case let .gto(read) = $0 { read } else { nil } }.first
@@ -315,8 +346,18 @@ public struct HandAnalysis: Hashable, Sendable {
         // Pot odds e tamanho.
         // No pré-flop o preço só conta enfrentando raise (completar o big blind num open não é "pagar").
         let facingBet = toCall.value > 0 && (street > .preflop || raisesThisStreet > 0)
-        let needed: Double? = facingBet ? Double(toCall.value) / Double((pot + toCall).value) : nil
-        if let needed { notes.append(.potOdds(needed: needed)) }
+        let opensFlop = street == .preflop && !action.isAllIn && !raiserAllIn
+        let finalPot = Double((pot + toCall).value)
+        let netPot = opensFlop ? finalPot : finalPot - GGRake(hand: hand).fees(pot: finalPot)
+        let needed: Double? = facingBet ? Double(toCall.value) / netPot : nil
+        if let needed, action.kind == .call || action.kind == .fold {
+            notes.append(.potOdds(needed: needed, afterRake: !opensFlop))
+        }
+        /// Perda em bb de um call ou fold contra essa equity, pelo mesmo pote do preço.
+        func priceLoss(_ equity: Double, _ needed: Double) -> Double {
+            let gain = (equity - needed) * netPot / Double(max(hand.bigBlind.value, 1))
+            return max(0, action.kind == .call ? -gain : gain)
+        }
         if street > .preflop, pot.value > 0 {
             switch action.kind {
             case .bet:
@@ -398,7 +439,8 @@ public struct HandAnalysis: Hashable, Sendable {
             let isAllIn = action.isAllIn || raiserAllIn
             let realized = isAllIn ? equity : equity * (holeClass.map { PreflopPrice.realization($0, inPosition: inPosition) } ?? 1)
             if !isAllIn { notes.append(.realizedEquity(realized)) }
-            let gain = (realized - needed) * Double((pot + toCall).value) / Double(max(hand.bigBlind.value, 1))
+            let gain = (realized - needed) * netPot / Double(max(hand.bigBlind.value, 1))
+            notes.append(.priceLoss(priceLoss(realized, needed)))
             let edge = action.kind == .call ? gain : -gain
             (verdict, reason) = switch (action.kind, edge) {
             case (.call, 0...): (.good, .callWithOdds)
@@ -409,6 +451,10 @@ public struct HandAnalysis: Hashable, Sendable {
             default: (.questionable, .foldWithEquity)
             }
         } else if let needed {
+            // Antes do river a equity crua não é o EV: o resto da mão ainda conta.
+            if street == .river || action.isAllIn, action.kind == .call || action.kind == .fold {
+                notes.append(.priceLoss(priceLoss(equity, needed)))
+            }
             switch action.kind {
             case .fold:
                 if let strength, strength.made.isStrong, !action.isAllIn, equity >= needed {

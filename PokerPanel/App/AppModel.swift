@@ -540,7 +540,7 @@ final class AppModel {
                 }
             }
             let report = CoachReport(id: UUID(), createdAt: .now, periodLabel: label, export: export,
-                                     advice: outcome.advice, costUSD: outcome.usage.estimatedCostUSD, sessionKey: sessionKey,
+                                     advice: outcome.advice.aligned(with: export, language: .current), costUSD: outcome.usage.estimatedCostUSD, sessionKey: sessionKey,
                                      coachVersion: SessionReanalysis.currentCoachVersion)
             try await sharedImporter().saveCoachReport(report)
             coachReports.insert(report, at: 0)
