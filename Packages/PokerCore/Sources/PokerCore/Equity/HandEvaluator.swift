@@ -15,6 +15,11 @@ public enum HandEvaluator {
         Code((card.rank.rawValue - 2) * 4) + suitIndex(card.suit)
     }
 
+    /// Inverso de `code`.
+    public static func card(_ code: Code) -> Card {
+        Card(rank: Card.Rank(rawValue: Int(code >> 2) + 2)!, suit: [.clubs, .diamonds, .hearts, .spades][Int(code & 3)])
+    }
+
     @usableFromInline
     static func suitIndex(_ suit: Card.Suit) -> Code {
         switch suit {

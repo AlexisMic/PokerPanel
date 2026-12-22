@@ -450,6 +450,12 @@ final class AppModel {
         let dashboard = try await importer.dashboard(in: range, stake: stake)
         let sessions = try await importer.sessions(in: range, stake: stake)
         let keyHands = try await importer.coachKeyHands(in: range, stake: stake)
+        // O coach recebe a leitura do solver: a mesma do replayer, para os dois nunca se contradizerem.
+        var analyses: [String: HandAnalysis] = [:]
+        for hand in keyHands {
+            try Task.checkCancellation()
+            analyses[hand.handID] = await analysis(for: hand)
+        }
         let profile = try await importer.profile().profile
         let previous = coachReports.first.map {
             CoachExport.PreviousLeak.from(advice: $0.advice, export: $0.export, date: $0.createdAt)
@@ -459,7 +465,7 @@ final class AppModel {
         return CoachExport(snapshot: DashboardSnapshot(countsByStake: dashboard.countsByStake), sessions: sessions.count,
                            period: label, start: start, end: end, keyHands: keyHands,
                            profile: profile.recentType.type == .unknown ? nil : profile, previousLeaks: previous,
-                           scope: scope)
+                           scope: scope, analyses: analyses)
     }
 
     static func sessionLabel(_ session: SessionSummary) -> String {
@@ -665,7 +671,11 @@ final class AppModel {
     /// Análise local da mão (em background na primeira vez, depois do cache).
     func analysis(for hand: ParsedHand) async -> HandAnalysis {
         if let cached = analysisCache[hand.handID] { return cached }
-        let computed = await Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }.value
+        let work = Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }
+        // Trocar de mão cancela o solver da anterior, que usa todos os núcleos por alguns segundos.
+        let computed = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+        // Cancelada no meio: a solução não convergiu e não pode ir para o cache.
+        guard !Task.isCancelled else { return computed }
         if analysisCache.count > 200 { analysisCache.removeAll() }
         analysisCache[hand.handID] = computed
         return computed

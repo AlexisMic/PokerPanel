@@ -131,10 +131,15 @@ enum EvalCommand {
         let dir = URL(fileURLWithPath: try options.required("dir"))
         let history = try loadHistory(options.paths)
         try write(manifest, to: dir.appending(path: "manifest.json"))
+        var analyses: [String: HandAnalysis] = [:]
         for entry in manifest.entries {
-            let export = try history.export(for: entry)
+            // Duas passadas, como no app: a primeira escolhe as mãos-chave, a segunda leva a leitura delas.
+            for id in try history.export(for: entry).keyHands.map(\.id) where analyses[id] == nil {
+                analyses[id] = history.hand(id).map { HandAnalysis(hand: $0) }
+            }
+            let export = try history.export(for: entry, analyses: analyses)
             try write(export, to: dir.appending(path: "exports/\(entry.id).json"))
-            print("\(entry.id): \(export.results.hands) mãos, \(export.keyHands.count) mãos-chave, \(export.jsonString().count) caracteres")
+            print("\(entry.id): \(export.results.hands) mãos, \(export.keyHands.count) mãos-chave, \(export.keyHands.count { $0.decisions?.isEmpty == false }) com decisões lidas, \(export.jsonString().count) caracteres")
         }
     }
 

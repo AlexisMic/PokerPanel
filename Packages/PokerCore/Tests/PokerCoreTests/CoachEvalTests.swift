@@ -28,6 +28,20 @@ struct CoachEvalTests {
         #expect(try JSONDecoder().decode(CoachExport.self, from: Data(export.jsonString().utf8)) == export)
     }
 
+    @Test func exportLevaALeituraDasMaosChave() throws {
+        let session = try #require(Self.history.sessions.max { $0.handIDs.count < $1.handIDs.count })
+        let entry = CoachEval.Entry(id: "s", kind: .session, sessionKey: session.key)
+        let plain = try Self.history.export(for: entry)
+        #expect(plain.keyHands.allSatisfy { $0.decisions == nil })
+        let played = try #require(plain.keyHands.compactMap { Self.history.hand($0.id) }.first { hand in
+            hand.streets.contains { $0.street == .river && $0.actions.contains { $0.player == ParsedHand.heroName } }
+        })
+        let export = try Self.history.export(for: entry, analyses: [played.handID: HandAnalysis(hand: played, precision: .fast)])
+        #expect(export.keyHands.map(\.id) == plain.keyHands.map(\.id))
+        let decisions = try #require(export.keyHands.first { $0.id == played.handID }?.decisions)
+        #expect(decisions.contains { $0.street == "river" && $0.made != nil })
+    }
+
     @Test func periodoEUltimasMaos() throws {
         let history = Self.history
         let first = history.dayString(history.hands[0].playedAt), last = history.dayString(history.hands[257].playedAt)

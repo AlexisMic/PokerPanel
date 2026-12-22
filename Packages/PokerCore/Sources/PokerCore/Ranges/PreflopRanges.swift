@@ -102,6 +102,9 @@ public enum PreflopRanges {
 }
 
 extension Position {
+    /// Ordem de ação depois do flop: SB 0, BB 1, UTG 2 ... BTN 5.
+    var postflopOrder: Int { (seatOrder + 2) % 6 }
+
     /// Ordem de ação no pré-flop: UTG 0 ... BB 5.
     var seatOrder: Int {
         switch self {

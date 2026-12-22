@@ -7,6 +7,9 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 ## Estrutura
 
 - `Packages/PokerCore`: pacote puro (só Foundation) com domínio, parser do GGPoker e stats. Inclui o `ggtool` de linha de comando.
+- `Packages/PokerCore/Sources/PokerSolver`: solver de GTO heads-up pós-flop (CFR com desconto), sem dependências. O replayer e o coach
+  usam para julgar cada decisão. `ggtool analyze <arquivo>` mostra a leitura no terminal; `ggtool solver-calibration` refaz
+  as médias usadas em potes multiway e no preço do call pré-flop.
 - App macOS: `PokerPanel.xcodeproj` (target `PokerPanel` com `Persistence/` e `Features/`, testes em `PokerPanelTests`).
 
 ## Marcos

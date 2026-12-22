@@ -169,7 +169,7 @@ struct CoachVerifierTests {
         let bad = "VPIP 31,2% menos 3bet 9,4% dá 21,8; perdeu -777bb"
         let result = CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: bad)]), export: export)
         #expect(result.warnings.contains(.numbersNotFound(["-777"])))
-        #expect(CoachVerifier.numbersNotFound(in: ["sobra 13,37"], export: export) == ["13,37"])
+        #expect(CoachVerifier.numbersNotFound(in: ["sobra 913,37"], export: export) == ["913,37"])
     }
 
     @Test func evDeMaoDeAllIn() throws {
