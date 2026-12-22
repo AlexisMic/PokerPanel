@@ -40,6 +40,8 @@ struct ReplayTableView: View {
     let amount: ReplayAmount
     /// Veredito da decisão do Hero neste passo, para colorir o destaque.
     var heroVerdict: HandAnalysis.Verdict?
+    /// Nos arquivos compartilhados os oponentes aparecem só pela posição.
+    var showsOpponentNames = true
 
     var body: some View {
         GeometryReader { geo in
@@ -72,7 +74,7 @@ struct ReplayTableView: View {
                         DealerButton()
                             .position(point(on: felt, angle: angle + 0.42, scale: 0.74))
                     }
-                    SeatView(player: player, amount: amount, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.55,
+                    SeatView(player: player, amount: amount, showsName: player.isHero || showsOpponentNames, cardWidth: player.isHero ? cardWidth * 0.95 : cardWidth * 0.55,
                              actionLabel: actionLabel(for: player),
                              highlight: player.isActor ? (player.isHero && heroVerdict != nil ? AnalysisText.color(heroVerdict) : .accentColor) : nil)
                         .position(point(on: felt, angle: angle, scale: 1))
@@ -154,6 +156,7 @@ private struct TableFelt: View {
 private struct SeatView: View {
     let player: HandReplay.PlayerState
     let amount: ReplayAmount
+    let showsName: Bool
     let cardWidth: CGFloat
     let actionLabel: String?
     let highlight: Color?
@@ -170,9 +173,11 @@ private struct SeatView: View {
                             .padding(.horizontal, 4)
                             .background(player.isHero ? Color.accentColor : Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
                     }
-                    Text(verbatim: player.isHero ? "Hero" : String(player.name.prefix(8)))
-                        .font(.caption.weight(player.isHero ? .bold : .regular))
-                        .lineLimit(1)
+                    if showsName {
+                        Text(verbatim: player.isHero ? "Hero" : String(player.name.prefix(8)))
+                            .font(.caption.weight(player.isHero ? .bold : .regular))
+                            .lineLimit(1)
+                    }
                 }
                 Text(verbatim: amount(player.stack))
                     .font(.caption.weight(.semibold))

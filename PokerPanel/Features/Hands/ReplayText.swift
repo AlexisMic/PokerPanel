@@ -3,8 +3,10 @@ import PokerCore
 
 /// Frases do replayer no idioma do app. O PokerCore só descreve o evento (`HandReplay.Event`).
 enum ReplayText {
-    /// `money` formata valores (dólar por padrão; o replayer pode passar big blinds).
-    static func caption(_ event: HandReplay.Event, money: (Cents) -> String = Format.money) -> String {
+    /// `money` formata valores (dólar por padrão; o replayer pode passar big blinds). `name` troca o nome do
+    /// jogador no pagamento (os arquivos compartilhados usam a posição).
+    static func caption(_ event: HandReplay.Event, money: (Cents) -> String = Format.money,
+                        name: (String) -> String = { $0 }) -> String {
         switch event {
         case .blinds:
             return String(localized: "Blinds", comment: "Replayer: first step, blinds posted")
@@ -18,7 +20,7 @@ enum ReplayText {
                 : String(localized: "Showdown", comment: "Replayer step")
         case let .payout(payouts, fees):
             let winners = payouts
-                .map { String(localized: "\($0.player) wins \(money($0.amount))", comment: "Replayer payout: player wins amount") }
+                .map { String(localized: "\(name($0.player)) wins \(money($0.amount))", comment: "Replayer payout: player wins amount") }
                 .formatted(.list(type: .and))
             guard fees.value > 0 else { return winners }
             return String(localized: "\(winners) · fees \(money(fees))", comment: "Replayer payout followed by rake/jackpot")

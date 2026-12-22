@@ -19,6 +19,22 @@ struct CoachReportShare: Transferable, Sendable {
     }
 }
 
+/// A mão inteira com a análise de cada decisão, como PDF.
+struct HandAnalysisShare: Transferable, Sendable {
+    let hand: ParsedHand
+    let analysis: HandAnalysis
+    let coachNote: CoachAdvice.HandNote?
+    /// Mesma unidade que o usuário está vendo no replayer.
+    let inBB: Bool
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .pdf) { item in
+            try await MainActor.run { try ShareRenderer.pdf(HandAnalysisShareCard(item), colorScheme: .dark) }
+        }
+        .suggestedFileName { "PokerPanel - \($0.hand.handID).pdf" }
+    }
+}
+
 /// Um momento de uma mão (o passo aberto no replayer) como imagem.
 struct HandShare: Transferable, Sendable {
     let replay: HandReplay
@@ -42,8 +58,8 @@ enum ShareRenderer {
     /// Largura de A4 em pontos. A altura acompanha o conteúdo (uma página só, boa para ler no celular).
     static let pageWidth: CGFloat = 595
 
-    static func pdf<V: View>(_ view: V) throws -> Data {
-        let renderer = ImageRenderer(content: printable(view, width: pageWidth))
+    static func pdf<V: View>(_ view: V, colorScheme: ColorScheme = .light) throws -> Data {
+        let renderer = ImageRenderer(content: printable(view, width: pageWidth, colorScheme: colorScheme))
         renderer.proposedSize = ProposedViewSize(width: pageWidth, height: nil)
         let data = NSMutableData()
         var failed = true
@@ -73,12 +89,12 @@ enum ShareRenderer {
         return data as Data
     }
 
-    /// Fundo branco e tema claro: o arquivo fica igual em qualquer aparelho.
-    private static func printable<V: View>(_ view: V, width: CGFloat) -> some View {
+    /// Tema e fundo fixos: o arquivo fica igual em qualquer aparelho.
+    private static func printable<V: View>(_ view: V, width: CGFloat, colorScheme: ColorScheme = .light) -> some View {
         view
             .frame(width: width)
-            .background(Color.white)
-            .environment(\.colorScheme, .light)
+            .background(colorScheme == .dark ? Color(white: 0.13) : .white)
+            .environment(\.colorScheme, colorScheme)
     }
 
     nonisolated static func fileSafe(_ name: String) -> String {
@@ -97,7 +113,7 @@ struct ShareBrandFooter: View {
             Spacer()
         }
         .font(.caption)
-        .foregroundStyle(.black.opacity(0.7))
+        .foregroundStyle(.primary.opacity(0.7))
     }
 }
 

@@ -5436,6 +5436,36 @@
           }
         }
       }
+    },
+    "Share the hand and its analysis as a PDF" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar a mão com a análise em PDF"
+          }
+        }
+      }
+    },
+    "Share Image" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar imagem"
+          }
+        }
+      }
+    },
+    "Starting stacks" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stacks iniciais"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
