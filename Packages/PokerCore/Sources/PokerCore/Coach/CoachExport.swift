@@ -77,6 +77,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let decisions: [DecisionLine]?
         /// Schema 5: "ip" ou "oop" num flop heads-up com o Hero. Ausente em multiway ou sem flop.
         public let postflopPosition: String?
+        /// Schema 5: último raise do pré-flop: "raise", "3bet", "4bet", "5bet"... Ausente em pote limpado.
+        public let preflopRaise: String?
     }
 
     /// Uma decisão do Hero já lida pelo app (`HandAnalysis`), para o coach não ter que ler a mão no olho.
@@ -419,8 +421,14 @@ public struct CoachExport: Codable, Hashable, Sendable {
                 }
                     .map { DecisionLine($0, bigBlind: hand.bigBlind) }
             },
-            postflopPosition: postflopPosition(hand)
+            postflopPosition: postflopPosition(hand),
+            preflopRaise: preflopRaise(hand)
         )
+    }
+
+    static func preflopRaise(_ hand: ParsedHand) -> String? {
+        let raises = hand.actions(on: .preflop).count { $0.kind == .raise }
+        return raises == 0 ? nil : raises == 1 ? "raise" : "\(raises + 1)bet"
     }
 
     static func postflopPosition(_ hand: ParsedHand) -> String? {

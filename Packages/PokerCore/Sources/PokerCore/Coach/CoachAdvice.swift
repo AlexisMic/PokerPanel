@@ -126,7 +126,8 @@ public enum CoachPrompt {
     `needed` são porcentagens contra o range estimado. Com `source` = "solver", `verdict`, `best` e `evLossBB` vêm \
     de um solver heads-up para os ranges estimados; com "estimate", de equity e preço, que é mais fraco. Seu veredito \
     da mão tem que concordar com eles: não chame de mistake uma mão em que todas as decisões são good ou fine, nem de \
-    good uma com mistake. `postflopPosition` diz se ele jogou em posição (ip) ou fora (oop) no pós-flop. `shown` e \
+    good uma com mistake. `postflopPosition` diz se ele jogou em posição (ip) ou fora (oop) no pós-flop, e \
+    `preflopRaise` é o último raise do pré-flop (o segundo raise é 3bet, o terceiro é 4bet): use os dois como estão. `shown` e \
     `netBB` são o resultado: explicam cooler e variance, mas nunca servem para dizer que ele devia ter jogado \
     diferente. O `summary`, os leaks e o plano seguem os mesmos vereditos das mãos. Perder o pote não torna a decisão errada: se foi bem jogada, é cooler ou variance. Quando os \
     adversários do limite pedirem desviar do equilíbrio (pagar menos um river de quem blefa pouco), diga que é ajuste \

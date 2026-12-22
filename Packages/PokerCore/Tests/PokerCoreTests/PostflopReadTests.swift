@@ -90,6 +90,7 @@ struct PostflopReadTests {
         #expect(export.line.contains("SB b57.1 ai, H(UTG) c57.1 ai"))
         #expect(!export.line.contains("91.5"))
         #expect(export.postflopPosition == "ip")
+        #expect(export.preflopRaise == "3bet")
     }
 
     @Test func apostaPequenaNaoDerrubaAEquity() throws {
@@ -111,6 +112,29 @@ struct PostflopReadTests {
             }
             #expect(share("77") > 0 && share("KQo") > 0, "\(action) \(size)")
         }
+    }
+
+    @Test func tetoDoRakeDoGG() {
+        // Mão do AJ: pote de US$ 20,10, rake de US$ 1,00.
+        #expect(RangeTracker.rakeCap(bigBlind: Cents(10), players: 6) == 100)
+        #expect(RangeTracker.rakeCap(bigBlind: Cents(25), players: 5) == 200)
+        #expect(RangeTracker.rakeCap(bigBlind: Cents(10), players: 4) == 75)
+    }
+
+    /// Multiway também usa a aposta efetiva: um all-in de 100 bb contra 20 bb do Hero custa 20 bb.
+    @Test func precoMultiwayPelaApostaEfetiva() throws {
+        let text = Self.ajHand
+            .replacingOccurrences(of: "Seat 1: Hero ($10 in chips)", with: "Seat 1: Hero ($4 in chips)")
+            .replacingOccurrences(of: "aaaa0006: folds", with: "aaaa0006: calls $0.63")
+            .replacingOccurrences(of: "aaaa0005: bets $0.52\nHero: raises $0.87 to $1.39\naaaa0005: calls $0.87", with: "aaaa0005: bets $12.71 and is all-in\naaaa0006: folds\nHero: calls $3.27 and is all-in")
+        let start = try #require(text.range(of: "*** TURN ***")), end = try #require(text.range(of: "Uncalled bet"))
+        let short = text.replacingCharacters(in: start.lowerBound..<end.lowerBound, with: "")
+        #expect(short != text && short.contains("bets $12.71"))
+        let hand = try #require(Fixtures.parser.parse(short).hands.first)
+        let call = try #require(HandAnalysis(hand: hand, precision: .fast).decisions(on: .flop).first)
+        #expect(call.toCall == Cents(327))
+        // Pote de 2,19 + 3,27 da aposta efetiva.
+        #expect(call.potBefore == Cents(546))
     }
 
     @Test func vereditoPeloEVPerdido() {

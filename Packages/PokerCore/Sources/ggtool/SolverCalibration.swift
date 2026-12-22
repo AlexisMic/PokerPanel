@@ -57,7 +57,7 @@ enum SolverCalibration {
                 let cards = board(3)
                 let spot = PostflopSpot(board: cards, pot: matchup.pot, stack: matchup.stack,
                                         ranges: [solver(matchup.outOfPosition), solver(matchup.inPosition)],
-                                        rakeRate: 0.05, rakeCap: 30, riversPerTurn: 3)
+                                        rakeRate: 0.05, rakeCap: 100, riversPerTurn: 3)
                 guard let solver = PostflopSolver(spot) else { continue }
                 solver.solve(maxIterations: 50, target: 0.03)
                 for player in 0...1 {
