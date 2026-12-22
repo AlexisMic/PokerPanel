@@ -108,6 +108,39 @@ struct KeychainStoreTests {
         #expect(text(read) == "probe")
         print("Data Protection Keychain disponível neste build")
     }
+
+    /// Regressão: o delete do legado sem `kSecUseDataProtectionKeychain: false` apagava também o item do Data
+    /// Protection, e a chave sumia logo depois da migração ou de salvar nos Ajustes.
+    @Test func removerDoLegadoNaoApagaODataProtection() throws {
+        let service = "com.alexismic.PokerPanel.tests.\(UUID().uuidString)"
+        let modern = SecItemBackend(service: service, account: "probe", dataProtection: true)
+        let legacy = SecItemBackend(service: service, account: "probe", dataProtection: false)
+        do {
+            try modern.write(Data("nova".utf8))
+        } catch {
+            #expect(SecretStore.isUnavailable(error), "status inesperado: \(error)")
+            return // build sem Team: não há Data Protection para testar
+        }
+        defer { try? modern.remove() }
+        try legacy.remove()
+        let read = try modern.read()
+        #expect(text(read) == "nova")
+
+        // O caminho completo: migração de um item legado e depois save.
+        try modern.remove()
+        try legacy.write(Data("legada".utf8))
+        defer { try? legacy.remove() }
+        let store = SecretStore(modern: modern, legacy: legacy)
+        #expect(text(store.load()) == "legada")
+        let migrated = try modern.read()
+        #expect(text(migrated) == "legada")
+        let leftover = try legacy.read()
+        #expect(leftover == nil)
+        try store.save(Data("salva".utf8))
+        #expect(text(store.load()) == "salva")
+        let saved = try modern.read()
+        #expect(text(saved) == "salva")
+    }
     #endif
 }
 

@@ -22,10 +22,18 @@ enum KeychainStore {
         }
     }
 
+    #if os(macOS)
     private static let live = SecretStore(
         modern: SecItemBackend(service: service, account: account, dataProtection: true),
         legacy: SecItemBackend(service: service, account: account, dataProtection: false)
     )
+    #else
+    // No iOS só existe o Keychain de Data Protection: um "legado" apontaria para o mesmo item e o apagaria.
+    private static let live = SecretStore(
+        modern: SecItemBackend(service: service, account: account, dataProtection: true),
+        legacy: NoSecretBackend()
+    )
+    #endif
 
     static func load() -> String? {
         live.load().flatMap { String(data: $0, encoding: .utf8) }
@@ -95,6 +103,13 @@ struct SecretStore: Sendable {
     }
 }
 
+/// Backend sem item (iOS, onde não há keychain legado).
+struct NoSecretBackend: SecretBackend {
+    func read() throws(KeychainStore.KeychainError) -> Data? { nil }
+    func write(_ data: Data) throws(KeychainStore.KeychainError) {}
+    func remove() throws(KeychainStore.KeychainError) {}
+}
+
 /// Backend real (`SecItem*`). `dataProtection` liga `kSecUseDataProtectionKeychain` (só tem efeito no macOS;
 /// no iOS todo item já é de Data Protection).
 struct SecItemBackend: SecretBackend {
@@ -108,7 +123,11 @@ struct SecItemBackend: SecretBackend {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        if dataProtection { query[kSecUseDataProtectionKeychain as String] = true }
+        #if os(macOS)
+        // Sempre explícito: sem o atributo, SecItemDelete/Update no macOS alcançam também o Data Protection,
+        // e o `legacy.remove()` da migração apagava a chave recém-gravada no keychain novo.
+        query[kSecUseDataProtectionKeychain as String] = dataProtection
+        #endif
         return query
     }
 
