@@ -223,10 +223,7 @@ struct CoachReportContent: View {
                         Text(report.periodLabel).font(.title2.bold())
                     }
                     Spacer()
-                    ShareLink(item: CoachReportShare(report: report), preview: SharePreview(report.periodLabel)) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    .help("Share this analysis as a PDF")
+                    ShareMenu(document: CoachReportShare(report: report))
                 }
                 AnalysisProfileCard(export: report.export)
                 Text(advice.summary)
