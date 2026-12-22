@@ -41,7 +41,11 @@ struct ShareExportTests {
     @Test(arguments: [true, false])
     func handAnalysisBecomesAPDF(inBB: Bool) throws {
         let hands = try AppFixtures.sessionFiles.flatMap { AppFixtures.parser.parse(try AppFixtures.text($0)).hands }
-        let hand = try #require(hands.filter { $0.shownCards.count >= 2 }.max { $0.pot.total < $1.pot.total })
+        // O maior pote que o Hero levou até o showdown decidindo no river: passa por todas as partes do PDF.
+        let hand = try #require(hands.filter { hand in
+            hand.shownCards.count >= 2 && hand.shownCards[ParsedHand.heroName] != nil
+                && hand.actions(on: .river).contains { $0.player == ParsedHand.heroName }
+        }.max { $0.pot.total < $1.pot.total })
         let analysis = HandAnalysis(hand: hand)
         #expect(!analysis.decisions.isEmpty)
         let note = try JSONDecoder().decode(CoachAdvice.HandNote.self, from: Data("""

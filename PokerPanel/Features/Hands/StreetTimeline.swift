@@ -22,10 +22,10 @@ struct StreetTimeline: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(ReplayText.streetName(street)).font(.caption.bold())
                             if let board = steps.first?.boards.first, !board.isEmpty {
-                                CardsView(cards: board, size: 9)
+                                CardsView(cards: board, size: 9).fixedSize()
                             }
                         }
-                        .frame(width: 92, alignment: .leading)
+                        .frame(width: 116, alignment: .leading)
                         FlowLayout(spacing: 4) {
                             ForEach(steps) { step in
                                 if let onSelect {

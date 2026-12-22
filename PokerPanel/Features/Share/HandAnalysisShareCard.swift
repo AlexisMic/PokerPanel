@@ -25,7 +25,7 @@ struct HandAnalysisShareCard: View {
             if let step = Self.tableStep(in: replay) {
                 ReplayTableView(step: step, amount: amount, showsOpponentNames: false)
                     .frame(height: 300)
-                    .padding(.vertical, 14)
+                    .padding(.bottom, 14)
             }
             if let payout {
                 Text(verbatim: payout).font(.callout.weight(.semibold))

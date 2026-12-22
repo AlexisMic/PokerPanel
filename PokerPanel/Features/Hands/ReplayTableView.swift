@@ -162,9 +162,10 @@ private struct SeatView: View {
     let highlight: Color?
 
     var body: some View {
-        VStack(spacing: player.isHero ? -cardWidth * 0.12 : -cardWidth * 0.5) {
+        // Verso das cartas: metade atrás da placa. Cartas abertas: rank e naipe sempre visíveis.
+        VStack(spacing: showsFaces ? -cardWidth * 0.12 : -cardWidth * 0.5) {
             cards
-                .zIndex(player.isHero ? 2 : 0)
+                .zIndex(showsFaces ? 2 : 0)
             VStack(spacing: 1) {
                 HStack(spacing: 4) {
                     if let position = player.position {
@@ -213,6 +214,8 @@ private struct SeatView: View {
         .saturation(player.folded ? 0 : 1)
         .animation(.easeOut(duration: 0.15), value: player.isActor)
     }
+
+    private var showsFaces: Bool { player.isHero || (!player.folded && player.cards.count == 2) }
 
     @ViewBuilder
     private var cards: some View {
