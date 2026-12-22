@@ -31,6 +31,8 @@ O app segue o idioma do sistema (ou o escolhido em Ajustes do Sistema → Geral 
 
 - Strings novas: escreva em inglês no código (`Text("Hands")`, `String(localized: "…")`) e traduza no catálogo.
   O Xcode acrescenta a chave sozinho no build; o pt-BR fica como "New" até ser traduzido.
+- Editou o catálogo fora do Xcode? Rode `scripts/sync-catalog.sh` no Mac antes do commit. Ele grava os comentários e a
+  ordem das chaves como o Xcode, que senão regrava o arquivo no próximo build e deixa o checkout sujo.
 - Contagens com plural (`"\(n) hands"`) usam variações por plural no catálogo.
 - O PokerCore não tem texto de UI: o replayer devolve `HandReplay.Event` e o app monta a frase (`ReplayText`).
 - O coach responde no idioma do app (`CoachLanguage`, vai na mensagem do usuário para não quebrar o cache do system).
