@@ -159,6 +159,12 @@ struct WhatIfDecisionCard: View {
                 Text(verbatim: AnalysisText.strategy(gto, amount: amount))
                     .font(.callout.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
+                if let warning = AnalysisText.rarePlay(gto) {
+                    Label { Text(verbatim: warning) } icon: { Image(systemName: "exclamationmark.triangle") }
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if let equityChange {
                 Text(verbatim: equityChange)

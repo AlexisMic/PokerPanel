@@ -100,6 +100,10 @@ struct WhatIfTests {
         #expect(equities[0] < equities[1] && equities[1] < equities[2])
         let losses = try [tight, standard, loose].map { try #require($0.decisions[1].evLossBB) }
         #expect(losses[0] > losses[1] && losses[1] > losses[2])
+        // No river, o SB tight quase nunca daria o shove no equilíbrio: a leitura avisa. O range oficial tem um shove de verdade.
+        let river = try [tight, standard].map { try #require($0.decisions(on: .river).first?.gto) }
+        #expect(river[0].isVillainPlayRare && !river[1].isVillainPlayRare)
+        #expect(try (0...1).contains(#require(river[1].villainFrequency)))
         // O open do Hero não depende de ninguém.
         #expect(tight.decisions[0] == standard.decisions[0] && loose.decisions[0] == standard.decisions[0])
         // Depois do flop o solver recebe o range do perfil.

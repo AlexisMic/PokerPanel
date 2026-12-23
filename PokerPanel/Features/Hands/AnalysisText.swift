@@ -176,6 +176,12 @@ enum AnalysisText {
         return String(localized: "GTO: \(options)", comment: "Solver strategy: actions with their frequencies")
     }
 
+    /// Aviso de que o oponente fez algo que o equilíbrio quase não faz, e o range depois disso vale pouco.
+    static func rarePlay(_ gto: GTORead) -> String? {
+        guard gto.isVillainPlayRare else { return nil }
+        return String(localized: "The solver makes the opponent's play here only \(Format.percent(gto.villainFrequency)) of the time: the range after it, and the equity, are less reliable.")
+    }
+
     static func role(_ role: HandAnalysis.Role) -> String {
         switch role {
         case .open: String(localized: "Open raise")
