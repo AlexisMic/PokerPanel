@@ -1179,6 +1179,16 @@
         }
       }
     },
+    "Away from GTO: even with the best size, this action loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longe do GTO: mesmo com o melhor tamanho, essa ação perde %@ bb em média para a melhor opção."
+          }
+        }
+      }
+    },
     "Away from GTO: loses %@ bb on average against the best option." : {
       "localizations" : {
         "pt-BR" : {
@@ -1663,6 +1673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feche e abra o app de novo para aplicar o novo idioma."
+          }
+        }
+      }
+    },
+    "Close to GTO: even with the best size, this action loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto do GTO: mesmo com o melhor tamanho, essa ação perde %@ bb em média para a melhor opção."
           }
         }
       }

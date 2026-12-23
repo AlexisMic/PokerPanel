@@ -144,6 +144,11 @@ enum AnalysisText {
             return String(localized: "Free flop from the big blind: checking is standard with this hand.")
         case .gtoFollows:
             return String(localized: "Matches GTO for the estimated ranges.")
+        // Com o tamanho julgado à parte, a frase diz que esta perda é só da ação.
+        case .gtoSmallLoss where decision.sizing != nil:
+            return String(localized: "Close to GTO: even with the best size, this action loses \(Format.decimal(decision.evLossBB)) bb on average against the best option.")
+        case .gtoLoss where decision.sizing != nil:
+            return String(localized: "Away from GTO: even with the best size, this action loses \(Format.decimal(decision.evLossBB)) bb on average against the best option.")
         case .gtoSmallLoss:
             return String(localized: "Close to GTO: loses \(Format.decimal(decision.evLossBB)) bb on average against the best option.")
         case .gtoLoss:
