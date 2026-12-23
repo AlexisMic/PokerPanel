@@ -182,7 +182,11 @@ private extension DecisionCard {
     var bigBlind: Cents { amount.bigBlind }
 
     var facts: [String] {
-        [decision.basis.flatMap(AnalysisText.basis)].compactMap(\.self) + decision.notes.compactMap(AnalysisText.fact)
+        // No all-in por stack curto a fração do pote não explica o tamanho.
+        let notes = decision.notes.filter { note in
+            if case .betSize = note { decision.sizing?.basis != .allIn } else { true }
+        }
+        return [decision.basis.flatMap(AnalysisText.basis)].compactMap(\.self) + notes.compactMap(AnalysisText.fact)
     }
 
     /// Ação e tamanho lado a lado, ou um embaixo do outro no painel estreito.

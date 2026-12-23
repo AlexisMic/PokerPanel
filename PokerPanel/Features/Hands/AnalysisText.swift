@@ -25,10 +25,10 @@ enum AnalysisText {
         return "\(name) · −\(Format.decimal(loss)) bb"
     }
 
-    /// Veredito só do tamanho: "Good", "A bit small", "Too big · −1.8 bb".
+    /// Veredito só do tamanho: "On target", "A bit small", "Too big · −1.8 bb".
     static func verdict(of sizing: SizingRead) -> String {
         let name = switch (sizing.verdict, sizing.direction) {
-        case (.good, _), (_, .onTarget): Self.verdict(sizing.verdict)
+        case (.good, _), (_, .onTarget): String(localized: "On target", comment: "Verdict on a bet size")
         case (.fine, .tooSmall): String(localized: "A bit small", comment: "Verdict on a bet size")
         case (.fine, .tooBig): String(localized: "A bit big", comment: "Verdict on a bet size")
         case (_, .tooSmall): String(localized: "Too small", comment: "Verdict on a bet size")
@@ -44,7 +44,7 @@ enum AnalysisText {
         case let .solver(best, loss):
             return sizing.direction == .onTarget
                 ? String(localized: "Size: in line with GTO for the estimated ranges.")
-                : String(localized: "Size: the best one here is \(choice(best, amount: amount)); this one loses \(Format.decimal(loss)) bb on average against it.")
+                : String(localized: "Size: among bets and raises, the best is \(choice(best, amount: amount)); this one loses \(Format.decimal(loss)) bb on average against it.")
         case let .bigBlinds(range):
             let low = amount(Cents(Int64((range.lowerBound * Double(bigBlind.value)).rounded())))
             let high = amount(Cents(Int64((range.upperBound * Double(bigBlind.value)).rounded())))
@@ -52,6 +52,8 @@ enum AnalysisText {
                 : String(localized: "Size: the approximate reference is \(low) to \(high).")
         case let .potFraction(range):
             return String(localized: "Size: the approximate reference is \(Format.percent(range.lowerBound)) to \(Format.percent(range.upperBound)) of the pot.")
+        case .allIn where sizing.direction == .onTarget:
+            return String(localized: "Size: all-in is right for this stack (approximate reference).")
         case .allIn:
             return String(localized: "Size: with this stack, the approximate reference is all-in.")
         }
