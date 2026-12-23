@@ -124,9 +124,13 @@ struct TreeBuilder {
         // Tamanho real primeiro; os padrões entram se forem bem diferentes dele.
         var sizes: [Double] = []
         if let step = state.step, step < spot.line.count, case let .bet(to) = spot.line[step] { sizes.append(to) }
+        /// Quem interessa apostou aqui: o tamanho dele vai ser julgado contra mais alternativas.
+        let judged = !sizes.isEmpty && spot.focus == player
         let defaults: [Double]
         if toCall > 0 {
-            if state.raises < Self.maxRaises(rootStreet: state.isRootStreet) {
+            if judged, let raises = spot.judgedRaiseSizes, state.raises < Self.maxRaises(rootStreet: state.isRootStreet) {
+                defaults = raises.map { theirs + (pot + toCall) * $0 }
+            } else if state.raises < Self.maxRaises(rootStreet: state.isRootStreet) {
                 defaults = [theirs + (pot + toCall) * spot.raiseSize]
             } else {
                 // Raise all-in muito maior que o pote quase não é usado e dobra a árvore.
@@ -136,13 +140,15 @@ struct TreeBuilder {
             // Streets futuras usam um tamanho só, para a árvore caber.
             let full = state.isRootStreet && (spot.focus == nil || spot.focus == player)
             let middle = spot.betSizes.count > 1 ? spot.betSizes[1] : spot.betSizes[0]
-            let fractions = full ? spot.betSizes : [middle]
+            let fractions = judged ? spot.judgedBetSizes ?? spot.betSizes : full ? spot.betSizes : [middle]
             defaults = fractions.map { pot * $0 }
         }
+        // Tamanhos próximos têm EV quase igual e só aumentam a árvore.
+        let distinct = judged ? 1.2 : 1.35
         for size in defaults {
             // Perto do all-in vira all-in.
             let to = size >= mine + (maximum - mine) * 0.67 ? maximum : size
-            if !sizes.contains(where: { max($0, to) / min($0, to) < 1.35 }) { sizes.append(to) }
+            if !sizes.contains(where: { max($0, to) / min($0, to) < distinct }) { sizes.append(to) }
         }
         // All-in como opção quando o SPR é baixo.
         if maximum - theirs <= (pot + toCall) * 1.5, !sizes.contains(where: { maximum / $0 < 1.2 }) { sizes.append(maximum) }

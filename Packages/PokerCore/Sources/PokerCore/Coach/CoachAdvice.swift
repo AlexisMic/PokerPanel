@@ -126,7 +126,9 @@ public enum CoachPrompt {
     `needed` são porcentagens contra o range estimado. Com `source` = "solver", `verdict`, `best` e `evLossBB` vêm \
     de um solver heads-up para os ranges estimados; com "estimate", de equity e preço, que é mais fraco. Seu veredito \
     da mão tem que concordar com eles: não chame de mistake uma mão em que todas as decisões são good ou fine, nem de \
-    good uma com mistake. `severity` é o peso do erro e \
+    good uma com mistake. `verdict` julga a ação (fold, check, call, bet, raise) e `sizing` julga só o tamanho do bet \
+    ou raise: trate como coisas separadas, e uma ação certa com tamanho errado é acerto na ação e erro no tamanho. \
+    `sizing.reference` é faixa aproximada, não solver: chame de referência, nunca de GTO. `severity` é o peso do erro e \
     `evLossBB` o custo em bb: um minor é erro leve, não trate como o que decidiu a mão. `postflopPosition` diz se ele \
     agiu por último (ip), primeiro (oop) ou no meio (middle) no pós-flop, e `preflopRaise` é o último raise do pré-flop \
     (o segundo raise é 3bet, o terceiro é 4bet): use os dois como estão. O `summary`, os leaks e o plano seguem os \

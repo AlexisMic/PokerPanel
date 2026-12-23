@@ -75,20 +75,27 @@ struct HandAnalysisTests {
     // MARK: Mãos reais
 
     @Test func todasAsMaosDosFixtures() {
-        var decisions = 0, judged = 0
-        for hand in HandFactsTests.hands.values.prefix(250) {
+        var decisions = 0
+        for hand in HandFactsTests.hands.values {
             let analysis = HandAnalysis(hand: hand, samples: 400, precision: .fast)
             let heroActions = hand.streets.flatMap(\.actions).filter { $0.player == ParsedHand.heroName }
             #expect(analysis.decisions.count == heroActions.count, "\(hand.handID)")
             #expect(analysis.decisions.map(\.action) == heroActions, "\(hand.handID)")
             for decision in analysis.decisions {
                 if let e = decision.equityVsRange { #expect((0...1).contains(e), "\(hand.handID)") }
-                if decision.verdict != nil { judged += 1 }
+                // Toda decisão tem veredito da ação, e todo bet ou raise, o do tamanho.
+                let place = Comment(rawValue: "\(hand.handID) \(decision.street) \(decision.action)")
+                #expect(decision.verdict != nil && decision.reason != nil && decision.basis != nil, place)
+                #expect(decision.action.isAggressive == (decision.sizing != nil), place)
+                if decision.basis == .approximate, decision.potOdds == nil { #expect(decision.verdict! < .mistake, place) }
+                if decision.gto == nil, let sizing = decision.sizing { #expect(sizing.verdict < .mistake, place) }
+                if let gto = decision.gto {
+                    #expect(abs(gto.actionLoss + (gto.sizeLoss ?? 0) - gto.evLoss) < 1e-9, place)
+                }
             }
             decisions += analysis.decisions.count
         }
         #expect(decisions > 200)
-        #expect(judged > decisions / 2)
     }
 
     @Test func cbetDoHJComA7s() throws {

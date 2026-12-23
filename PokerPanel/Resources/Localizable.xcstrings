@@ -701,6 +701,28 @@
         }
       }
     },
+    "A bit big" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um pouco grande"
+          }
+        }
+      }
+    },
+    "A bit small" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um pouco pequeno"
+          }
+        }
+      }
+    },
     "About %@" : {
       "comment" : "Accessibility label of the info button next to a stat",
       "localizations" : {
@@ -708,6 +730,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sobre %@"
+          }
+        }
+      }
+    },
+    "Action judged by an approximate reference, not by GTO." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ação avaliada por referência aproximada, não por GTO."
+          }
+        }
+      }
+    },
+    "Action judged by the reference range, not by a solver." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ação avaliada pelo range de referência, não por solver."
+          }
+        }
+      }
+    },
+    "Action: %@" : {
+      "comment" : "Verdict on the action itself, e.g. Action: Good",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ação: %@"
           }
         }
       }
@@ -1126,6 +1179,16 @@
         }
       }
     },
+    "Away from GTO: even with the best size, this action loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longe do GTO: mesmo com o melhor tamanho, essa ação perde %@ bb em média para a melhor opção."
+          }
+        }
+      }
+    },
     "Away from GTO: loses %@ bb on average against the best option." : {
       "localizations" : {
         "pt-BR" : {
@@ -1315,6 +1378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blinds"
+          }
+        }
+      }
+    },
+    "Bluff with %@ equity and no strong draw: this many opponents rarely all fold." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blefe com %@ de equity e sem draw forte: com tantos oponentes, é raro todos foldarem."
           }
         }
       }
@@ -1514,6 +1587,16 @@
         }
       }
     },
+    "Check with %@ equity: betting for value was also an option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check com %@ de equity: apostar por valor também era uma opção."
+          }
+        }
+      }
+    },
     "Check-raise" : {
       "localizations" : {
         "pt-BR" : {
@@ -1524,12 +1607,12 @@
         }
       }
     },
-    "Checked behind on the river with %@ equity: a value bet was likely missed." : {
+    "Checked behind with %@ equity: a value bet was likely missed." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check atrás no river com equity de %@: provavelmente faltou uma aposta de valor."
+            "value" : "Check atrás com %@ de equity: provavelmente faltou uma aposta por valor."
           }
         }
       }
@@ -1590,6 +1673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feche e abra o app de novo para aplicar o novo idioma."
+          }
+        }
+      }
+    },
+    "Close to GTO: even with the best size, this action loses %@ bb on average against the best option." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto do GTO: mesmo com o melhor tamanho, essa ação perde %@ bb em média para a melhor opção."
           }
         }
       }
@@ -2037,6 +2130,16 @@
         }
       }
     },
+    "Every action gets a verdict, and bets and raises get another one for the size. Postflop heads-up: GTO solver on the estimated ranges of both players. Preflop: reference ranges. Preflop sizes and three or more players: approximate reference." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda ação recebe um veredito, e bets e raises recebem outro para o tamanho. Pós-flop heads-up: solver de GTO sobre os ranges estimados dos dois. Pré-flop: ranges de referência. Tamanhos no pré-flop e potes com três ou mais jogadores: referência aproximada."
+          }
+        }
+      }
+    },
     "Extremely loose and aggressive: plays almost everything and raises nonstop. Wins big pots, but the style is not sustainable." : {
       "localizations" : {
         "pt-BR" : {
@@ -2289,6 +2392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "4-bet (re-raise contra 3-bet)"
+          }
+        }
+      }
+    },
+    "Free flop from the big blind: checking is standard with this hand." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flop de graça no big blind: check é o padrão com essa mão."
           }
         }
       }
@@ -3314,6 +3427,17 @@
         }
       }
     },
+    "On target" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom"
+          }
+        }
+      }
+    },
     "On. Last change received at %@." : {
       "localizations" : {
         "pt-BR" : {
@@ -3390,6 +3514,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fora da faixa"
+          }
+        }
+      }
+    },
+    "Outside the approximate reference for this action." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fora da referência aproximada para essa ação."
           }
         }
       }
@@ -3572,16 +3706,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spot de pré-flop fora dos ranges de referência (pote com limp, enfrentando 3-bet, straddle ou stack fora de 60–200 bb)."
-          }
-        }
-      }
-    },
-    "Preflop: reference ranges. Postflop heads-up: GTO solver on the estimated ranges of both players. Three or more players: approximate reading." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pré-flop: ranges de referência. Pós-flop heads-up: solver de GTO sobre os ranges estimados dos dois. Com três ou mais jogadores: leitura aproximada."
           }
         }
       }
@@ -4550,12 +4674,93 @@
         }
       }
     },
+    "Size: %@" : {
+      "comment" : "Verdict on the bet size, e.g. Size: Too big",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: %@"
+          }
+        }
+      }
+    },
     "Size: %@ of the pot" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tamanho: %@ do pote"
+          }
+        }
+      }
+    },
+    "Size: all-in is right for this stack (approximate reference)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: all-in é o certo para esse stack (referência aproximada)."
+          }
+        }
+      }
+    },
+    "Size: among bets and raises, the best is %@; this one loses %@ bb on average against it." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: entre os bets e raises, o melhor é %1$@; este perde %2$@ bb em média para ele."
+          }
+        }
+      }
+    },
+    "Size: in line with GTO for the estimated ranges." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: de acordo com o GTO para os ranges estimados."
+          }
+        }
+      }
+    },
+    "Size: the approximate reference is %@ to %@ of the pot." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: a referência aproximada é de %1$@ a %2$@ do pote."
+          }
+        }
+      }
+    },
+    "Size: the approximate reference is %@ to %@." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: a referência aproximada é de %1$@ a %2$@."
+          }
+        }
+      }
+    },
+    "Size: the approximate reference is %@." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: a referência aproximada é %@."
+          }
+        }
+      }
+    },
+    "Size: with this stack, the approximate reference is all-in." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: com esse stack, a referência aproximada é o all-in."
           }
         }
       }
@@ -4656,6 +4861,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite das stats, mãos, sessões e do coach. O Perfil sempre usa todos."
+          }
+        }
+      }
+    },
+    "Standard check: %@ equity isn't enough to bet for value." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check padrão: %@ de equity não basta para apostar por valor."
           }
         }
       }
@@ -5013,6 +5228,16 @@
         }
       }
     },
+    "This hand wins more by raising the limpers." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essa mão ganha mais com raise contra os limpers."
+          }
+        }
+      }
+    },
     "This happens once when a stat definition changes." : {
       "localizations" : {
         "pt-BR" : {
@@ -5100,6 +5325,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para chegar a %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Too big" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande demais"
+          }
+        }
+      }
+    },
+    "Too small" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pequeno demais"
           }
         }
       }

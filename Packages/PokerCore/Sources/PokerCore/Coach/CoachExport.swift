@@ -115,6 +115,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
         public let best: String?
         /// Quanto a ação do Hero perde para a melhor, em bb: do solver ou do preço.
         public let evLossBB: Double?
+        /// Schema 7: julgamento só do tamanho, em bet e raise. `verdict` e `evLossBB` acima são só da ação.
+        public let sizing: SizingLine?
 
         init(_ decision: HandAnalysis.Decision, bigBlind: Cents) {
             let bb = Double(max(bigBlind.value, 1))
@@ -135,8 +137,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
             needed = decision.potOdds.map { CoachExport.round($0 * 100, 1) }
             verdict = decision.verdict?.rawValue
             source = decision.gto == nil ? "estimate" : "solver"
-            best = decision.gto.map { gto in
-                switch gto.best.choice {
+            func name(_ choice: GTORead.Choice) -> String {
+                switch choice {
                 case .fold: "f"
                 case .check: "x"
                 case .call: "c"
@@ -145,8 +147,44 @@ public struct CoachExport: Codable, Hashable, Sendable {
                 case .allIn: "ai"
                 }
             }
+            best = decision.gto.map { name($0.best.choice) }
+            sizing = decision.sizing.map { SizingLine($0, name: name) }
             severity = decision.severity?.rawValue
             evLossBB = decision.evLossBB.map { CoachExport.round($0, 1) }
+        }
+    }
+
+    /// Schema 7: o tamanho de um bet ou raise. Só o veredito quando o tamanho está certo.
+    public struct SizingLine: Codable, Hashable, Sendable {
+        /// good, fine, questionable ou mistake.
+        public let verdict: String
+        /// "too_small" ou "too_big".
+        public let direction: String?
+        /// Com solver: melhor tamanho ("b5.5", "ai") e o EV em bb que o tamanho usado perde para ele.
+        public let best: String?
+        public let evLossBB: Double?
+        /// Sem solver: faixa de referência aproximada, "7.5-8 bb" ou "25-66% pot".
+        public let reference: String?
+
+        init(_ sizing: SizingRead, name: (GTORead.Choice) -> String) {
+            verdict = sizing.verdict.rawValue
+            guard sizing.direction != .onTarget else {
+                (direction, best, evLossBB, reference) = (nil, nil, nil, nil)
+                return
+            }
+            direction = CoachExport.snake(sizing.direction.rawValue)
+            evLossBB = sizing.evLossBB.map { CoachExport.round($0, 1) }
+            best = if case let .solver(choice, _) = sizing.basis { name(choice) } else { nil }
+            func text(_ range: ClosedRange<Double>, scale: Double) -> String {
+                let low = CoachExport.trim(range.lowerBound * scale), high = CoachExport.trim(range.upperBound * scale)
+                return low == high ? low : "\(low)-\(high)"
+            }
+            reference = switch sizing.basis {
+            case .solver: nil
+            case let .bigBlinds(range): text(range, scale: 1) + " bb"
+            case let .potFraction(range): text(range, scale: 100) + "% pot"
+            case .allIn: "all-in"
+            }
         }
     }
 
@@ -262,7 +300,7 @@ public struct CoachExport: Codable, Hashable, Sendable {
     /// 2: `profile`, `previousLeaks` e `leakKey` na resposta. 3: ranges pré-flop. 4: faixas pelo limite jogado.
     /// 5: `decisions` nas mãos-chave.
     /// 6: `outcome` no lugar das cartas mostradas, e `severity` nas decisões.
-    public static let schemaVersion = 6
+    public static let schemaVersion = 7
 
     public init(snapshot: DashboardSnapshot, sessions: Int, period label: String, start: Date, end: Date,
                 keyHands hands: [ParsedHand], profile: PlayerProfile? = nil, previousLeaks: [PreviousLeak] = [],
@@ -423,7 +461,8 @@ public struct CoachExport: Codable, Hashable, Sendable {
             // A primeira decisão pré-flop já vai em `preflop` quando o spot é coberto.
             decisions: analysis.map { analysis in
                 analysis.decisions.filter { decision in
-                    decision.reason != nil && !decision.notes.contains { if case .preflop = $0 { true } else { false } }
+                    // A primeira decisão coberta pelos ranges já vai em `preflop`; só entra aqui pelo tamanho fora da faixa.
+                    decision.reason != nil && (decision.basis != .referenceRange || decision.sizing.map { $0.verdict != .good } == true)
                 }
                     .map { DecisionLine($0, bigBlind: hand.bigBlind) }
             },

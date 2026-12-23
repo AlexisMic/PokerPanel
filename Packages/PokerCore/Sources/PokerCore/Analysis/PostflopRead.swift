@@ -30,6 +30,13 @@ public struct GTORead: Hashable, Sendable {
         case bet(to: Cents)
         case raise(to: Cents)
         case allIn
+
+        public var isAggressive: Bool {
+            switch self {
+            case .bet, .raise, .allIn: true
+            case .fold, .check, .call: false
+            }
+        }
     }
 
     public struct Option: Hashable, Sendable {
@@ -40,15 +47,30 @@ public struct GTORead: Hashable, Sendable {
         public let ev: Double
     }
 
+    /// Fold/check/call primeiro, depois os tamanhos em ordem crescente.
     public let options: [Option]
     /// Índice em `options` da ação que o Hero fez.
     public let takenIndex: Int
-    /// Quanto a ação do Hero perde para a melhor opção, em bb e em fração do pote antes da ação.
-    public let evLoss: Double
-    public let evLossPotFraction: Double
+    /// Pote antes da ação, em bb.
+    public let potBB: Double
 
     public var taken: Option { options[takenIndex] }
     public var best: Option { options.max { $0.ev < $1.ev }! }
+
+    /// Quanto a jogada do Hero perde para a melhor opção, em bb: a soma de `actionLoss` com `sizeLoss`.
+    public var evLoss: Double { max(0, best.ev - taken.ev) }
+
+    /// Melhor tamanho para quem apostou ou aumentou. `nil` se o Hero não apostou.
+    public var bestSizeIndex: Int? {
+        guard taken.choice.isAggressive else { return nil }
+        return options.indices.filter { options[$0].choice.isAggressive }.max { options[$0].ev < options[$1].ev }
+    }
+
+    /// Parte da perda que é do tamanho escolhido.
+    public var sizeLoss: Double? { bestSizeIndex.map { max(0, options[$0].ev - taken.ev) } }
+
+    /// Parte da perda que é da ação: bet no melhor tamanho contra check, por exemplo.
+    public var actionLoss: Double { max(0, evLoss - (sizeLoss ?? 0)) }
 }
 
 /// O que se sabe numa decisão do Hero: range de cada oponente naquele momento e, heads-up, a solução do solver.
@@ -127,6 +149,7 @@ struct RangeTracker {
         let spot = PostflopSpot(
             board: board.map(HandEvaluator.code), pot: Double(pot.value), stack: stack, ranges: combos, line: line,
             betSizes: board.count == 5 ? [0.33, 0.75, 1.5] : [0.33, 0.75],
+            judgedBetSizes: board.count == 3 ? [0.33, 0.75] : [0.33, 0.75, 1.5], judgedRaiseSizes: [0.5, 1],
             rakeRate: GGRake.rate, rakeCap: rake.cap, jackpot: rake.jackpot, jackpotFrom: rake.jackpotFrom,
             riversPerTurn: board.count == 3 ? precision.riversPerTurn(combos: combos[0].count + combos[1].count) : nil,
             focus: seats[0] == hero ? 0 : 1)
@@ -159,11 +182,10 @@ struct RangeTracker {
                     GTORead.Option(choice: Self.choice(action, stack: stack, facing: facing),
                                    frequency: Double(decision.strategy[a][combo]), ev: evs[a])
                 }
-                let loss = max(0, evs.max()! - evs[index])
                 let potNow = (Double(pot.value) + bets[0] + bets[1]) / bb
                 reads.append(DecisionRead(
                     opponents: [seats[1 - heroIndex]: range(1 - heroIndex, decision.reach[1 - heroIndex])],
-                    gto: GTORead(options: options, takenIndex: index, evLoss: loss, evLossPotFraction: loss / potNow)))
+                    gto: GTORead(options: options, takenIndex: index, potBB: potNow)))
             }
             switch taken {
             case .call: bets[decision.player] = bets[1 - decision.player]
