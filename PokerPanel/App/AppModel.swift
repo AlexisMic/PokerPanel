@@ -662,25 +662,57 @@ final class AppModel {
         }
     }
 
-    /// Replayer e texto bruto da mão.
-    /// Análises já calculadas no replayer, por mão. Fora da observação: preencher não re-renderiza ninguém.
-    @ObservationIgnored private var analysisCache: [String: HandAnalysis] = [:]
+    private struct AnalysisKey: Hashable {
+        let handID: String
+        let whatIf: WhatIf
+    }
+
+    /// Análises já calculadas no replayer, por mão e hipótese. Fora da observação: preencher não re-renderiza ninguém.
+    @ObservationIgnored private var analysisCache: [AnalysisKey: HandAnalysis] = [:]
     /// Se os relatórios do coach já foram carregados pelo menos uma vez (o replayer não recarrega em loop).
     @ObservationIgnored private(set) var didLoadCoachReports = false
 
-    /// Análise local da mão (em background na primeira vez, depois do cache).
-    func analysis(for hand: ParsedHand) async -> HandAnalysis {
-        if let cached = analysisCache[hand.handID] { return cached }
-        let work = Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand) }
+    /// Análise local da mão (em background na primeira vez, depois do cache). Sem `whatIf` é a oficial.
+    func analysis(for hand: ParsedHand, whatIf: WhatIf = WhatIf()) async -> HandAnalysis {
+        let key = AnalysisKey(handID: hand.handID, whatIf: whatIf)
+        if let cached = analysisCache[key] { return cached }
+        let work = Task.detached(priority: .userInitiated) { HandAnalysis(hand: hand, whatIf: whatIf) }
         // Trocar de mão cancela o solver da anterior, que usa todos os núcleos por alguns segundos.
         let computed = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
         // Cancelada no meio: a solução não convergiu e não pode ir para o cache.
         guard !Task.isCancelled else { return computed }
         if analysisCache.count > 200 { analysisCache.removeAll() }
-        analysisCache[hand.handID] = computed
+        analysisCache[key] = computed
         return computed
     }
 
+    /// Gravação em andamento do perfil dos oponentes: a próxima e a leitura esperam por ela, para manter a ordem.
+    @ObservationIgnored private var villainStylesSave: Task<Void, Never>?
+
+    /// Perfil dos oponentes salvo na mão. `nil` se não deu para ler (a tela não deixa sobrescrever às cegas).
+    func villainStyles(for handID: String) async -> [String: VillainStyle]? {
+        await villainStylesSave?.value
+        do {
+            return try await sharedImporter().villainStyles(handID: handID)
+        } catch {
+            errorMessage = String(localized: "Couldn't load the opponents' profile: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    func saveVillainStyles(_ styles: [String: VillainStyle], for handID: String) {
+        let previous = villainStylesSave
+        villainStylesSave = Task {
+            await previous?.value
+            do {
+                try await sharedImporter().saveVillainStyles(styles, handID: handID)
+            } catch {
+                errorMessage = String(localized: "Couldn't save the opponents' profile: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Replayer e texto bruto da mão.
     func replay(for id: String) async -> (replay: HandReplay, rawText: String, hand: ParsedHand)? {
         guard let hand = try? await sharedImporter().parsedHand(id: id) else { return nil }
         return (HandReplay(hand: hand), hand.rawText, hand)

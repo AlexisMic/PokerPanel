@@ -23,7 +23,7 @@ struct StoreOpenFailure: Error, Sendable, Equatable {
     /// mas `loadIssueModelContainer` (genérico) no iOS para o mesmo caso, e o símbolo `.unknownDataStoreSchema`
     /// só existe a partir do macOS/iOS 27.
     init(_ error: any Error, storeURL: URL = Self.defaultStoreURL,
-         currentVersion: Schema.Version = SchemaV3.versionIdentifier) {
+         currentVersion: Schema.Version = SchemaV4.versionIdentifier) {
         let detail = String(describing: error)
         let kind: Kind
         if let stored = Self.storedVersions(at: storeURL) {

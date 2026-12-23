@@ -7,7 +7,7 @@ import Testing
 /// (antes era `fatalError`), sem alterar o arquivo.
 @Suite("Falha ao abrir o banco")
 struct StoreOpenFailureTests {
-    /// Simula um "SchemaV4" que só existe numa versão mais nova do app.
+    /// Simula um schema que só existe numa versão mais nova do app.
     enum FutureSchema: VersionedSchema {
         static let versionIdentifier = Schema.Version(99, 0, 0)
         static var models: [any PersistentModel.Type] {
@@ -56,9 +56,9 @@ struct StoreOpenFailureTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PokerPanelTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let url = directory.appending(path: "v3.store")
+        let url = directory.appending(path: "current.store")
         do { _ = try PokerPanelStore.makeContainer(url: url) }
-        #expect(StoreOpenFailure.storedVersions(at: url) == [SchemaV3.versionIdentifier])
+        #expect(StoreOpenFailure.storedVersions(at: url) == [SchemaV4.versionIdentifier])
         struct Boom: Error {}
         #expect(StoreOpenFailure(Boom(), storeURL: url).kind == .other)
     }

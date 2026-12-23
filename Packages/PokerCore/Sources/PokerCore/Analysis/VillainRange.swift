@@ -31,7 +31,9 @@ public enum VillainRange {
     }
 
     /// Linha pré-flop de `player` (considerando só as primeiras `limit` ações do pré-flop) e o range correspondente.
-    public static func preflop(_ player: String, in hand: ParsedHand, before limit: Int = .max) -> (line: PreflopLine, range: ComboRange) {
+    /// `style` alarga ou estreita o range; quem só viu o flop de graça no BB ou não agiu tem qualquer mão, com qualquer perfil.
+    public static func preflop(_ player: String, in hand: ParsedHand, before limit: Int = .max,
+                               style: VillainStyle = .standard) -> (line: PreflopLine, range: ComboRange) {
         var raises = 0
         var openerPosition: Position?
         var line: PreflopLine = .unknown
@@ -76,7 +78,15 @@ public enum VillainRange {
         case .checkedBigBlind: ComboRange(bigBlindCheck)
         case .unknown: ComboRange(HandRange(HoleCardClass.all))
         }
-        return (line, range)
+        guard line != .checkedBigBlind, line != .unknown else { return (line, range) }
+        // Quem pagou não tem o topo que teria aumentado, nem quando joga loose.
+        let raising: HandRange = switch line {
+        case .call: (vsOpen?.threeBet ?? defaultThreeBet).core
+        case .coldCallThreeBet: fourBet.core
+        case .callFourBet: try! HandRange("KK+")
+        default: HandRange()
+        }
+        return (line, range.adjusted(to: style, raising: raising))
     }
 }
 

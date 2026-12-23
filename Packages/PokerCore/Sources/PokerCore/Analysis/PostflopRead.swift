@@ -86,11 +86,13 @@ struct RangeTracker {
     let precision: SolverPrecision
     private(set) var ranges: [String: ComboRange] = [:]
 
-    init(hand: ParsedHand, hero: String, precision: SolverPrecision) {
+    init(hand: ParsedHand, hero: String, precision: SolverPrecision, styles: [String: VillainStyle] = [:]) {
         self.hand = hand
         self.hero = hero
         self.precision = precision
-        for seat in hand.seats where seat.isDealtIn { ranges[seat.player] = VillainRange.preflop(seat.player, in: hand).range }
+        for seat in hand.seats where seat.isDealtIn {
+            ranges[seat.player] = VillainRange.preflop(seat.player, in: hand, style: styles[seat.player] ?? .standard).range
+        }
         // A mão que o Hero tem entra no range dele mesmo se a jogada pré-flop foi fora da referência.
         if hand.heroCards.count == 2 {
             let mine = Combo(hand.heroCards[0], hand.heroCards[1])

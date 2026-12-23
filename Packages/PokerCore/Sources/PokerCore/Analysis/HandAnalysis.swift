@@ -223,7 +223,7 @@ public struct HandAnalysis: Hashable, Sendable {
     // MARK: Construção
 
     public init(hand: ParsedHand, hero: String = ParsedHand.heroName, samples: Int = 10_000,
-                precision: SolverPrecision = .standard) {
+                precision: SolverPrecision = .standard, villainStyles: [String: VillainStyle] = [:]) {
         handID = hand.handID
         bigBlind = hand.bigBlind
         let board = hand.boards.first ?? []
@@ -254,7 +254,7 @@ public struct HandAnalysis: Hashable, Sendable {
         var currentStreetAggressor: String?
         var streetContexts: [StreetContext] = []
         var decisions: [Decision] = []
-        var tracker = RangeTracker(hand: hand, hero: hero, precision: precision)
+        var tracker = RangeTracker(hand: hand, hero: hero, precision: precision, styles: villainStyles)
 
         for streetActions in hand.streets.sorted(by: { $0.street < $1.street }) {
             let street = streetActions.street
@@ -307,7 +307,7 @@ public struct HandAnalysis: Hashable, Sendable {
                         read: reads.indices.contains(heroActionsThisStreet) ? reads[heroActionsThisStreet] : nil,
                         inPosition: Self.isInPosition(hand, hero: hero, against: preflopAggressor),
                         raiserAllIn: preflopAggressor.map { (stacks[$0] ?? .zero).value <= 0 } ?? false,
-                        id: decisions.count, samples: samples)
+                        id: decisions.count, samples: samples, villainStyles: villainStyles)
                     heroActionsThisStreet += 1
                     decisions.append(decision)
                 }
@@ -342,7 +342,8 @@ public struct HandAnalysis: Hashable, Sendable {
         visible: [Card], pot: Cents, toCall: Cents, maxCommitted: Cents, maximum: Cents, opponents: [String], isFirstPreflop: Bool,
         preflopCheck: PreflopCheck?, raisesThisStreet: Int, betThisStreet: Bool, heroChecked: Bool,
         preflopAggressor: String?, previousStreetAggressor: String?, closesAction: Bool,
-        read: DecisionRead?, inPosition: Bool, raiserAllIn: Bool, id: Int, samples: Int
+        read: DecisionRead?, inPosition: Bool, raiserAllIn: Bool, id: Int, samples: Int,
+        villainStyles: [String: VillainStyle]
     ) -> Decision {
         var notes: [Note] = []
         var verdict: Verdict?
@@ -460,7 +461,8 @@ public struct HandAnalysis: Hashable, Sendable {
         var ranges: [ComboRange] = []
         if !relevant.isEmpty {
             ranges = relevant.sorted().map { player in
-                read?.opponents[player] ?? VillainRange.preflop(player, in: hand, before: street == .preflop ? index : .max).range
+                read?.opponents[player] ?? VillainRange.preflop(
+                    player, in: hand, before: street == .preflop ? index : .max, style: villainStyles[player] ?? .standard).range
             }
             equity = RangeEquity.equity(hero: heroCards, board: visible, opponents: ranges, samples: samples,
                                         seed: 0xA11_E9 &+ UInt64(id))

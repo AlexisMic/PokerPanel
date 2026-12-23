@@ -140,7 +140,7 @@ private struct DecisionCard: View {
                         .background(.quaternary, in: Capsule())
                 }
             }
-            verdicts
+            VerdictChips(decision: decision)
             if let reason = AnalysisText.reason(decision) {
                 Text(reason).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
@@ -188,9 +188,14 @@ private extension DecisionCard {
         }
         return [decision.basis.flatMap(AnalysisText.basis)].compactMap(\.self) + notes.compactMap(AnalysisText.fact)
     }
+}
+
+/// Selos com o veredito da ação e, em bets e raises, o do tamanho.
+struct VerdictChips: View {
+    let decision: HandAnalysis.Decision
 
     /// Ação e tamanho lado a lado, ou um embaixo do outro no painel estreito.
-    var verdicts: some View {
+    var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) { chips }
             VStack(alignment: .leading, spacing: 4) { chips }
@@ -198,7 +203,7 @@ private extension DecisionCard {
     }
 
     @ViewBuilder
-    var chips: some View {
+    private var chips: some View {
         if let verdict = AnalysisText.verdict(of: decision) {
             chip(String(localized: "Action: \(verdict)", comment: "Verdict on the action itself, e.g. Action: Good"), decision.actionVisualVerdict)
         }
@@ -208,7 +213,7 @@ private extension DecisionCard {
         }
     }
 
-    func chip(_ text: String, _ verdict: HandAnalysis.Verdict?) -> some View {
+    private func chip(_ text: String, _ verdict: HandAnalysis.Verdict?) -> some View {
         let color = AnalysisText.color(verdict)
         return Label { Text(verbatim: text) } icon: { Image(systemName: AnalysisText.symbol(verdict)) }
             .font(.caption.bold())

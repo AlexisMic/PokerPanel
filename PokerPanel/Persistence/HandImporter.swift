@@ -366,6 +366,14 @@ actor HandImporter {
             if report.recordUUID == previousReport { modelContext.delete(report) }
             previousReport = report.recordUUID
         }
+        // Perfil dos oponentes marcado em dois aparelhos: vale o mais recente.
+        var previousProfile: String?
+        let profiles = FetchDescriptor<VillainProfileRecord>(
+            sortBy: [SortDescriptor(\.handID), SortDescriptor(\.updatedAt, order: .reverse), SortDescriptor(\.recordUUID)])
+        for profile in try modelContext.fetch(profiles) {
+            if profile.handID == previousProfile { modelContext.delete(profile) }
+            previousProfile = profile.handID
+        }
         // Salvar sem mudanças à toa geraria outra notificação de mudança no store.
         if modelContext.hasChanges { try modelContext.save() }
         invalidateCaches()
@@ -418,6 +426,37 @@ actor HandImporter {
         }
         try store.moveToBackup()
         return inserted
+    }
+
+    // MARK: Perfil dos oponentes
+
+    /// Perfil marcado na mão, por jogador. Vazio = todos no padrão.
+    func villainStyles(handID: String) throws -> [String: VillainStyle] {
+        var descriptor = FetchDescriptor<VillainProfileRecord>(
+            predicate: #Predicate { $0.handID == handID },
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse), SortDescriptor(\.recordUUID)])
+        descriptor.fetchLimit = 1
+        guard let record = try modelContext.fetch(descriptor).first else { return [:] }
+        return (try? JSONDecoder().decode([String: VillainStyle].self, from: record.styles)) ?? [:]
+    }
+
+    /// Guarda só quem não é `standard`; sem ninguém, apaga o registro.
+    func saveVillainStyles(_ styles: [String: VillainStyle], handID: String, now: Date = .now) throws {
+        let marked = styles.filter { $0.value != .standard }
+        let existing = try modelContext.fetch(FetchDescriptor<VillainProfileRecord>(predicate: #Predicate { $0.handID == handID }))
+        if marked.isEmpty {
+            existing.forEach(modelContext.delete)
+        } else {
+            let data = try JSONEncoder().encode(marked)
+            if let record = existing.first {
+                record.styles = data
+                record.updatedAt = now
+                existing.dropFirst().forEach(modelContext.delete)
+            } else {
+                modelContext.insert(VillainProfileRecord(handID: handID, styles: data, updatedAt: now))
+            }
+        }
+        if modelContext.hasChanges { try modelContext.save() }
     }
 
     /// Outro aparelho pode ter mudado o store: esquece o que estava em memória.
