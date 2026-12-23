@@ -109,8 +109,11 @@ public struct HandAnalysis: Hashable, Sendable {
         }
 
         /// Equity que se compara com o preço: a realizada, quando houver.
-        public var priceEquity: Double? {
-            notes.lazy.compactMap { if case let .realizedEquity(e) = $0 { e } else { nil } }.first ?? equityVsRange
+        public var priceEquity: Double? { realizedEquity ?? equityVsRange }
+
+        /// Só em call e fold pré-flop julgados pelo preço, com flop pela frente.
+        public var realizedEquity: Double? {
+            notes.lazy.compactMap { if case let .realizedEquity(e) = $0 { e } else { nil } }.first
         }
 
         public var equityVsShown: Double? {

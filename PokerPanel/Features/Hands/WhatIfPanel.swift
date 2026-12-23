@@ -160,15 +160,27 @@ struct WhatIfDecisionCard: View {
                     .font(.callout.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let before = official.equityVsRange, let after = changed.equityVsRange {
-                Text("Equity vs estimated range: \(Format.percent(before)) → \(Format.percent(after))", comment: "What-if panel: official equity, then the changed one")
+            if let equityChange {
+                Text(verbatim: equityChange)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+private extension WhatIfDecisionCard {
+    /// Mesma equity que a frase do veredito usa: a realizada quando as duas análises têm, senão a crua.
+    var equityChange: String? {
+        if let before = official.realizedEquity, let after = changed.realizedEquity {
+            return String(localized: "Equity it realizes after the flop: \(Format.percent(before)) → \(Format.percent(after))", comment: "What-if panel: official equity, then the changed one")
+        }
+        guard let before = official.equityVsRange, let after = changed.equityVsRange else { return nil }
+        return String(localized: "Equity vs estimated range: \(Format.percent(before)) → \(Format.percent(after))", comment: "What-if panel: official equity, then the changed one")
     }
 }
 

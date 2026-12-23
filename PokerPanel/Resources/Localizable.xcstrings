@@ -2100,6 +2100,17 @@
         }
       }
     },
+    "Equity it realizes after the flop: %@ → %@" : {
+      "comment" : "What-if panel: official equity, then the changed one",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity realizada depois do flop: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Equity vs estimated range: %@" : {
       "localizations" : {
         "pt-BR" : {
