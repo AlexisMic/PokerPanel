@@ -3407,6 +3407,17 @@
         }
       }
     },
+    "On target" : {
+      "comment" : "Verdict on a bet size",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom"
+          }
+        }
+      }
+    },
     "On. Last change received at %@." : {
       "localizations" : {
         "pt-BR" : {
@@ -4664,6 +4675,26 @@
         }
       }
     },
+    "Size: all-in is right for this stack (approximate reference)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: all-in é o certo para esse stack (referência aproximada)."
+          }
+        }
+      }
+    },
+    "Size: among bets and raises, the best is %@; this one loses %@ bb on average against it." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: entre os bets e raises, o melhor é %1$@; este perde %2$@ bb em média para ele."
+          }
+        }
+      }
+    },
     "Size: in line with GTO for the estimated ranges." : {
       "localizations" : {
         "pt-BR" : {
@@ -5832,37 +5863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zero"
-          }
-        }
-      }
-    },
-    "On target" : {
-      "comment" : "Verdict on a bet size",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bom"
-          }
-        }
-      }
-    },
-    "Size: among bets and raises, the best is %@; this one loses %@ bb on average against it." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho: entre os bets e raises, o melhor é %1$@; este perde %2$@ bb em média para ele."
-          }
-        }
-      }
-    },
-    "Size: all-in is right for this stack (approximate reference)." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho: all-in é o certo para esse stack (referência aproximada)."
           }
         }
       }
