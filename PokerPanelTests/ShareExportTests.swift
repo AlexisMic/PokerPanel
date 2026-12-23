@@ -52,7 +52,9 @@ struct ShareExportTests {
         let text = try #require(document.string)
         #expect(text.contains("Nota do coach"))
         for decision in analysis.decisions {
-            if let verdict = AnalysisText.verdict(of: decision) { #expect(text.contains(verdict)) }
+            let verdict = try #require(AnalysisText.verdict(of: decision))
+            #expect(text.contains(verdict))
+            if let sizing = decision.sizing { #expect(text.contains(AnalysisText.verdict(of: sizing))) }
         }
         for seat in hand.seats where seat.player != ParsedHand.heroName {
             #expect(!text.contains(seat.player.prefix(8)))

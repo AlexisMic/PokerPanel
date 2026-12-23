@@ -25,6 +25,47 @@ enum AnalysisText {
         return "\(name) · −\(Format.decimal(loss)) bb"
     }
 
+    /// Veredito só do tamanho: "Good", "A bit small", "Too big · −1.8 bb".
+    static func verdict(of sizing: SizingRead) -> String {
+        let name = switch (sizing.verdict, sizing.direction) {
+        case (.good, _), (_, .onTarget): Self.verdict(sizing.verdict)
+        case (.fine, .tooSmall): String(localized: "A bit small", comment: "Verdict on a bet size")
+        case (.fine, .tooBig): String(localized: "A bit big", comment: "Verdict on a bet size")
+        case (_, .tooSmall): String(localized: "Too small", comment: "Verdict on a bet size")
+        case (_, .tooBig): String(localized: "Too big", comment: "Verdict on a bet size")
+        }
+        guard sizing.verdict >= .questionable, let loss = sizing.evLossBB, loss >= 0.05 else { return name }
+        return "\(name) · −\(Format.decimal(loss)) bb"
+    }
+
+    /// Qual seria o tamanho certo, e de onde vem essa conta.
+    static func reason(_ sizing: SizingRead, bigBlind: Cents, amount: ReplayAmount) -> String {
+        switch sizing.basis {
+        case let .solver(best, loss):
+            return sizing.direction == .onTarget
+                ? String(localized: "Size: in line with GTO for the estimated ranges.")
+                : String(localized: "Size: the best one here is \(choice(best, amount: amount)); this one loses \(Format.decimal(loss)) bb on average against it.")
+        case let .bigBlinds(range):
+            let low = amount(Cents(Int64((range.lowerBound * Double(bigBlind.value)).rounded())))
+            let high = amount(Cents(Int64((range.upperBound * Double(bigBlind.value)).rounded())))
+            return low == high ? String(localized: "Size: the approximate reference is \(low).")
+                : String(localized: "Size: the approximate reference is \(low) to \(high).")
+        case let .potFraction(range):
+            return String(localized: "Size: the approximate reference is \(Format.percent(range.lowerBound)) to \(Format.percent(range.upperBound)) of the pot.")
+        case .allIn:
+            return String(localized: "Size: with this stack, the approximate reference is all-in.")
+        }
+    }
+
+    /// Avisa quando o veredito da ação não vem do solver.
+    static func basis(_ basis: HandAnalysis.Basis) -> String? {
+        switch basis {
+        case .solver: nil
+        case .referenceRange: String(localized: "Action judged by the reference range, not by a solver.")
+        case .approximate: String(localized: "Action judged by an approximate reference, not by GTO.")
+        }
+    }
+
     static func color(_ verdict: HandAnalysis.Verdict?) -> Color {
         switch verdict {
         case .good: .green
@@ -55,6 +96,8 @@ enum AnalysisText {
             return String(localized: "Within the reference range for this spot.")
         case .borderline:
             return String(localized: "Borderline hand: both playing and folding are fine here.")
+        case .tooLoose where decision.basis == .approximate:
+            return String(localized: "Outside the approximate reference for this action.")
         case .tooLoose:
             return String(localized: "Outside the reference range: the standard play is to fold.")
         case .tooTight:
@@ -79,6 +122,8 @@ enum AnalysisText {
             return String(localized: "Bet for value: \(equity) equity against the estimated range.")
         case .semiBluffRaise, .semiBluffBet:
             return String(localized: "Semi-bluff with a strong draw (\(equity) equity).")
+        case .bluffRaise where decision.verdict == .questionable, .bluffBet where decision.verdict == .questionable:
+            return String(localized: "Bluff with \(equity) equity and no strong draw: this many opponents rarely all fold.")
         case .bluffRaise, .bluffBet:
             return String(localized: "Bluff with \(equity) equity: it only works if villain folds often.")
         case .thinBet:
@@ -86,13 +131,21 @@ enum AnalysisText {
                 ? String(localized: "Thin river bet: \(equity) equity, worse hands rarely call.")
                 : String(localized: "Thin bet: \(equity) equity against the estimated range.")
         case .checkBehindStrong:
-            return String(localized: "Checked behind on the river with \(equity) equity: a value bet was likely missed.")
+            return String(localized: "Checked behind with \(equity) equity: a value bet was likely missed.")
+        case .checkWithValue:
+            return String(localized: "Check with \(equity) equity: betting for value was also an option.")
+        case .checkStandard:
+            return String(localized: "Standard check: \(equity) equity isn't enough to bet for value.")
+        case .missedRaise:
+            return String(localized: "This hand wins more by raising the limpers.")
+        case .freeCheck:
+            return String(localized: "Free flop from the big blind: checking is standard with this hand.")
         case .gtoFollows:
             return String(localized: "Matches GTO for the estimated ranges.")
         case .gtoSmallLoss:
-            return String(localized: "Close to GTO: loses \(Format.decimal(decision.gto?.evLoss)) bb on average against the best option.")
+            return String(localized: "Close to GTO: loses \(Format.decimal(decision.evLossBB)) bb on average against the best option.")
         case .gtoLoss:
-            return String(localized: "Away from GTO: loses \(Format.decimal(decision.gto?.evLoss)) bb on average against the best option.")
+            return String(localized: "Away from GTO: loses \(Format.decimal(decision.evLossBB)) bb on average against the best option.")
         }
     }
 
@@ -205,7 +258,7 @@ enum AnalysisText {
         case let .realizedEquity(equity):
             return String(localized: "Equity it realizes after the flop (position, playability and rake): \(Format.percent(equity))")
         // O resultado fica num bloco próprio, fora da avaliação.
-        case .role, .gto, .priceLoss, .equityVsShown:
+        case .role, .gto, .sizing, .priceLoss, .equityVsShown:
             return nil
         }
     }

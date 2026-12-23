@@ -1,10 +1,12 @@
 /// Análise local de cada decisão do Hero numa mão, street por street. Sem rede e sem custo.
 ///
 /// Pré-flop: a primeira decisão é julgada pelos ranges de referência (`PreflopClassifier`); as seguintes, pela equity
-/// contra o range do raiser e o preço.
+/// contra o range do raiser e o preço. Potes com limp, squeezes e o resto do que os ranges não cobrem usam uma
+/// referência aproximada (`ApproximateReference`).
 /// Pós-flop heads-up: cada street é resolvida pelo `PostflopSolver` a partir dos ranges estimados dos dois, e o
 /// veredito é o EV que a ação perde para a melhor opção no equilíbrio. O GTO vale para esses ranges e tamanhos.
 /// Pós-flop com três ou mais: equity contra ranges aproximados (`PostflopModel`) e pot odds.
+/// Todo bet ou raise tem ainda um segundo veredito, só do tamanho (`SizingRead`).
 public struct HandAnalysis: Hashable, Sendable {
     public enum Verdict: String, Hashable, Sendable, CaseIterable, Comparable {
         case good, fine, questionable, mistake
@@ -32,6 +34,10 @@ public struct HandAnalysis: Hashable, Sendable {
         // Sem aposta para pagar.
         case valueBet, semiBluffBet, bluffBet, thinBet
         case checkBehindStrong
+        /// Check com equity de valor, mas com gente ou streets pela frente; e check sem equity para apostar por valor.
+        case checkWithValue, checkStandard
+        /// Pote com limp: não aumentou uma mão premium; ou viu o flop de graça no BB.
+        case missedRaise, freeCheck
         // Heads-up, pelo solver.
         /// Ação do equilíbrio, ou com EV igual ao da melhor.
         case gtoFollows
@@ -39,6 +45,16 @@ public struct HandAnalysis: Hashable, Sendable {
         case gtoSmallLoss
         /// Perde EV relevante: a melhor opção é outra.
         case gtoLoss
+    }
+
+    /// De onde vem o veredito da ação, do mais forte ao mais fraco.
+    public enum Basis: String, Hashable, Sendable {
+        /// Equilíbrio heads-up para os ranges estimados.
+        case solver
+        /// Range de referência pré-flop do spot.
+        case referenceRange
+        /// Preço contra um range estimado, ou referência aproximada. Não é GTO.
+        case approximate
     }
 
     /// Papel da ação na mão.
@@ -71,6 +87,8 @@ public struct HandAnalysis: Hashable, Sendable {
         case role(Role)
         /// Solução do solver para esta decisão (só heads-up no pós-flop).
         case gto(GTORead)
+        /// Julgamento do tamanho de um bet ou raise.
+        case sizing(SizingRead)
     }
 
     public struct Decision: Hashable, Sendable, Identifiable {
@@ -82,6 +100,7 @@ public struct HandAnalysis: Hashable, Sendable {
         public let potBefore: Cents
         public let toCall: Cents
         public let notes: [Note]
+        /// Veredito da ação (fold, check, call, bet ou raise). O tamanho tem o dele em `sizing`.
         public let verdict: Verdict?
         public let reason: Reason?
 
@@ -102,9 +121,24 @@ public struct HandAnalysis: Hashable, Sendable {
             notes.lazy.compactMap { if case let .potOdds(needed, _) = $0 { needed } else { nil } }.first
         }
 
-        /// EV perdido em bb para a melhor opção: do solver ou, sem ele, do preço. `nil` quando não dá para calcular.
+        /// Veredito só do tamanho. `nil` em fold, check e call.
+        public var sizing: SizingRead? {
+            notes.lazy.compactMap { if case let .sizing(read) = $0 { read } else { nil } }.first
+        }
+
+        /// O pior entre a ação e o tamanho.
+        public var overallVerdict: Verdict? { [verdict, sizing?.verdict].compactMap(\.self).max() }
+
+        public var basis: Basis? {
+            guard verdict != nil else { return nil }
+            if gto != nil { return .solver }
+            return notes.contains { if case .preflop = $0 { true } else { false } } ? .referenceRange : .approximate
+        }
+
+        /// EV em bb que a escolha da ação perde, sem contar o tamanho: do solver ou, sem ele, do preço. `nil` quando
+        /// não dá para calcular.
         public var evLossBB: Double? {
-            gto?.evLoss ?? notes.lazy.compactMap { if case let .priceLoss(loss) = $0 { loss } else { nil } }.first
+            gto?.actionLoss ?? notes.lazy.compactMap { if case let .priceLoss(loss) = $0 { loss } else { nil } }.first
         }
 
         /// Peso de um erro, em bb perdidos. `nil` fora de `mistake` ou sem como estimar.
@@ -117,7 +151,12 @@ public struct HandAnalysis: Hashable, Sendable {
         }
 
         /// Veredito para cor e ícone: um erro leve não pesa na tela como um grave.
-        public var visualVerdict: Verdict? { severity == .minor ? .questionable : verdict }
+        public var visualVerdict: Verdict? {
+            [actionVisualVerdict, sizing?.visualVerdict].compactMap(\.self).max()
+        }
+
+        /// O mesmo, só da ação.
+        public var actionVisualVerdict: Verdict? { severity == .minor ? .questionable : verdict }
 
         public var gto: GTORead? {
             notes.lazy.compactMap { if case let .gto(read) = $0 { read } else { nil } }.first
@@ -151,7 +190,7 @@ public struct HandAnalysis: Hashable, Sendable {
     public let decisions: [Decision]
 
     /// Pior veredito da mão (para destacar na lista).
-    public var worstVerdict: Verdict? { decisions.compactMap(\.verdict).max() }
+    public var worstVerdict: Verdict? { decisions.compactMap(\.overallVerdict).max() }
 
     public func decisions(on street: Street) -> [Decision] { decisions.filter { $0.street == street } }
 
@@ -255,9 +294,11 @@ public struct HandAnalysis: Hashable, Sendable {
                     let pot = collected + matched.sum()
                     let toCall = min(maxCommitted - mine, (stacks[hero] ?? .zero))
                     let opponents = active().filter { $0 != hero }
+                    // Total na street com que o Hero põe em jogo tudo o que alguém ainda pode pagar.
+                    let cover = opponents.map { (committed[$0] ?? .zero) + (stacks[$0] ?? .zero) }.max() ?? .zero
                     let decision = Self.decide(
                         hand: hand, hero: hero, heroCards: heroCards, street: street, index: index, action: action,
-                        visible: visible, pot: pot, toCall: toCall, maxCommitted: maxCommitted,
+                        visible: visible, pot: pot, toCall: toCall, maxCommitted: maxCommitted, maximum: min(limit, cover),
                         opponents: opponents, isFirstPreflop: street == .preflop && !decisions.contains { $0.street == .preflop },
                         preflopCheck: preflopCheck, raisesThisStreet: raisesThisStreet, betThisStreet: betThisStreet,
                         heroChecked: heroChecked, preflopAggressor: preflopAggressor,
@@ -298,7 +339,7 @@ public struct HandAnalysis: Hashable, Sendable {
 
     private static func decide(
         hand: ParsedHand, hero: String, heroCards: [Card], street: Street, index: Int, action: Action,
-        visible: [Card], pot: Cents, toCall: Cents, maxCommitted: Cents, opponents: [String], isFirstPreflop: Bool,
+        visible: [Card], pot: Cents, toCall: Cents, maxCommitted: Cents, maximum: Cents, opponents: [String], isFirstPreflop: Bool,
         preflopCheck: PreflopCheck?, raisesThisStreet: Int, betThisStreet: Bool, heroChecked: Bool,
         preflopAggressor: String?, previousStreetAggressor: String?, closesAction: Bool,
         read: DecisionRead?, inPosition: Bool, raiserAllIn: Bool, id: Int, samples: Int
@@ -358,17 +399,30 @@ public struct HandAnalysis: Hashable, Sendable {
             let gain = (equity - needed) * netPot / Double(max(hand.bigBlind.value, 1))
             return max(0, action.kind == .call ? -gain : gain)
         }
-        if street > .preflop, pot.value > 0 {
-            switch action.kind {
-            case .bet:
-                notes.append(.betSize(potFraction: Double(action.amount.value) / Double(pot.value)))
-            case .raise:
-                let raiseBy = (action.toAmount ?? action.amount) - maxCommitted
-                let base = pot + toCall
-                if base.value > 0 { notes.append(.betSize(potFraction: Double(raiseBy.value) / Double(base.value))) }
-            default:
-                break
-            }
+        /// Total do bet ou raise na street, sem o que passa do stack de quem pode pagar.
+        let effectiveTo = min(action.kind == .raise ? action.toAmount ?? action.amount : maxCommitted + action.amount, maximum)
+        var potFraction = 0.0
+        if street > .preflop, action.isAggressive, (pot + toCall).value > 0 {
+            potFraction = Double(max(0, (effectiveTo - maxCommitted).value)) / Double((pot + toCall).value)
+            notes.append(.betSize(potFraction: potFraction))
+        }
+        // Tamanho: solver quando há; senão, faixa de referência. Um raise que só cobre o stack do outro é um call.
+        let before = hand.actions(on: .preflop).prefix(index)
+        let lastRaise = before.lastIndex { $0.kind == .raise }
+        let limpers = before.prefix { $0.kind != .raise }.count { $0.kind == .call }
+        let callers = lastRaise.map { before[($0 + 1)...].count { $0.kind == .call } } ?? 0
+        let isAllIn = action.isAllIn || effectiveTo >= maximum
+        if let gto = read?.gto {
+            if let sizing = SizingRead(gto) { notes.append(.sizing(sizing)) }
+        } else if action.isAggressive, effectiveTo > maxCommitted {
+            let bb = Double(max(hand.bigBlind.value, 1))
+            notes.append(.sizing(street == .preflop
+                ? .preflop(raiseTo: Double(effectiveTo.value) / bb, .init(
+                    raises: raisesThisStreet, limpers: limpers, callers: callers,
+                    facing: Double(max(maxCommitted, hand.bigBlind).value) / bb, position: hand.position(of: hero),
+                    inPosition: raisesThisStreet > 0 ? inPosition : limpers == 1 && before.contains { $0.kind == .call && hand.position(of: $0.player) == .sb },
+                    maximum: Double(maximum.value) / bb))
+                : .multiway(potFraction: potFraction, street: street, isRaise: action.kind == .raise, isAllIn: isAllIn)))
         }
 
         // Pré-flop: primeira decisão pelos ranges.
@@ -386,6 +440,14 @@ public struct HandAnalysis: Hashable, Sendable {
                 notes.insert(.preflopNotCovered, at: 0)
             }
         }
+        // Sem raise na frente e fora dos ranges (limp, stack, mesa de dois): referência aproximada.
+        let holeClass = HoleCardClass(cards: heroCards)
+        if street == .preflop, verdict == nil, raisesThisStreet == 0, let holeClass {
+            if let judged = ApproximateReference.unraised(action.kind, holeClass, position: hand.position(of: hero), limpers: limpers,
+                                                          headsUpTable: hand.tableSize == 2) {
+                (verdict, reason) = (judged.verdict, judged.reason)
+            }
+        }
 
         // Equity contra o range estimado: pós-flop sempre; pré-flop só enfrentando raise (oponentes que já entraram).
         guard heroCards.count == 2 else { return Decision(id: id, street: street, action: action, potBefore: pot, toCall: toCall, notes: notes, verdict: verdict, reason: reason) }
@@ -395,8 +457,9 @@ public struct HandAnalysis: Hashable, Sendable {
                 : [])
             : opponents
         var equity: Double?
+        var ranges: [ComboRange] = []
         if !relevant.isEmpty {
-            let ranges = relevant.sorted().map { player in
+            ranges = relevant.sorted().map { player in
                 read?.opponents[player] ?? VillainRange.preflop(player, in: hand, before: street == .preflop ? index : .max).range
             }
             equity = RangeEquity.equity(hero: heroCards, board: visible, opponents: ranges, samples: samples,
@@ -415,7 +478,7 @@ public struct HandAnalysis: Hashable, Sendable {
 
         if let gto = read?.gto {
             notes.append(.gto(gto))
-            (verdict, reason) = Self.verdict(evLoss: gto.evLoss, potFraction: gto.evLossPotFraction)
+            (verdict, reason) = Self.verdict(evLoss: gto.actionLoss, potFraction: gto.actionLoss / gto.potBB)
         }
 
         // A primeira decisão pré-flop coberta pelos ranges já tem veredito.
@@ -425,7 +488,7 @@ public struct HandAnalysis: Hashable, Sendable {
 
         // Pré-flop contra raise: preço com a equity que a mão realiza, não a crua.
         // Mão que a referência usa para continuar não é julgada pelo preço, que é uma média mais grosseira.
-        if street == .preflop, let holeClass = HoleCardClass(cards: heroCards),
+        if street == .preflop, let holeClass,
            let reference = VillainRange.continuing(raises: raisesThisStreet, position: hand.position(of: hero)),
            reference.call.all.union(reference.raise.all).contains(holeClass) {
             let core = reference.call.core.union(reference.raise.core).contains(holeClass)
@@ -434,11 +497,10 @@ public struct HandAnalysis: Hashable, Sendable {
             default: core ? (.good, .inRange) : (.fine, .borderline)
             }
         } else if let needed, street == .preflop, action.kind == .call || action.kind == .fold {
-            let holeClass = HoleCardClass(cards: heroCards)
             // Call que já é all-in de um dos lados vai direto para o showdown.
-            let isAllIn = action.isAllIn || raiserAllIn
-            let realized = isAllIn ? equity : equity * (holeClass.map { PreflopPrice.realization($0, inPosition: inPosition) } ?? 1)
-            if !isAllIn { notes.append(.realizedEquity(realized)) }
+            let goesToShowdown = action.isAllIn || raiserAllIn
+            let realized = goesToShowdown ? equity : equity * (holeClass.map { PreflopPrice.realization($0, inPosition: inPosition) } ?? 1)
+            if !goesToShowdown { notes.append(.realizedEquity(realized)) }
             let gain = (realized - needed) * netPot / Double(max(hand.bigBlind.value, 1))
             notes.append(.priceLoss(priceLoss(realized, needed)))
             let edge = action.kind == .call ? gain : -gain
@@ -449,6 +511,12 @@ public struct HandAnalysis: Hashable, Sendable {
             case (.call, _): (.mistake, .callWithoutOdds)
             case (_, (-PreflopPrice.fineLoss)...): (.good, .foldWithoutOdds)
             default: (.questionable, .foldWithEquity)
+            }
+        } else if street == .preflop {
+            if let holeClass, action.kind == .raise {
+                (verdict, reason) = ApproximateReference.reraise(
+                    holeClass, raises: raisesThisStreet, callers: callers, position: hand.position(of: hero),
+                    opener: before.first { $0.kind == .raise }.flatMap { hand.position(of: $0.player) })
             }
         } else if let needed {
             // Antes do river a equity crua não é o EV: o resto da mão ainda conta.
@@ -478,6 +546,7 @@ public struct HandAnalysis: Hashable, Sendable {
                 } else if strength?.hasStrongDraw == true {
                     (verdict, reason) = (.fine, .semiBluffRaise)
                 } else {
+                    verdict = ApproximateReference.bluff(equity: equity, potFraction: potFraction, opponents: ranges, board: visible)
                     reason = .bluffRaise
                 }
             case .check, .bet:
@@ -491,6 +560,7 @@ public struct HandAnalysis: Hashable, Sendable {
                 } else if strength?.hasStrongDraw == true {
                     (verdict, reason) = (.fine, .semiBluffBet)
                 } else if equity < bluffThreshold {
+                    verdict = ApproximateReference.bluff(equity: equity, potFraction: potFraction, opponents: ranges, board: visible)
                     reason = .bluffBet
                 } else if street == .river, equity < 0.5 {
                     // No river, aposta fina sem estar à frente do range que paga.
@@ -499,9 +569,7 @@ public struct HandAnalysis: Hashable, Sendable {
                     (verdict, reason) = (.fine, .thinBet)
                 }
             case .check:
-                if street == .river, closesAction, opponents.count == 1, equity >= checkBehindThreshold {
-                    (verdict, reason) = (.questionable, .checkBehindStrong)
-                }
+                (verdict, reason) = ApproximateReference.check(equity: equity, closesAction: closesAction)
             case .fold, .call:
                 break
             }

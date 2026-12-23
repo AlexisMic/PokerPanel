@@ -35,9 +35,13 @@ extension CoachAdvice {
 extension CoachExport.KeyHand {
     /// Selo da mão, dado o que o app calculou e o que o coach respondeu.
     func label(for verdict: String) -> String {
-        let mistakes = (decisions ?? []).filter { $0.verdict == HandAnalysis.Verdict.mistake.rawValue }
-        if mistakes.contains(where: { $0.severity != HandAnalysis.Severity.minor.rawValue }) { return "mistake" }
-        let hasSmallMistake = !mistakes.isEmpty || preflop?.verdict.isDeviation == true
+        let mistake = HandAnalysis.Verdict.mistake.rawValue
+        let mistakes = (decisions ?? []).filter { $0.verdict == mistake }
+        // Erro de tamanho só existe com solver, então sempre tem o custo.
+        let sizeMistakes = (decisions ?? []).compactMap(\.sizing).filter { $0.verdict == mistake }
+        if mistakes.contains(where: { $0.severity != HandAnalysis.Severity.minor.rawValue })
+            || sizeMistakes.contains(where: { HandAnalysis.Severity(evLossBB: $0.evLossBB ?? 0) != .minor }) { return "mistake" }
+        let hasSmallMistake = !mistakes.isEmpty || !sizeMistakes.isEmpty || preflop?.verdict.isDeviation == true
         return hasSmallMistake && verdict == "good" ? "mistake" : verdict
     }
 }

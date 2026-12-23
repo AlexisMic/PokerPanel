@@ -30,6 +30,10 @@ public struct PostflopSpot: Hashable, Sendable {
     public var line: [SolverAction]
     /// Tamanhos oferecidos fora da linha real, em fração do pote.
     public var betSizes: [Double]
+    /// Tamanhos comparados com o real onde quem está em `focus` apostou ou aumentou: é ali que o tamanho é julgado, e
+    /// a grade é mais fina. `nil` = os mesmos de `betSizes` e `raiseSize`.
+    public var judgedBetSizes: [Double]?
+    public var judgedRaiseSizes: [Double]?
     /// Quem está sendo analisado. Na linha real, o outro jogador só tem um tamanho além do que usou, o que
     /// encolhe a árvore sem mudar as opções de quem interessa. `nil` = os dois completos.
     public var focus: Int?
@@ -45,7 +49,8 @@ public struct PostflopSpot: Hashable, Sendable {
     public var riversPerTurn: Int?
 
     public init(board: [UInt8], pot: Double, stack: Double, ranges: [[SolverCombo]], line: [SolverAction] = [],
-                betSizes: [Double] = [0.33, 0.75], raiseSize: Double = 0.75, rakeRate: Double = 0, rakeCap: Double = 0,
+                betSizes: [Double] = [0.33, 0.75], raiseSize: Double = 0.75,
+                judgedBetSizes: [Double]? = nil, judgedRaiseSizes: [Double]? = nil, rakeRate: Double = 0, rakeCap: Double = 0,
                 jackpot: Double = 0, jackpotFrom: Double = .infinity,
                 riversPerTurn: Int? = nil, focus: Int? = nil) {
         self.board = board
@@ -55,6 +60,8 @@ public struct PostflopSpot: Hashable, Sendable {
         self.line = line
         self.betSizes = betSizes
         self.raiseSize = raiseSize
+        self.judgedBetSizes = judgedBetSizes
+        self.judgedRaiseSizes = judgedRaiseSizes
         self.rakeRate = rakeRate
         self.rakeCap = rakeCap
         self.jackpot = jackpot

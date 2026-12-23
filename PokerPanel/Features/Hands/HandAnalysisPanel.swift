@@ -17,7 +17,7 @@ struct HandAnalysisPanel: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Analysis").font(.title3.bold())
-                Text("Preflop: reference ranges. Postflop heads-up: GTO solver on the estimated ranges of both players. Three or more players: approximate reading.")
+                Text("Every action gets a verdict, and bets and raises get another one for the size. Postflop heads-up: GTO solver on the estimated ranges of both players. Preflop: reference ranges. Preflop sizes and three or more players: approximate reference.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -131,8 +131,6 @@ private struct DecisionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: AnalysisText.symbol(decision.visualVerdict))
-                    .foregroundStyle(AnalysisText.color(decision.visualVerdict))
                 Text(verbatim: amount.label(decision.action)).font(.callout.bold())
                 if let role = AnalysisText.roleOf(decision) {
                     Text(AnalysisText.role(role))
@@ -141,15 +139,15 @@ private struct DecisionCard: View {
                         .padding(.vertical, 1)
                         .background(.quaternary, in: Capsule())
                 }
-                Spacer()
-                if let verdict = AnalysisText.verdict(of: decision) {
-                    Text(verbatim: verdict)
-                        .font(.caption.bold())
-                        .foregroundStyle(AnalysisText.color(decision.visualVerdict))
-                }
             }
+            verdicts
             if let reason = AnalysisText.reason(decision) {
                 Text(reason).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+            if let sizing = decision.sizing {
+                Text(verbatim: AnalysisText.reason(sizing, bigBlind: bigBlind, amount: amount))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let gto = decision.gto {
                 Text(verbatim: AnalysisText.strategy(gto, amount: amount))
@@ -157,7 +155,7 @@ private struct DecisionCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(decision.notes.compactMap(AnalysisText.fact).enumerated()), id: \.offset) { _, line in
+                ForEach(Array(facts.enumerated()), id: \.offset) { _, line in
                     Text(verbatim: "• \(line)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -177,6 +175,44 @@ private struct DecisionCard: View {
                 RoundedRectangle(cornerRadius: 8).strokeBorder(AnalysisText.color(decision.visualVerdict).opacity(0.7), lineWidth: 1.5)
             }
         }
+    }
+}
+
+private extension DecisionCard {
+    var bigBlind: Cents { amount.bigBlind }
+
+    var facts: [String] {
+        [decision.basis.flatMap(AnalysisText.basis)].compactMap(\.self) + decision.notes.compactMap(AnalysisText.fact)
+    }
+
+    /// Ação e tamanho lado a lado, ou um embaixo do outro no painel estreito.
+    var verdicts: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { chips }
+            VStack(alignment: .leading, spacing: 4) { chips }
+        }
+    }
+
+    @ViewBuilder
+    var chips: some View {
+        if let verdict = AnalysisText.verdict(of: decision) {
+            chip(String(localized: "Action: \(verdict)", comment: "Verdict on the action itself, e.g. Action: Good"), decision.actionVisualVerdict)
+        }
+        if let sizing = decision.sizing {
+            chip(String(localized: "Size: \(AnalysisText.verdict(of: sizing))", comment: "Verdict on the bet size, e.g. Size: Too big"),
+                 sizing.visualVerdict)
+        }
+    }
+
+    func chip(_ text: String, _ verdict: HandAnalysis.Verdict?) -> some View {
+        let color = AnalysisText.color(verdict)
+        return Label { Text(verbatim: text) } icon: { Image(systemName: AnalysisText.symbol(verdict)) }
+            .font(.caption.bold())
+            .lineLimit(1)
+            .foregroundStyle(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.14), in: Capsule())
     }
 }
 
