@@ -1,172 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "What if?" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E se?"
-          }
-        }
-      }
-    },
-    "See how the verdicts change with another hand or another kind of opponent. The betting line stays the same, and so does the official verdict." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veja como os vereditos mudam com outra mão ou outro tipo de oponente. A linha de apostas continua a mesma, e o veredito oficial também."
-          }
-        }
-      }
-    },
-    "Hero's hand" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mão do Hero"
-          }
-        }
-      }
-    },
-    "Original hand" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mão original"
-          }
-        }
-      }
-    },
-    "Change card" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trocar carta"
-          }
-        }
-      }
-    },
-    "Opponent · %@" : {
-      "comment" : "What-if panel: opponent by table position",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oponente · %@"
-          }
-        }
-      }
-    },
-    "Opponent's profile" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perfil do oponente"
-          }
-        }
-      }
-    },
-    "Tight" : {
-      "comment" : "Opponent profile",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tight"
-          }
-        }
-      }
-    },
-    "Default" : {
-      "comment" : "Opponent profile: the estimated range as is",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão"
-          }
-        }
-      }
-    },
-    "Loose" : {
-      "comment" : "Opponent profile",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loose"
-          }
-        }
-      }
-    },
-    "The profile is saved with the hand. It changes the estimated preflop range; after the flop the solver still assumes good play. Preflop verdicts from the reference ranges don't depend on it." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O perfil fica salvo na mão. Ele muda o range pré-flop estimado; depois do flop o solver continua supondo que o oponente joga bem. Os vereditos pré-flop pelos ranges de referência não dependem dele."
-          }
-        }
-      }
-    },
-    "Recalculating…" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recalculando…"
-          }
-        }
-      }
-    },
-    "Official" : {
-      "comment" : "What-if panel: row with the official verdict",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oficial"
-          }
-        }
-      }
-    },
-    "Equity vs estimated range: %@ → %@" : {
-      "comment" : "What-if panel: official equity, then the changed one",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Equity contra o range estimado: %1$@ → %2$@"
-          }
-        }
-      }
-    },
-    "Couldn't load the opponents' profile: %@" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível carregar o perfil dos oponentes: %@"
-          }
-        }
-      }
-    },
-    "Couldn't save the opponents' profile: %@" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível salvar o perfil dos oponentes: %@"
-          }
-        }
-      }
-    },
     "· poker analysis and coach" : {
       "localizations" : {
         "pt-BR" : {
@@ -1721,6 +1555,16 @@
         }
       }
     },
+    "Change card" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar carta"
+          }
+        }
+      }
+    },
     "Change Folder…" : {
       "localizations" : {
         "pt-BR" : {
@@ -2005,6 +1849,16 @@
         }
       }
     },
+    "Couldn't load the opponents' profile: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar o perfil dos oponentes: %@"
+          }
+        }
+      }
+    },
     "Couldn't move old coach reports: %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -2061,6 +1915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível salvar a chave: %@"
+          }
+        }
+      }
+    },
+    "Couldn't save the opponents' profile: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar o perfil dos oponentes: %@"
           }
         }
       }
@@ -2155,6 +2019,17 @@
         }
       }
     },
+    "Default" : {
+      "comment" : "Opponent profile: the estimated range as is",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padrão"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "pt-BR" : {
@@ -2231,6 +2106,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Equity contra o range estimado: %@"
+          }
+        }
+      }
+    },
+    "Equity vs estimated range: %@ → %@" : {
+      "comment" : "What-if panel: official equity, then the changed one",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equity contra o range estimado: %1$@ → %2$@"
           }
         }
       }
@@ -2756,6 +2642,16 @@
         }
       }
     },
+    "Hero's hand" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mão do Hero"
+          }
+        }
+      }
+    },
     "Hide data" : {
       "localizations" : {
         "pt-BR" : {
@@ -3110,6 +3006,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carregando banco…"
+          }
+        }
+      }
+    },
+    "Loose" : {
+      "comment" : "Opponent profile",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loose"
           }
         }
       }
@@ -3582,6 +3489,17 @@
         }
       }
     },
+    "Official" : {
+      "comment" : "What-if panel: row with the official verdict",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oficial"
+          }
+        }
+      }
+    },
     "OK" : {
       "comment" : "Hand analysis verdict",
       "localizations" : {
@@ -3654,12 +3572,43 @@
         }
       }
     },
+    "Opponent · %@" : {
+      "comment" : "What-if panel: opponent by table position",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oponente · %@"
+          }
+        }
+      }
+    },
+    "Opponent's profile" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil do oponente"
+          }
+        }
+      }
+    },
     "Opponents' names (they appear only by position)" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Os nomes dos oponentes (eles aparecem só pela posição)"
+          }
+        }
+      }
+    },
+    "Original hand" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mão original"
           }
         }
       }
@@ -4131,6 +4080,16 @@
         }
       }
     },
+    "Recalculating…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recalculando…"
+          }
+        }
+      }
+    },
     "Receiving response (%@ characters)…" : {
       "localizations" : {
         "pt-BR" : {
@@ -4440,6 +4399,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SD"
+          }
+        }
+      }
+    },
+    "See how the verdicts change with another hand or another kind of opponent. The betting line stays the same, and so does the official verdict." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja como os vereditos mudam com outra mão ou outro tipo de oponente. A linha de apostas continua a mesma, e o veredito oficial também."
           }
         }
       }
@@ -5272,6 +5241,16 @@
         }
       }
     },
+    "The profile is saved with the hand. It changes the estimated preflop range; after the flop the solver still assumes good play. Preflop verdicts from the reference ranges don't depend on it." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O perfil fica salvo na mão. Ele muda o range pré-flop estimado; depois do flop o solver continua supondo que o oponente joga bem. Os vereditos pré-flop pelos ranges de referência não dependem dele."
+          }
+        }
+      }
+    },
     "The reference range doesn't use this action here (limp, or flat from the SB): raise or fold." : {
       "localizations" : {
         "pt-BR" : {
@@ -5450,6 +5429,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "3-bet (re-raise pré-flop)"
+          }
+        }
+      }
+    },
+    "Tight" : {
+      "comment" : "Opponent profile",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tight"
           }
         }
       }
@@ -5818,6 +5808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O que cada stat mede e a faixa de um jogador vencedor de 6-max. Cada stat também tem um botão ⓘ no dashboard."
+          }
+        }
+      }
+    },
+    "What if?" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E se?"
           }
         }
       }

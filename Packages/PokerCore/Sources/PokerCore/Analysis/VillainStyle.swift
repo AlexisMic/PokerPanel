@@ -27,7 +27,8 @@ extension HoleCardClass {
         }
         if isPair { return max(points(high) * 2, 5) }
         let gap = high.rawValue - low.rawValue - 1
-        let penalty = [0.0, 1, 2, 4][safe: gap] ?? 5
+        let penalties: [Double] = [0, 1, 2, 4]
+        let penalty = penalties[safe: gap] ?? 5
         let connected = gap <= 1 && high < .queen ? 1.0 : 0
         return points(high) + (suited ? 2 : 0) - penalty + connected
     }
