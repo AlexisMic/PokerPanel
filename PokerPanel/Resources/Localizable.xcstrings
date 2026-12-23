@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "The solver makes the opponent's play here only %@ of the time: the range after it, and the equity, are less reliable." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O solver só faz esta jogada do oponente %@ das vezes: o range depois dela e a equity são menos confiáveis."
-          }
-        }
-      }
-    },
     "· poker analysis and coach" : {
       "localizations" : {
         "pt-BR" : {
@@ -5298,6 +5288,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A resposta veio vazia ou fora do formato esperado."
+          }
+        }
+      }
+    },
+    "The solver makes the opponent's play here only %@ of the time: the range after it, and the equity, are less reliable." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O solver só faz esta jogada do oponente %@ das vezes: o range depois dela e a equity são menos confiáveis."
           }
         }
       }
