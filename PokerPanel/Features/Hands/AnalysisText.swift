@@ -192,12 +192,12 @@ enum AnalysisText {
     }
 
     /// Estratégia do equilíbrio com a mão do Hero: "GTO: check 35% · bet 21.7 bb 45%". Opções abaixo de 1% ficam de fora.
-    /// Contra um perfil, a melhor opção e quanto as outras perdem para ela: "Best: call · fold −12.3 bb".
+    /// Contra um perfil, a melhor opção e quanto as outras perdem para ela: "Best: call · fold (−12.3 bb)".
     static func strategy(_ gto: GTORead, amount: ReplayAmount) -> String {
         if gto.villain != .gto {
             let best = gto.best
             let others = gto.options.filter { $0 != best }.sorted { $0.ev > $1.ev }
-                .map { "\(choice($0.choice, amount: amount)) −\(Format.decimal(best.ev - $0.ev)) bb" }
+                .map { "\(choice($0.choice, amount: amount)) (−\(Format.decimal(best.ev - $0.ev)) bb)" }
             let options = ([choice(best.choice, amount: amount)] + others).joined(separator: " · ")
             return String(localized: "Best: \(options)", comment: "Best option against an opponent profile, then the others with how much they lose")
         }
