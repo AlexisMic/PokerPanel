@@ -13,21 +13,24 @@ public enum VillainStyle: String, Hashable, Sendable, CaseIterable {
         let open: Double
         /// Pagar um raise ou um reraise.
         let call: Double
-        /// 3bet, 4bet em diante.
+        /// 3bet contra um open.
+        let threeBet: Double
+        /// 4bet em diante.
         let reraise: Double
         let limp: Double
     }
 
     /// Partem dos protótipos de VPIP/PFR do `PlayerClassifier` contra os ~24/19 da referência. O nit abre e paga pouco;
-    /// o fish paga muito e quase não dá reraise; o maniac alarga tudo.
+    /// o fish paga muito e quase não dá reraise; o maniac alarga tudo. A referência de 3bet é a do solver (~10%), bem
+    /// acima do que se vê no NL10, então ali os perfis apertados cortam mais do que no 4bet.
     var preflop: PreflopWidths {
         switch self {
-        case .gto: PreflopWidths(open: 1, call: 1, reraise: 1, limp: 1)
-        case .nit: PreflopWidths(open: 0.55, call: 0.6, reraise: 0.7, limp: 0.6)
-        case .tag: PreflopWidths(open: 0.95, call: 0.8, reraise: 0.9, limp: 0.8)
-        case .lag: PreflopWidths(open: 1.35, call: 1.3, reraise: 1.6, limp: 1.2)
-        case .fish: PreflopWidths(open: 0.8, call: 2.2, reraise: 0.35, limp: 1.3)
-        case .maniac: PreflopWidths(open: 2, call: 1.8, reraise: 3, limp: 1.6)
+        case .gto: PreflopWidths(open: 1, call: 1, threeBet: 1, reraise: 1, limp: 1)
+        case .nit: PreflopWidths(open: 0.55, call: 0.6, threeBet: 0.35, reraise: 0.7, limp: 0.6)
+        case .tag: PreflopWidths(open: 0.95, call: 0.8, threeBet: 0.75, reraise: 0.9, limp: 0.8)
+        case .lag: PreflopWidths(open: 1.35, call: 1.3, threeBet: 1.2, reraise: 1.6, limp: 1.2)
+        case .fish: PreflopWidths(open: 0.8, call: 2.2, threeBet: 0.2, reraise: 0.35, limp: 1.3)
+        case .maniac: PreflopWidths(open: 2, call: 1.8, threeBet: 1.6, reraise: 3, limp: 1.6)
         }
     }
 
@@ -99,9 +102,9 @@ extension ComboRange {
         return weights
     }
 
-    /// Range com `width` vezes o tamanho deste: mais estreito perde primeiro as mãos mistas e
-    /// depois as mais fracas; mais largo acrescenta as
-    /// próximas mais fortes.
+    /// Range com `width` vezes o tamanho deste: mais estreito perde primeiro as mãos mais fracas
+    /// (o nit larga o T7s antes do TT, mesmo que o solver dê 3bet sempre com o primeiro e às vezes com o segundo);
+    /// mais largo acrescenta as próximas mais fortes.
     ///
     /// `raising` = o range com que a referência aumentaria em vez de fazer esta ação, e a largura dele para este
     /// jogador. O que ele aumenta não está aqui, e o que deixou de aumentar está: o fish paga com AK.
@@ -121,10 +124,7 @@ extension ComboRange {
         let narrows = start >= target
         var total = narrows ? 0 : start
         var weights = [Double](repeating: 0, count: reference.count)
-        // O 3bet mais estreito perde o A5s antes do AKo.
-        let order = narrows ? HoleCardClass.byStrength.filter { reference[$0.index] >= 1 } + HoleCardClass.byStrength.filter { reference[$0.index] < 1 }
-            : HoleCardClass.byStrength
-        for holeClass in order {
+        for holeClass in HoleCardClass.byStrength {
             let index = holeClass.index
             // A classe na fronteira entra só com o peso que falta para a largura.
             let missing = max(0, target - total) / size(holeClass)

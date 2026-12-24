@@ -1,4 +1,4 @@
-/// Range de um jogador ao fim do pré-flop, pela posição e pela ação dele. Mão mista entra com metade do peso.
+/// Range de um jogador ao fim do pré-flop, pela posição e pela ação dele. Mão mista entra com a frequência dela.
 ///
 /// O pós-flop não é decidido aqui: heads-up quem refina o range é o solver (`PostflopRead`); com três ou mais
 /// jogadores, o `PostflopModel`.
@@ -68,7 +68,7 @@ public enum VillainRange {
             ComboRange(position.flatMap(PreflopRanges.rfi) ?? defaultCall)
         case .call:
             // SB quase não paga no range de referência; quem pagou mesmo assim tem o range de call genérico.
-            ComboRange(vsOpen.flatMap { $0.call.core.combos > 0 ? $0.call : nil } ?? defaultCall)
+            ComboRange((position == .sb ? nil : vsOpen?.call) ?? defaultCall)
         case .threeBet:
             ComboRange(vsOpen?.threeBet ?? defaultThreeBet)
         case .coldCallThreeBet:
@@ -84,9 +84,10 @@ public enum VillainRange {
         let scaled: ComboRange = switch line {
         case .open: range.scaled(by: widths.open)
         case .limp: range.scaled(by: widths.limp)
-        case .threeBet, .fourBet: range.scaled(by: widths.reraise)
+        case .threeBet: range.scaled(by: widths.threeBet)
+        case .fourBet: range.scaled(by: widths.reraise)
         case .call:
-            range.scaled(by: widths.call, raising: (ComboRange(vsOpen?.threeBet ?? defaultThreeBet), widths.reraise))
+            range.scaled(by: widths.call, raising: (ComboRange(vsOpen?.threeBet ?? defaultThreeBet), widths.threeBet))
         case .coldCallThreeBet: range.scaled(by: widths.call, raising: (ComboRange(fourBet), widths.reraise))
         case .callFourBet: range.scaled(by: widths.call, raising: (ComboRange(fiveBet), widths.reraise))
         case .checkedBigBlind, .unknown: range
@@ -96,8 +97,10 @@ public enum VillainRange {
 }
 
 extension ComboRange {
-    /// Núcleo com peso 1; mãos mistas com 0,5.
+    /// Cada mão com a frequência dela no range.
     init(_ range: PreflopRange) {
-        self.init(Combo.combos(of: range.core) + Combo.combos(of: range.borderline).map { Combo($0.first, $0.second, weight: 0.5) })
+        self.init(range.all.classes.filter { range.weight(of: $0) > 0 }.flatMap { hand in
+            Combo.combos(of: hand).map { Combo($0.first, $0.second, weight: range.weight(of: hand)) }
+        })
     }
 }

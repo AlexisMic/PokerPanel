@@ -32,20 +32,63 @@ struct RangesTests {
         #expect(throws: RangeNotation.ParseError.self) { try RangeNotation.parse("77-AKs") }
     }
 
-    /// O núcleo não passa do teto da faixa e núcleo + limítrofe alcança o piso: assim uma mão normal da faixa
-    /// nunca vira desvio. Faixas do NL10_6max_preflop_and_benchmarks.md (as mesmas do prompt).
-    @Test(arguments: [(Position.utg, 14.0, 16.0), (.hj, 18, 20), (.co, 26, 29), (.btn, 43, 48), (.sb, 38, 45)])
-    func faixasDeRFI(position: Position, low: Double, high: Double) throws {
+    /// Totais do solver para NL10 com o rake do GG (preflop-tables.py). Pegam erro de geração ou de leitura da tabela.
+    @Test(arguments: [(Position.utg, 18.6), (.hj, 23.0), (.co, 30.3), (.btn, 43.9), (.sb, 46.5)])
+    func tamanhoDoRFI(position: Position, expected: Double) throws {
         let range = try #require(PreflopRanges.rfi(position))
-        #expect(range.core.percent <= high)
-        #expect(range.all.percent >= low)
+        #expect(abs(range.weightedPercent - expected) < 0.3)
     }
 
-    @Test(arguments: [(Position.utg, 18.0, 22.0), (.hj, 22, 26), (.co, 28, 33), (.btn, 38, 45), (.sb, 45, 55)])
+    @Test(arguments: [
+        (Position.hj, Position.utg, 8.0), (.co, .utg, 8.3), (.btn, .utg, 8.3), (.sb, .utg, 7.2), (.bb, .utg, 5.5),
+        (.co, .hj, 9.9), (.btn, .hj, 10.0), (.sb, .hj, 8.6), (.bb, .hj, 7.5),
+        (.btn, .co, 12.8), (.sb, .co, 10.9), (.bb, .co, 9.6), (.sb, .btn, 15.6), (.bb, .btn, 13.9), (.bb, .sb, 20.1),
+    ])
+    func tamanhoDo3bet(hero: Position, opener: Position, expected: Double) throws {
+        let threeBet = try #require(PreflopRanges.vsOpen(hero: hero, opener: opener)).threeBet
+        #expect(abs(threeBet.weightedPercent - expected) < 0.3)
+    }
+
+    /// Faixas do NL10_6max_preflop_and_benchmarks.md, que continua valendo para os calls. Agora o 3bet é mais largo que o
+    /// do documento, então a defesa total pode passar do teto dele.
+    @Test(arguments: [(Position.utg, 18.0, 26.0), (.hj, 22, 30), (.co, 28, 38), (.btn, 38, 52), (.sb, 45, 66)])
     func defesaDoBB(opener: Position, low: Double, high: Double) throws {
         let (threeBet, call) = try #require(PreflopRanges.vsOpen(hero: .bb, opener: opener))
-        #expect(threeBet.core.union(call.core).percent <= high)
-        #expect(threeBet.all.union(call.all).percent >= low)
+        #expect((low...high).contains(threeBet.weightedPercent + call.weightedPercent))
+    }
+
+    @Test func frequenciasDaTabela() throws {
+        let range = PreflopRange(weightedCore: "QQ+, AQs-AKs:93", borderline: "76s, 98s:0")
+        func weight(_ hand: String) -> Double { range.weight(of: HoleCardClass(hand)!) }
+        #expect(weight("AA") == 1 && weight("AKs") == 0.93 && weight("AQs") == 0.93 && weight("76s") == 1)
+        #expect(weight("98s") == 0 && weight("72o") == 0)
+        #expect(range.core.contains(HoleCardClass("AKs")!) && range.borderline.contains(HoleCardClass("98s")!))
+        // O range de combos usa a frequência, e mão de frequência zero não entra.
+        #expect(abs(ComboRange(range).totalWeight - (18 + 8 * 0.93 + 4)) < 1e-9)
+        // Tabela sem frequência: 1 no núcleo, 0,5 na borda.
+        let plain = PreflopRange(core: "AA", borderline: "KK")
+        #expect(plain.weight(of: HoleCardClass("AA")!) == 1 && plain.weight(of: HoleCardClass("KK")!) == 0.5)
+    }
+
+    /// Nenhuma mão é paga e aumentada mais de 100% das vezes, e AA sempre continua.
+    @Test func callE3betNaoSeSobrepoem() {
+        for hero in Position.allCases {
+            for opener in Position.allCases {
+                guard let (threeBet, call) = PreflopRanges.vsOpen(hero: hero, opener: opener) else { continue }
+                for hand in HoleCardClass.all {
+                    #expect(threeBet.weight(of: hand) + call.weight(of: hand) <= 1 + 1e-9, "\(hero) vs \(opener) \(hand)")
+                }
+                for name in ["AA", "KK", "AKs"] {
+                    let hand = HoleCardClass(name)!
+                    #expect(threeBet.core.contains(hand) && threeBet.weight(of: hand) > 0.9, "\(hero) vs \(opener) \(name)")
+                }
+                // Mão de valor nunca some por não estar na tabela de calls.
+                for name in ["QQ", "JJ", "AQs"] {
+                    let hand = HoleCardClass(name)!
+                    #expect(threeBet.weight(of: hand) + call.weight(of: hand) > 0.9, "\(hero) vs \(opener) \(name)")
+                }
+            }
+        }
     }
 
     @Test func spotsQueNaoExistem() {

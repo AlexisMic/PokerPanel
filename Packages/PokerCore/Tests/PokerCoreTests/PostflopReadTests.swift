@@ -60,14 +60,15 @@ struct PostflopReadTests {
         let hand = try #require(Fixtures.parser.parse(Self.ajHand).hands.first)
         // Menos rivers que o app, para o teste não demorar; o veredito tem que ser o mesmo.
         let analysis = HandAnalysis(hand: hand, precision: SolverPrecision(flopBudget: 25_000, maxIterations: 100, target: 0.005))
-        // AJo fora de qualquer range de continuar contra 3bet do SB, e sem preço.
+        // AJo fora de qualquer range de continuar contra 3bet do SB. Contra o 3bet do solver (o dobro da tabela antiga, que
+        // custava 2,1 bb) falta pouco para o preço: o GTOpen com este tamanho de 3bet dá 0,4 bb de perda.
         let call = analysis.decisions(on: .preflop)[1]
-        #expect(call.reason == .callWithoutOdds)
+        #expect(call.reason == .callCloseToOdds)
         // UTG contra o SB joga em posição: a realização é a de quem está em posição.
         let raw = try #require(call.equityVsRange), realized = try #require(call.priceEquity)
         #expect(abs(realized / raw - PreflopPrice.realization(try #require(HoleCardClass(cards: hand.heroCards)), inPosition: true)) < 0.001)
-        #expect(call.verdict == .mistake && call.severity == .minor)
-        #expect((0.5...2.5).contains(try #require(call.evLossBB)))
+        #expect(call.verdict == .fine && call.severity == nil)
+        #expect((0.2...0.8).contains(try #require(call.evLossBB)))
         // A realização já desconta o rake, então o preço é o bruto: 4,7 / 15,6.
         #expect(abs(try #require(call.potOdds) - 0.3013) < 0.001)
 
@@ -105,7 +106,8 @@ struct PostflopReadTests {
         #expect(export.outcome?.heroEquity?["river"] == 0)
         let json = String(decoding: try JSONEncoder().encode(export), as: UTF8.self)
         #expect(!json.contains("Qd") && !json.contains("As\""))
-        #expect(lines[0].severity == "minor" && lines[0].evLossBB == 2.1)
+        #expect(lines[0].severity == nil)
+        #expect((0.2...0.8).contains(try #require(lines[0].evLossBB)))
     }
 
     @Test func apostaPequenaNaoDerrubaAEquity() throws {
@@ -160,17 +162,21 @@ struct PostflopReadTests {
                                  handNotes: [.init(handID: hand.handID, verdict: "cooler", note: "n"), .init(handID: "X", verdict: "good", note: "n")],
                                  nextSessionPlan: ["p"])
         let aligned = advice.aligned(with: export, language: .portuguese)
-        // Erro leve no pré-flop: cooler continua cooler, mas a mão não pode ser "good".
         #expect(aligned.handNotes.map(\.verdict) == ["cooler", "good"])
-        let key = try #require(export.keyHands.first)
-        #expect(key.label(for: "good") == "mistake" && key.label(for: "mistake") == "mistake")
-        // Com um erro médio, o selo é sempre "mistake".
-        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(key)) as? [String: Any])
-        var decisions = try #require(object["decisions"] as? [[String: Any]])
-        decisions[0]["severity"] = "moderate"
-        object["decisions"] = decisions
-        let worse = try JSONDecoder().decode(CoachExport.KeyHand.self, from: JSONSerialization.data(withJSONObject: object))
-        #expect(worse.label(for: "cooler") == "mistake")
+        // A mesma mão com um erro pré-flop da gravidade dada.
+        func key(severity: String) throws -> CoachExport.KeyHand {
+            let key = try #require(export.keyHands.first)
+            var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(key)) as? [String: Any])
+            var decisions = try #require(object["decisions"] as? [[String: Any]])
+            decisions[1]["verdict"] = "mistake"
+            decisions[1]["severity"] = severity
+            object["decisions"] = decisions
+            return try JSONDecoder().decode(CoachExport.KeyHand.self, from: JSONSerialization.data(withJSONObject: object))
+        }
+        // Erro leve: cooler continua cooler, mas a mão não pode ser "good". Com um erro médio, o selo é sempre "mistake".
+        let minor = try key(severity: "minor")
+        #expect(minor.label(for: "cooler") == "cooler" && minor.label(for: "good") == "mistake" && minor.label(for: "mistake") == "mistake")
+        #expect(try key(severity: "moderate").label(for: "cooler") == "mistake")
         #expect(aligned.summary == "Seu saldo de sorte foi -3.")
         #expect(advice.aligned(with: export, language: .english).summary.contains("all-in luck"))
     }

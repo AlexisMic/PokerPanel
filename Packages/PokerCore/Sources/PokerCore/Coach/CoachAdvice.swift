@@ -90,7 +90,7 @@ public enum CoachPrompt {
 
     Referência: `stakes` diz os limites jogados, e o `target` de cada stat é a faixa de vencedores de 6-max nesses \
     limites. Use só essas faixas, não as que você conhece de outros limites. Gap VPIP-PFR > 6 é leak passivo. \
-    RFI aproximado: UTG 14-16%, HJ 18-20%, CO 26-29%, BTN 43-48%, SB 38-45% (raise ou fold, sem limp). \
+    RFI aproximado: UTG 17-20%, HJ 21-24%, CO 28-32%, BTN 42-46%, SB 43-48% (raise ou fold, sem limp). \
     `poolNotes` traz o que se sabe dos adversários em cada faixa de limites. `stakeHands`, quando vier, mostra \
     as mãos por limite: as stats somam todos eles e os `target` são a média ponderada, então não atribua um leak \
     a um limite específico.
