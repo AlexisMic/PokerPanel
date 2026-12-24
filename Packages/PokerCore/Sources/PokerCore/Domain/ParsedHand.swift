@@ -45,7 +45,8 @@ public struct ParsedHand: Hashable, Sendable, Codable, Identifiable {
     public let streets: [StreetActions]
     /// 1 board normalmente; 2 ou 3 em run-it-twice/three times. Cada um com até 5 cartas completas.
     public let boards: [[Card]]
-    public let heroCards: [Card]
+    /// Só muda numa hipótese (`WhatIf`).
+    public internal(set) var heroCards: [Card]
     public let shownCards: [String: [Card]]
     /// Soma das linhas `X collected $Y from pot` de todas as showdowns e potes.
     public let collected: [String: Cents]

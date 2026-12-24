@@ -7,6 +7,8 @@ struct HandReplayView: View {
     @State private var replay: HandReplay?
     @State private var hand: ParsedHand?
     @State private var analysis: HandAnalysis?
+    /// Cartas da hipótese do painel "E se?".
+    @State private var whatIfCards: [Card]?
     @State private var rawText = ""
     @State private var stepIndex = 0
     @State private var showRaw = false
@@ -67,6 +69,7 @@ struct HandReplayView: View {
         if replay?.handID == handID { return }
         replay = nil
         analysis = nil
+        whatIfCards = nil
         failed = false
         guard let result = await model.replay(for: handID) else {
             failed = true
@@ -159,11 +162,17 @@ struct HandReplayView: View {
     }
 
     private func panel(_ replay: HandReplay) -> some View {
-        HandAnalysisPanel(analysis: analysis, coachNote: coachNote,
-                          amount: ReplayAmount(bigBlind: replay.bigBlind, inBB: inBB),
-                          currentDecision: currentDecision(replay)?.id) { decision in
-            let steps = replay.heroSteps
-            if steps.indices.contains(decision.id) { stepIndex = steps[decision.id] }
+        let amount = ReplayAmount(bigBlind: replay.bigBlind, inBB: inBB)
+        return VStack(alignment: .leading, spacing: 20) {
+            HandAnalysisPanel(analysis: analysis, coachNote: coachNote, amount: amount,
+                              currentDecision: currentDecision(replay)?.id) { decision in
+                let steps = replay.heroSteps
+                if steps.indices.contains(decision.id) { stepIndex = steps[decision.id] }
+            }
+            if let hand, let analysis, hand.handID == analysis.handID, !analysis.decisions.isEmpty, hand.heroCards.count == 2 {
+                Divider()
+                WhatIfPanel(hand: hand, official: analysis, amount: amount, cards: $whatIfCards).id(hand.handID)
+            }
         }
     }
 

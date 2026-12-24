@@ -53,6 +53,15 @@ public struct GTORead: Hashable, Sendable {
     public let takenIndex: Int
     /// Pote antes da ação, em bb.
     public let potBB: Double
+    /// Com que frequência o equilíbrio faz a jogada mais rara do oponente nesta street até aqui, somando o range dele.
+    /// `nil` se ele ainda não agiu.
+    public internal(set) var villainFrequency: Double? = nil
+
+    /// Abaixo disso, a maior parte do range depois da jogada vem da frequência mínima que o solver dá à linha real
+    /// (`PostflopSolver.tremble`), não do equilíbrio: o range e a equity contra ele são pouco confiáveis.
+    static let rareFrequency = 0.05
+
+    public var isVillainPlayRare: Bool { villainFrequency.map { $0 < Self.rareFrequency } ?? false }
 
     public var taken: Option { options[takenIndex] }
     public var best: Option { options.max { $0.ev < $1.ev }! }
@@ -86,11 +95,13 @@ struct RangeTracker {
     let precision: SolverPrecision
     private(set) var ranges: [String: ComboRange] = [:]
 
-    init(hand: ParsedHand, hero: String, precision: SolverPrecision) {
+    init(hand: ParsedHand, hero: String, precision: SolverPrecision, styles: [String: VillainStyle] = [:]) {
         self.hand = hand
         self.hero = hero
         self.precision = precision
-        for seat in hand.seats where seat.isDealtIn { ranges[seat.player] = VillainRange.preflop(seat.player, in: hand).range }
+        for seat in hand.seats where seat.isDealtIn {
+            ranges[seat.player] = VillainRange.preflop(seat.player, in: hand, style: styles[seat.player] ?? .standard).range
+        }
         // A mão que o Hero tem entra no range dele mesmo se a jogada pré-flop foi fora da referência.
         if hand.heroCards.count == 2 {
             let mine = Combo(hand.heroCards[0], hand.heroCards[1])
@@ -172,6 +183,7 @@ struct RangeTracker {
         guard decisions.count >= line.count else { return nil }
         // Pote e apostas da street, para converter fração e nomear a ação.
         var bets = [0.0, 0.0]
+        var villainFrequency: Double?
         for (step, taken) in line.enumerated() {
             let decision = decisions[step]
             guard let index = decision.actions.firstIndex(of: taken) else { return nil }
@@ -185,7 +197,16 @@ struct RangeTracker {
                 let potNow = (Double(pot.value) + bets[0] + bets[1]) / bb
                 reads.append(DecisionRead(
                     opponents: [seats[1 - heroIndex]: range(1 - heroIndex, decision.reach[1 - heroIndex])],
-                    gto: GTORead(options: options, takenIndex: index, potBB: potNow)))
+                    gto: GTORead(options: options, takenIndex: index, potBB: potNow, villainFrequency: villainFrequency)))
+            } else {
+                // Só os combos que o vilão pode ter, dadas as cartas do Hero.
+                var played = 0.0, total = 0.0
+                for (i, other) in solver.combos[decision.player].enumerated() where !mine.contains(other.a) && !mine.contains(other.b) {
+                    let weight = Double(decision.reach[decision.player][i])
+                    played += weight * Double(decision.strategy[index][i])
+                    total += weight
+                }
+                if total > 0 { villainFrequency = min(villainFrequency ?? 1, played / total) }
             }
             switch taken {
             case .call: bets[decision.player] = bets[1 - decision.player]
