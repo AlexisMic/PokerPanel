@@ -1,4 +1,5 @@
 import Dispatch
+import Foundation
 import Synchronization
 
 /// Solver heads-up pós-flop: CFR com desconto (DCFR) sobre os combos dos dois ranges.
@@ -122,6 +123,8 @@ public final class PostflopSolver {
     private let regrets: UnsafeMutableBufferPointer<Float>
     private let strategySum: UnsafeMutableBufferPointer<Float>
     private(set) var iterations = 0
+    /// Quem deixou de jogar o equilíbrio (`deviate`) e com que tendências.
+    private var deviation: (player: Int, bias: StrategyBias)?
 
     /// `nil` se algum range ficar vazio nesse board.
     public init?(_ spot: PostflopSpot) {
@@ -172,6 +175,7 @@ public final class PostflopSolver {
     /// Para antes se a `Task` atual for cancelada. Devolve a exploitability final, em fração do pote.
     @discardableResult
     public func solve(maxIterations: Int = 300, target: Double = 0.005, checkEvery: Int = 25) -> Double {
+        precondition(deviation == nil, "A estratégia do equilíbrio já foi trocada")
         var last = Double.infinity
         while iterations < maxIterations, !Task.isCancelled {
             iterate()
@@ -233,6 +237,76 @@ public final class PostflopSolver {
         }
     }
 
+    // MARK: Oponente fora do equilíbrio
+
+    /// Troca a estratégia de `player`, já resolvida, pela de alguém com essas tendências que não se adapta ao outro.
+    ///
+    /// Em cada nó, a frequência de cada ação parte da do equilíbrio e muda com quanto a ação vale para a mão, somado o
+    /// `bias`. As mãos quase indiferentes mudam primeiro, e ninguém folda o nuts. Daí em diante `lineDecisions` dá ao
+    /// outro jogador o EV da melhor resposta, não o do equilíbrio. Chamar uma vez, depois de `solve`.
+    public func deviate(_ player: Int, by bias: StrategyBias) {
+        precondition(deviation == nil)
+        deviation = (player, bias)
+        _ = run(player, .deviate)
+    }
+
+    /// Reescreve a estratégia do nó. `values` = valor contrafactual de cada ação por combo; `sigma` = estratégia do
+    /// equilíbrio, que sai trocada pela nova.
+    private func deviate(_ node: Node, _ me: Int, by bias: StrategyBias, values: UnsafePointer<Float>,
+                         sigma: UnsafeMutablePointer<Float>, theirs: UnsafePointer<Float>, actions list: [SolverAction]) {
+        let my = me == 0 ? cards.0 : cards.1, their = me == 0 ? cards.1 : cards.0
+        let count = my.count, actionCount = node.childCount
+        let pot = Float(spot.pot + node.invested.0 + node.invested.1)
+        let invested = Float(me == 0 ? node.invested.0 : node.invested.1)
+        // O que a mão vale sem aumentar o pote: o EV de dar check ou de pagar, com o que o jogador já pôs de volta.
+        let call = list.firstIndex(of: .call), passive = call ?? 0
+        let toCall = call == nil ? 0 : abs(Float(node.invested.0 - node.invested.1))
+        let aggression = call == nil ? bias.bet : bias.raise
+        let total = strategySum.baseAddress! + node.data
+        withPerCard { perCard in
+            var sum: Float = 0
+            for i in 0..<their.count {
+                sum += theirs[i]
+                perCard[Int(their.a[i])] += theirs[i]
+                perCard[Int(their.b[i])] += theirs[i]
+            }
+            withUnsafeTemporaryAllocation(of: Float.self, capacity: actionCount) { logits in
+                for i in 0..<count {
+                    let same = my.twin[i] >= 0 ? theirs[Int(my.twin[i])] : 0
+                    let mass = sum - perCard[Int(my.a[i])] - perCard[Int(my.b[i])] + same
+                    // Nó aonde o outro nunca chega: sem valor para comparar, só as tendências contam.
+                    let scale = mass > 1e-6 ? 1 / (mass * pot) : 0
+                    let share = (values[passive * count + i] * scale * pot + invested + toCall) / (pot + toCall)
+                    let aggressive = aggression.bonus(share: scale > 0 ? share : 0.5)
+                    var top = -Float.infinity
+                    for a in 0..<actionCount {
+                        var frequency = sigma[a * count + i]
+                        if node.taken >= 0 {
+                            frequency = max(0, frequency - (a == node.taken ? Self.tremble : 0)) / (1 - Self.tremble)
+                        }
+                        let prior = frequency * (1 - StrategyBias.exploration) + StrategyBias.exploration / Float(actionCount)
+                        let bonus: Float = switch list[a] {
+                        case .fold, .check: 0
+                        case .call: Float(bias.call)
+                        case .bet: aggressive
+                        }
+                        logits[a] = log(prior) + (values[a * count + i] * scale + bonus) / StrategyBias.temperature
+                        top = max(top, logits[a])
+                    }
+                    var norm: Float = 0
+                    for a in 0..<actionCount {
+                        logits[a] = exp(logits[a] - top)
+                        norm += logits[a]
+                    }
+                    for a in 0..<actionCount {
+                        sigma[a * count + i] = logits[a] / norm
+                        total[a * count + i] = logits[a] / norm
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: Leitura da linha real
 
     /// Uma decisão no caminho da linha real, com a estratégia média de equilíbrio.
@@ -241,13 +315,15 @@ public final class PostflopSolver {
         public let actions: [SolverAction]
         /// `strategy[ação][combo]`, combos na ordem de `combos[player]`.
         public let strategy: [[Float]]
-        /// Peso de cada combo de cada jogador ao chegar no nó (com a frequência mínima de `tremble` por ação da linha).
+        /// Peso de cada combo de cada jogador ao chegar no nó (no equilíbrio, com a frequência mínima de `tremble` por
+        /// ação da linha).
         public let reach: [[Float]]
         /// EV de cada ação por combo, em fichas a mais em relação a foldar agora. `nil` = combo não chega.
         public let values: [[Double?]]
     }
 
-    /// Decisões da linha real, na ordem. `values` supõe os dois seguindo a estratégia média depois da ação.
+    /// Decisões da linha real, na ordem. `values` supõe os dois seguindo a estratégia média depois da ação ou, se o
+    /// oponente saiu do equilíbrio (`deviate`), a melhor resposta a ele.
     public func lineDecisions() -> [LineDecision] {
         var reach = combos.map { $0.map(\.weight) }
         var result: [LineDecision] = []
@@ -257,11 +333,11 @@ public final class PostflopSolver {
             let strategy = averageStrategy(index)
             let mass = opponentMass(player, reach: reach[1 - player])
             let invested = player == 0 ? node.invested.0 : node.invested.1
-            let shown = node.taken < 0 ? strategy : strategy.enumerated().map { a, row in
+            let shown = node.taken < 0 || deviation?.player == player ? strategy : strategy.enumerated().map { a, row in
                 row.map { max(0, $0 - (a == node.taken ? Self.tremble : 0)) / (1 - Self.tremble) }
             }
             let values = (0..<node.childCount).map { a -> [Double?] in
-                let child = run(player, .average, from: node.firstChild + a, reach: reach)
+                let child = run(player, deviation?.player == 1 - player ? .exploit : .average, from: node.firstChild + a, reach: reach)
                 return (0..<count).map { mass[$0] > 1e-6 ? Double(child[$0] / mass[$0]) + invested : nil }
             }
             result.append(LineDecision(player: player, actions: actions[Int(actionIndex[index])], strategy: shown,
@@ -294,7 +370,13 @@ public final class PostflopSolver {
 
     // MARK: Percurso
 
-    private enum Mode { case train, average, bestResponse }
+    private enum Mode {
+        case train, average, bestResponse
+        /// Melhor resposta sem a frequência mínima da linha real: o que o jogador ganha se usar tudo o que sabe do outro.
+        case exploit
+        /// Troca a estratégia do jogador pela de `deviation`, das folhas para a raiz.
+        case deviate
+    }
 
     /// Memória de rascunho em pilha: cada nível da recursão pega e devolve o que usa.
     private struct Scratch {
@@ -420,13 +502,16 @@ public final class PostflopSolver {
                 for i in 0..<myCount { next[i] = mine[i] * s[i] }
                 walk(node.firstChild + a, me, mode, discount, next, theirs, values + a * myCount, &scratch, parallel: parallel)
             }
-            if mode == .bestResponse {
+            if mode == .deviate, let bias = deviation?.bias {
+                deviate(node, me, by: bias, values: values, sigma: sigma, theirs: theirs, actions: actions[Int(actionIndex[index])])
+            }
+            if mode == .bestResponse || mode == .exploit {
                 out.update(from: values, count: myCount)
                 for a in 1..<actionCount {
                     let v = values + a * myCount
                     for i in 0..<myCount { out[i] = max(out[i], v[i]) }
                 }
-                if node.taken >= 0 {
+                if node.taken >= 0, mode == .bestResponse {
                     let v = values + node.taken * myCount
                     for i in 0..<myCount { out[i] = out[i] * (1 - Self.tremble) + v[i] * Self.tremble }
                 }

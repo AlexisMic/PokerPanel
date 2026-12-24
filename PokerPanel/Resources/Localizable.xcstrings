@@ -805,6 +805,26 @@
         }
       }
     },
+    "Against this opponent's range, calling loses about %@ bb compared with folding (approximate)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contra o range deste oponente, pagar perde cerca de %@ bb em relação a foldar (aproximado)."
+          }
+        }
+      }
+    },
+    "Against this opponent's range, folding gives up about %@ bb compared with calling (approximate)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contra o range deste oponente, foldar abre mão de cerca de %@ bb em relação a pagar (aproximado)."
+          }
+        }
+      }
+    },
     "Aggregate stats and results for the period or session, overall and by position" : {
       "localizations" : {
         "pt-BR" : {
@@ -954,6 +974,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valores"
+          }
+        }
+      }
+    },
+    "An opponent with this profile makes this play only %@ of the time: the range after it, and the equity, are less reliable." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um oponente com este perfil só faz esta jogada %@ das vezes: o range depois dela e a equity são menos confiáveis."
           }
         }
       }
@@ -1249,6 +1279,27 @@
         }
       }
     },
+    "Best play against this opponent." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor jogada contra este oponente."
+          }
+        }
+      }
+    },
+    "Best: %@" : {
+      "comment" : "Best option against an opponent profile, then the others with how much they lose",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor: %@"
+          }
+        }
+      }
+    },
     "bet %@" : {
       "comment" : "Solver option, with the amount",
       "localizations" : {
@@ -1525,6 +1576,16 @@
         }
       }
     },
+    "Calls too much before and after the flop, rarely raises or bluffs." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paga demais antes e depois do flop, quase não aumenta nem blefa."
+          }
+        }
+      }
+    },
     "Can't open your PokerPanel data" : {
       "localizations" : {
         "pt-BR" : {
@@ -1703,6 +1764,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Perto do GTO: perde %@ bb em média para a melhor opção."
+          }
+        }
+      }
+    },
+    "Close to the best play against this opponent: even with the best size, this action loses %@ bb on average." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto da melhor jogada contra este oponente: mesmo no melhor tamanho, esta ação perde %@ bb em média."
+          }
+        }
+      }
+    },
+    "Close to the best play against this opponent: loses %@ bb on average." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto da melhor jogada contra este oponente: perde %@ bb em média."
+          }
+        }
+      }
+    },
+    "Close to the reference: slightly tighter, bets a bit more and rarely bluff-raises." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perto da referência: um pouco mais tight, aposta um pouco mais e quase não dá raise de blefe."
           }
         }
       }
@@ -2019,17 +2110,6 @@
         }
       }
     },
-    "Default" : {
-      "comment" : "Opponent profile: the estimated range as is",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão"
-          }
-        }
-      }
-    },
     "Delete" : {
       "localizations" : {
         "pt-BR" : {
@@ -2148,6 +2228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erro"
+          }
+        }
+      }
+    },
+    "Estimated reference ranges and balanced play after the flop. Same as the official verdict." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranges de referência estimados e jogo equilibrado depois do flop. É o mesmo do veredito oficial."
           }
         }
       }
@@ -2508,6 +2598,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boa"
+          }
+        }
+      }
+    },
+    "Good call against this opponent's range (approximate)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom call contra o range deste oponente (aproximado)."
+          }
+        }
+      }
+    },
+    "Good fold against this opponent's range (approximate)." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom fold contra o range deste oponente (aproximado)."
+          }
+        }
+      }
+    },
+    "GTO" : {
+      "comment" : "Opponent profile: plays the equilibrium",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GTO"
           }
         }
       }
@@ -3017,17 +3138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carregando banco…"
-          }
-        }
-      }
-    },
-    "Loose" : {
-      "comment" : "Opponent profile",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loose"
           }
         }
       }
@@ -3583,6 +3693,16 @@
         }
       }
     },
+    "Opens and 3-bets wider, bets and bluffs more." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre e dá 3bet com mais mãos, aposta e blefa mais."
+          }
+        }
+      }
+    },
     "Opponent · %@" : {
       "comment" : "What-if panel: opponent by table position",
       "localizations" : {
@@ -3674,6 +3794,17 @@
         }
       }
     },
+    "Passive fish" : {
+      "comment" : "Opponent profile: loose-passive",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish passivo"
+          }
+        }
+      }
+    },
     "Period" : {
       "localizations" : {
         "pt-BR" : {
@@ -3741,6 +3872,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plano para a próxima sessão"
+          }
+        }
+      }
+    },
+    "Plays almost everything, raises and bluffs far too often." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joga quase tudo, aumenta e blefa demais."
+          }
+        }
+      }
+    },
+    "Plays few hands, rarely bluffs and folds more than it should." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joga poucas mãos, quase não blefa e folda mais do que deveria."
           }
         }
       }
@@ -4871,6 +5022,16 @@
         }
       }
     },
+    "Size: right against this opponent." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho: certo contra este oponente."
+          }
+        }
+      }
+    },
     "Size: the approximate reference is %@ to %@ of the pot." : {
       "localizations" : {
         "pt-BR" : {
@@ -5252,12 +5413,12 @@
         }
       }
     },
-    "The profile is saved with the hand. It changes the estimated preflop range; after the flop the solver still assumes good play. Preflop verdicts from the reference ranges don't depend on it." : {
+    "The profile is saved with the hand. It changes the range of each preflop action and, heads-up, how the opponent bets, raises and calls after the flop: the verdict becomes your best response to that. With three or more players, only the preflop ranges change. The numbers of each profile are estimates." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O perfil fica salvo na mão. Ele muda o range pré-flop estimado; depois do flop o solver continua supondo que o oponente joga bem. Os vereditos pré-flop pelos ranges de referência não dependem dele."
+            "value" : "O perfil fica salvo na mão. Ele muda o range de cada ação pré-flop e, heads-up, como o oponente aposta, aumenta e paga depois do flop: o veredito passa a ser a sua melhor resposta a isso. Com três ou mais jogadores, só os ranges pré-flop mudam. Os números de cada perfil são estimativas."
           }
         }
       }
@@ -5330,6 +5491,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não há mãos no período selecionado."
+          }
+        }
+      }
+    },
+    "There is a better play against this opponent: even with the best size, this action loses %@ bb on average." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há uma jogada melhor contra este oponente: mesmo no melhor tamanho, esta ação perde %@ bb em média."
+          }
+        }
+      }
+    },
+    "There is a better play against this opponent: this one loses %@ bb on average." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há uma jogada melhor contra este oponente: esta perde %@ bb em média."
           }
         }
       }
@@ -5454,17 +5635,6 @@
         }
       }
     },
-    "Tight" : {
-      "comment" : "Opponent profile",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tight"
-          }
-        }
-      }
-    },
     "Tight and conservative. Plays few hands and rarely raises. Predictable and easy to exploit, but loses chips slowly." : {
       "localizations" : {
         "pt-BR" : {
@@ -5584,6 +5754,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desligar"
+          }
+        }
+      }
+    },
+    "Turning point: the call makes money if the opponent has a worse hand (bluffs included) more than %@ of the time. Estimate here: %@; in the official analysis: %@." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponto de virada: o call dá lucro se o oponente tiver mão pior (blefes incluídos) mais de %1$@ das vezes. Estimativa aqui: %2$@; na análise oficial: %3$@."
+          }
+        }
+      }
+    },
+    "Turning point: the call makes money if the opponent has a worse hand (bluffs included) more than %@ of the time. Estimate here: %@." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponto de virada: o call dá lucro se o oponente tiver mão pior (blefes incluídos) mais de %1$@ das vezes. Estimativa aqui: %2$@."
           }
         }
       }

@@ -79,16 +79,17 @@ struct WhatIfPanel: View {
                             .font(.callout.weight(.medium))
                         Spacer()
                         Picker("Opponent's profile", selection: style(of: player)) {
-                            Text("Tight", comment: "Opponent profile").tag(VillainStyle.tight)
-                            Text("Default", comment: "Opponent profile: the estimated range as is").tag(VillainStyle.standard)
-                            Text("Loose", comment: "Opponent profile").tag(VillainStyle.loose)
+                            ForEach(VillainStyle.allCases, id: \.self) { Text(verbatim: AnalysisText.name($0)).tag($0) }
                         }
-                        .pickerStyle(.segmented)
                         .labelsHidden()
                         .fixedSize()
                     }
+                    Text(verbatim: AnalysisText.summary(styles?[player] ?? .gto))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("The profile is saved with the hand. It changes the estimated preflop range; after the flop the solver still assumes good play. Preflop verdicts from the reference ranges don't depend on it.")
+                Text("The profile is saved with the hand. It changes the range of each preflop action and, heads-up, how the opponent bets, raises and calls after the flop: the verdict becomes your best response to that. With three or more players, only the preflop ranges change. The numbers of each profile are estimates.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -99,10 +100,10 @@ struct WhatIfPanel: View {
 
     private func style(of player: String) -> Binding<VillainStyle> {
         Binding {
-            styles?[player] ?? .standard
+            styles?[player] ?? .gto
         } set: { style in
             guard var changed = styles else { return }
-            changed[player] = style == .standard ? nil : style
+            changed[player] = style == .gto ? nil : style
             styles = changed
             model.saveVillainStyles(changed, for: hand.handID)
         }
@@ -151,7 +152,7 @@ struct WhatIfDecisionCard: View {
                 Text(verbatim: reason).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
             if let sizing = changed.sizing {
-                Text(verbatim: AnalysisText.reason(sizing, bigBlind: amount.bigBlind, amount: amount))
+                Text(verbatim: AnalysisText.reason(sizing, bigBlind: amount.bigBlind, amount: amount, villain: changed.gto?.villain ?? .gto))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -166,7 +167,12 @@ struct WhatIfDecisionCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let equityChange {
+            if let turningPoint = changed.turningPoint {
+                Text(verbatim: AnalysisText.turningPoint(turningPoint, official: official.turningPoint))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if changed.turningPoint == nil, let equityChange {
                 Text(verbatim: equityChange)
                     .font(.caption)
                     .foregroundStyle(.secondary)

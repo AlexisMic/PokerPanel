@@ -2,7 +2,7 @@ import Foundation
 import PokerCore
 import SwiftData
 
-/// V4: perfil dos oponentes (tight/loose) que o usuário marca numa mão.
+/// V4: perfil dos oponentes (`VillainStyle`) que o usuário marca numa mão.
 ///
 /// Entidade separada, ligada pelo `handID`: só acrescenta (migração leve) e o `HandRecord` continua o do V2.
 /// Regras do CloudKit seguidas: sem `.unique`, todo atributo com default.
@@ -18,7 +18,8 @@ enum SchemaV4: VersionedSchema {
         #Index<VillainProfileRecord>([\.handID])
 
         var handID: String = ""
-        /// `[jogador: VillainStyle]` em JSON, só com quem não é `standard`.
+        /// `[jogador: VillainStyle]` em JSON, só com quem não é `gto`. Pode ter os nomes da primeira versão
+        /// (tight, loose), que o `VillainStyle` converte ao ler.
         var styles: Data = Data()
         /// Entre cópias de dois aparelhos fica a mais recente.
         var updatedAt: Date = Date.distantPast

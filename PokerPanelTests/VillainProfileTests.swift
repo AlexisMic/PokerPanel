@@ -10,30 +10,40 @@ struct VillainProfileTests {
     @Test func savesUpdatesAndClears() async throws {
         let importer = try await AppFixtures.makeImporter()
         #expect(try await importer.villainStyles(handID: "HD1").isEmpty)
-        try await importer.saveVillainStyles(["a": .loose, "b": .standard], handID: "HD1")
-        try await importer.saveVillainStyles(["c": .tight], handID: "HD2")
-        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .loose])
-        try await importer.saveVillainStyles(["a": .tight], handID: "HD1")
-        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .tight])
+        try await importer.saveVillainStyles(["a": .lag, "b": .gto], handID: "HD1")
+        try await importer.saveVillainStyles(["c": .nit], handID: "HD2")
+        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .lag])
+        try await importer.saveVillainStyles(["a": .nit], handID: "HD1")
+        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .nit])
         try await importer.saveVillainStyles([:], handID: "HD1")
         #expect(try await importer.villainStyles(handID: "HD1").isEmpty)
-        #expect(try await importer.villainStyles(handID: "HD2") == ["c": .tight])
+        #expect(try await importer.villainStyles(handID: "HD2") == ["c": .nit])
+    }
+
+    /// Registro gravado pela primeira versão do "E se?".
+    @Test func readsProfilesSavedWithTheOldNames() async throws {
+        let container = try PokerPanelStore.makeContainer(inMemory: true)
+        let importer = await Task.detached { HandImporter(modelContainer: container) }.value
+        let context = ModelContext(container)
+        context.insert(VillainProfileRecord(handID: "HD1", styles: Data(#"{"a":"tight","b":"loose"}"#.utf8), updatedAt: .now))
+        try context.save()
+        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .nit, "b": .lag])
     }
 
     @Test func newestCopyWinsBetweenDevices() async throws {
         let container = try PokerPanelStore.makeContainer(inMemory: true)
         let importer = await Task.detached { HandImporter(modelContainer: container) }.value
         let context = ModelContext(container)
-        for (index, style) in [VillainStyle.loose, .tight, .loose].enumerated() {
+        for (index, style) in [VillainStyle.lag, .nit, .lag].enumerated() {
             let data = try JSONEncoder().encode(["a": style])
             // O do meio é o mais recente.
             context.insert(VillainProfileRecord(handID: "HD1", styles: data, updatedAt: Date(timeIntervalSince1970: index == 1 ? 100 : Double(index))))
         }
         try context.save()
-        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .tight])
+        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .nit])
         try await importer.deduplicate()
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<VillainProfileRecord>()) == 1)
-        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .tight])
+        #expect(try await importer.villainStyles(handID: "HD1") == ["a": .nit])
     }
 
     @Test func migratesV3StoreKeepingHandsAndReports() async throws {
@@ -55,7 +65,7 @@ struct VillainProfileTests {
         let importer = await Task.detached { HandImporter(modelContainer: container) }.value
         #expect(try await importer.handCount() == hands.count)
         #expect(try await importer.coachReports() == [report])
-        try await importer.saveVillainStyles(["a": .loose], handID: hands[0].handID)
-        #expect(try await importer.villainStyles(handID: hands[0].handID) == ["a": .loose])
+        try await importer.saveVillainStyles(["a": .lag], handID: hands[0].handID)
+        #expect(try await importer.villainStyles(handID: hands[0].handID) == ["a": .lag])
     }
 }

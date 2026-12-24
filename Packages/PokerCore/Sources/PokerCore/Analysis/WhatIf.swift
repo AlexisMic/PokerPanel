@@ -3,7 +3,7 @@
 public struct WhatIf: Hashable, Sendable {
     /// `nil` mantém as cartas reais.
     public var heroCards: [Card]?
-    /// Perfil por jogador; quem não está aqui é `standard`.
+    /// Perfil por jogador; quem não está aqui é `gto`.
     public var villainStyles: [String: VillainStyle]
 
     public init(heroCards: [Card]? = nil, villainStyles: [String: VillainStyle] = [:]) {
@@ -13,7 +13,7 @@ public struct WhatIf: Hashable, Sendable {
 
     /// Se muda alguma coisa em relação à análise padrão da mão.
     public func changes(_ hand: ParsedHand) -> Bool {
-        (heroCards.map { Set($0) != Set(hand.heroCards) } ?? false) || villainStyles.values.contains { $0 != .standard }
+        (heroCards.map { Set($0) != Set(hand.heroCards) } ?? false) || villainStyles.values.contains { $0 != .gto }
     }
 }
 

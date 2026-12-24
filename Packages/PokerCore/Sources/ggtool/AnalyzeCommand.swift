@@ -1,22 +1,24 @@
 import Foundation
 import PokerCore
 
-/// `ggtool analyze [--hand=ID] [--skip=N] [--limit=N] [--all] <arquivo>...`: a análise do replayer no terminal, decisão por
+/// `ggtool analyze [--hand=ID] [--skip=N] [--limit=N] [--all] [--villain=PERFIL] <arquivo>...`: a análise do replayer no terminal, decisão por
 /// decisão, para conferir o solver em mãos reais. Só mãos em que o Hero decidiu
-/// alguma coisa depois do flop; com `--all`, todas.
+/// alguma coisa depois do flop; com `--all`, todas. `--villain=maniac` dá o perfil a todos os oponentes, como no "E se?".
 enum AnalyzeCommand {
     static func run(hands: [ParsedHand], arguments: [String]) {
         func value(_ name: String) -> String? {
             arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
         }
         let wanted = value("hand")
+        let style = value("villain").flatMap(VillainStyle.init) ?? .gto
         let played = hands.filter { hand in
             wanted.map { $0 == hand.handID } ?? arguments.contains("--all") || hand.streets.contains { $0.street > .preflop && $0.actions.contains { $0.player == ParsedHand.heroName } }
         }.dropFirst(value("skip").flatMap { Int($0) } ?? 0).prefix(value("limit").flatMap { Int($0) } ?? .max)
         var verdicts: [String: Int] = [:]
         for hand in played {
             let start = Date()
-            let analysis = HandAnalysis(hand: hand)
+            let analysis = HandAnalysis(hand: hand, whatIf: WhatIf(
+                villainStyles: Dictionary(uniqueKeysWithValues: hand.opponentsFacingHero.map { ($0, style) })))
             let bb = Double(hand.bigBlind.value)
             print("\n\(hand.handID) \(hand.heroPosition?.rawValue ?? "?") \(hand.heroCards.map(\.description).joined()) "
                 + String(format: "%.1f bb  (%.1f s)", Double(hand.heroNet.value) / bb, Date().timeIntervalSince(start)))

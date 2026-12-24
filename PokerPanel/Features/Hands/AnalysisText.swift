@@ -39,8 +39,10 @@ enum AnalysisText {
     }
 
     /// Qual seria o tamanho certo, e de onde vem essa conta.
-    static func reason(_ sizing: SizingRead, bigBlind: Cents, amount: ReplayAmount) -> String {
+    static func reason(_ sizing: SizingRead, bigBlind: Cents, amount: ReplayAmount, villain: VillainStyle = .gto) -> String {
         switch sizing.basis {
+        case .solver where sizing.direction == .onTarget && villain != .gto:
+            return String(localized: "Size: right against this opponent.")
         case let .solver(best, loss):
             return sizing.direction == .onTarget
                 ? String(localized: "Size: in line with GTO for the estimated ranges.")
@@ -93,7 +95,28 @@ enum AnalysisText {
         guard let reason = decision.reason else { return nil }
         let equity = Format.percent(decision.priceEquity)
         let needed = Format.percent(decision.potOdds)
+        let loss = Format.decimal(decision.evLossBB)
+        let exploits = decision.gto.map { $0.villain != .gto } ?? false
         switch reason {
+        case .versusProfile:
+            if decision.verdict == .good {
+                return decision.action.kind == .call
+                    ? String(localized: "Good call against this opponent's range (approximate).")
+                    : String(localized: "Good fold against this opponent's range (approximate).")
+            }
+            return decision.action.kind == .call
+                ? String(localized: "Against this opponent's range, calling loses about \(loss) bb compared with folding (approximate).")
+                : String(localized: "Against this opponent's range, folding gives up about \(loss) bb compared with calling (approximate).")
+        case .gtoFollows where exploits:
+            return String(localized: "Best play against this opponent.")
+        case .gtoSmallLoss where exploits && decision.sizing != nil:
+            return String(localized: "Close to the best play against this opponent: even with the best size, this action loses \(loss) bb on average.")
+        case .gtoLoss where exploits && decision.sizing != nil:
+            return String(localized: "There is a better play against this opponent: even with the best size, this action loses \(loss) bb on average.")
+        case .gtoSmallLoss where exploits:
+            return String(localized: "Close to the best play against this opponent: loses \(loss) bb on average.")
+        case .gtoLoss where exploits:
+            return String(localized: "There is a better play against this opponent: this one loses \(loss) bb on average.")
         case .inRange:
             return String(localized: "Within the reference range for this spot.")
         case .borderline:
@@ -169,7 +192,15 @@ enum AnalysisText {
     }
 
     /// Estratégia do equilíbrio com a mão do Hero: "GTO: check 35% · bet 21.7 bb 45%". Opções abaixo de 1% ficam de fora.
+    /// Contra um perfil, a melhor opção e quanto as outras perdem para ela: "Best: call · fold (−12.3 bb)".
     static func strategy(_ gto: GTORead, amount: ReplayAmount) -> String {
+        if gto.villain != .gto {
+            let best = gto.best
+            let others = gto.options.filter { $0 != best }.sorted { $0.ev > $1.ev }
+                .map { "\(choice($0.choice, amount: amount)) (−\(Format.decimal(best.ev - $0.ev)) bb)" }
+            let options = ([choice(best.choice, amount: amount)] + others).joined(separator: " · ")
+            return String(localized: "Best: \(options)", comment: "Best option against an opponent profile, then the others with how much they lose")
+        }
         let options = gto.options.filter { $0.frequency >= 0.01 }.sorted { $0.frequency > $1.frequency }
             .map { "\(choice($0.choice, amount: amount)) \($0.frequency.formatted(.percent.precision(.fractionLength(0))))" }
             .joined(separator: " · ")
@@ -179,7 +210,42 @@ enum AnalysisText {
     /// Aviso de que o oponente fez algo que o equilíbrio quase não faz, e o range depois disso vale pouco.
     static func rarePlay(_ gto: GTORead) -> String? {
         guard gto.isVillainPlayRare else { return nil }
+        if gto.villain != .gto {
+            return String(localized: "An opponent with this profile makes this play only \(Format.percent(gto.villainFrequency)) of the time: the range after it, and the equity, are less reliable.")
+        }
         return String(localized: "The solver makes the opponent's play here only \(Format.percent(gto.villainFrequency)) of the time: the range after it, and the equity, are less reliable.")
+    }
+
+    static func name(_ style: VillainStyle) -> String {
+        switch style {
+        case .gto: String(localized: "GTO", comment: "Opponent profile: plays the equilibrium")
+        case .nit: PlayerType.nit.localizedName
+        case .tag: PlayerType.TAG.localizedName
+        case .lag: PlayerType.LAG.localizedName
+        case .fish: String(localized: "Passive fish", comment: "Opponent profile: loose-passive")
+        case .maniac: PlayerType.maniac.localizedName
+        }
+    }
+
+    /// Como o perfil joga, em relação à referência.
+    static func summary(_ style: VillainStyle) -> String {
+        switch style {
+        case .gto: String(localized: "Estimated reference ranges and balanced play after the flop. Same as the official verdict.")
+        case .nit: String(localized: "Plays few hands, rarely bluffs and folds more than it should.")
+        case .tag: String(localized: "Close to the reference: slightly tighter, bets a bit more and rarely bluff-raises.")
+        case .lag: String(localized: "Opens and 3-bets wider, bets and bluffs more.")
+        case .fish: String(localized: "Calls too much before and after the flop, rarely raises or bluffs.")
+        case .maniac: String(localized: "Plays almost everything, raises and bluffs far too often.")
+        }
+    }
+
+    /// O que tem que ser verdade para o call no river dar lucro, e as estimativas ao lado.
+    static func turningPoint(_ point: HandAnalysis.TurningPoint, official: HandAnalysis.TurningPoint?) -> String {
+        let needed = Format.percent(point.needed), estimated = Format.percent(point.estimated)
+        guard let official else {
+            return String(localized: "Turning point: the call makes money if the opponent has a worse hand (bluffs included) more than \(needed) of the time. Estimate here: \(estimated).")
+        }
+        return String(localized: "Turning point: the call makes money if the opponent has a worse hand (bluffs included) more than \(needed) of the time. Estimate here: \(estimated); in the official analysis: \(Format.percent(official.estimated)).")
     }
 
     static func role(_ role: HandAnalysis.Role) -> String {
