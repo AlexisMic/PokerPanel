@@ -31,7 +31,7 @@ struct WhatIfTests {
     func perfilMudaALargura(position: Position) throws {
         guard let reference = PreflopRanges.rfi(position) else { return }
         let range = ComboRange(reference)
-        #expect(range.scaled(by: 1).totalWeight == range.totalWeight)
+        #expect(abs(range.scaled(by: 1).totalWeight - range.totalWeight) < 1e-6)
         let narrow = range.scaled(by: 0.6), wide = range.scaled(by: 1.6)
         #expect(abs(narrow.totalWeight - range.totalWeight * 0.6) < 0.01)
         #expect(abs(wide.totalWeight - range.totalWeight * 1.6) < 0.01)
@@ -43,21 +43,19 @@ struct WhatIfTests {
             #expect(weight(wide, holeClass) >= weight(range, holeClass) - 1e-9)
         }
         #expect(weight(narrow, "AA") == 6)
-        // As mistas saem antes das que sempre jogam.
-        let mixed = Set(reference.borderline.classes)
-        #expect(HoleCardClass.all.filter { reference.core.contains($0) && !mixed.contains($0) }.contains { weight(narrow, $0.description) > 0 })
-        if range.totalWeight * 0.6 < Double(reference.core.combos) {
-            #expect(mixed.allSatisfy { weight(narrow, $0.description) == 0 })
-        }
+        // Mais estreito perde da mais fraca para a mais forte: só uma classe fica pela metade.
+        let kept = HoleCardClass.byStrength.map { (weight(narrow, $0.description), weight(range, $0.description)) }.filter { $0.1 > 0 }
+        let firstCut = try #require(kept.firstIndex { $0.0 < $0.1 - 1e-9 })
+        #expect(kept.dropFirst(firstCut + 1).allSatisfy { $0.0 == 0 })
     }
 
     /// Cada ação tem a sua largura: o fish paga muito mais e quase não dá 3bet, então paga com as mãos que não aumentou.
     @Test func cadaAcaoTemALarguraDela() throws {
         let ranges = try #require(PreflopRanges.vsOpen(hero: .bb, opener: .co))
         func call(_ style: VillainStyle) -> ComboRange {
-            ComboRange(ranges.call).scaled(by: style.preflop.call, raising: (ComboRange(ranges.threeBet), style.preflop.reraise))
+            ComboRange(ranges.call).scaled(by: style.preflop.call, raising: (ComboRange(ranges.threeBet), style.preflop.threeBet))
         }
-        func reraise(_ style: VillainStyle) -> ComboRange { ComboRange(ranges.threeBet).scaled(by: style.preflop.reraise) }
+        func reraise(_ style: VillainStyle) -> ComboRange { ComboRange(ranges.threeBet).scaled(by: style.preflop.threeBet) }
         let reference = ComboRange(ranges.call).totalWeight
         #expect(call(.fish).totalWeight > reference * 2 && reraise(.fish).totalWeight < ComboRange(ranges.threeBet).totalWeight)
         #expect(weight(call(.fish), "AKo") > 0 && weight(call(.fish), "AA") == 0)
@@ -112,8 +110,8 @@ struct WhatIfTests {
         let official = HandAnalysis(hand: hand, precision: .fast)
         let suited = HandAnalysis(hand: hand, whatIf: WhatIf(heroCards: cards("As Js")), precision: .fast)
         #expect(suited.decisions.map(\.action) == official.decisions.map(\.action))
-        // AJo não paga o 3bet do SB; AJs está no range de pagar.
-        #expect(official.decisions[1].verdict == .mistake)
+        // AJo fica perto do preço contra o 3bet do SB; AJs está no range de pagar.
+        #expect(official.decisions[1].verdict == .fine && official.decisions[1].reason == .callCloseToOdds)
         #expect(suited.decisions[1].verdict == .good && suited.decisions[1].reason == .inRange)
         #expect(suited.decisions.dropFirst(2).allSatisfy { $0.gto != nil })
         // Sem par: a força da mão também é a da hipótese.

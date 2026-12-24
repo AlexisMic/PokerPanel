@@ -10,6 +10,8 @@ Stack: SwiftUI + SwiftData, Swift 6 com strict concurrency, sem dependências ex
 - `Packages/PokerCore/Sources/PokerSolver`: solver de GTO heads-up pós-flop (CFR com desconto), sem dependências. O replayer e o coach
   usam para julgar cada decisão. `ggtool analyze <arquivo>` mostra a leitura no terminal; `ggtool solver-calibration` refaz
   as médias usadas em potes multiway e no preço do call pré-flop.
+- `scripts/preflop-tables.py`: gera as tabelas de open e 3bet (`PreflopSolverTables.swift`) a partir da saída de um solver pré-flop.
+  Os calls contra open continuam escritos à mão em `PreflopRanges.swift`.
 - App macOS: `PokerPanel.xcodeproj` (target `PokerPanel` com `Persistence/` e `Features/`, testes em `PokerPanelTests`).
 
 ## Marcos

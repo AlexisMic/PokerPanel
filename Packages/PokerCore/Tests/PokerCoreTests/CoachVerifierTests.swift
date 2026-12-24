@@ -162,8 +162,8 @@ struct CoachVerifierTests {
     @Test func numerosQueNaoSaoAlucinacao() throws {
         let export = try Self.export(stats: ["vpip": (31.2, 5_000), "3bet": (9.4, 12_000)])
         let variance = String(format: "%.1f", abs(export.results.netBB - export.results.evNetBB))
-        // Cartas e contagens soltas, faixa do prompt (BTN 43-48%) e a diferença real − EV são aceitas.
-        let ok = "Board 873 e set de 77; RFI do BTN fora de 43-48%; \(variance) bb de variância"
+        // Cartas e contagens soltas, faixa do prompt (BTN 42-46%) e a diferença real − EV são aceitas.
+        let ok = "Board 873 e set de 77; RFI do BTN fora de 42-46%; \(variance) bb de variância"
         #expect(CoachVerifier.verify(try Self.advice(leaks: [Self.leak("other", evidence: ok)], notes: [export.keyHands[0].id]), export: export).warnings.isEmpty)
         // Diferença qualquer entre dois stats (31,2 − 9,4) e número colado em bb não passam.
         let bad = "VPIP 31,2% menos 3bet 9,4% dá 21,8; perdeu -777bb"
