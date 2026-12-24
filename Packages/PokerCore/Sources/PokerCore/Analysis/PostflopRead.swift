@@ -22,7 +22,8 @@ public struct SolverPrecision: Hashable, Sendable {
     func riversPerTurn(combos: Int) -> Int { min(max(Int(flopBudget / Double(max(combos, 1) * 49)), 3), 8) }
 }
 
-/// Solução de equilíbrio para uma decisão do Hero, dados os ranges estimados dos dois.
+/// Solução para uma decisão do Hero, dados os ranges estimados dos dois: o equilíbrio ou, contra um oponente com perfil
+/// (`villain`), a melhor resposta ao jogo dele.
 public struct GTORead: Hashable, Sendable {
     public enum Choice: Hashable, Sendable {
         case fold, check, call
@@ -41,7 +42,7 @@ public struct GTORead: Hashable, Sendable {
 
     public struct Option: Hashable, Sendable {
         public let choice: Choice
-        /// Frequência de equilíbrio com a mão do Hero.
+        /// Frequência de equilíbrio com a mão do Hero. Contra um perfil, 1 na melhor opção e 0 nas outras.
         public let frequency: Double
         /// EV em bb em relação a foldar agora.
         public let ev: Double
@@ -53,12 +54,15 @@ public struct GTORead: Hashable, Sendable {
     public let takenIndex: Int
     /// Pote antes da ação, em bb.
     public let potBB: Double
-    /// Com que frequência o equilíbrio faz a jogada mais rara do oponente nesta street até aqui, somando o range dele.
+    /// Quem o Hero enfrenta. Com `gto` os EVs supõem os dois no equilíbrio; com os outros, que o Hero explora o perfil.
+    public internal(set) var villain: VillainStyle = .gto
+    /// Com que frequência o oponente faz a jogada mais rara dele nesta street até aqui, somando o range todo.
     /// `nil` se ele ainda não agiu.
     public internal(set) var villainFrequency: Double? = nil
 
     /// Abaixo disso, a maior parte do range depois da jogada vem da frequência mínima que o solver dá à linha real
-    /// (`PostflopSolver.tremble`), não do equilíbrio: o range e a equity contra ele são pouco confiáveis.
+    /// (`PostflopSolver.tremble`; num perfil, `StrategyBias.exploration`), não da estratégia: o range e a equity contra
+    /// ele são pouco confiáveis.
     static let rareFrequency = 0.05
 
     public var isVillainPlayRare: Bool { villainFrequency.map { $0 < Self.rareFrequency } ?? false }
@@ -93,14 +97,16 @@ struct RangeTracker {
     let hand: ParsedHand
     let hero: String
     let precision: SolverPrecision
+    let styles: [String: VillainStyle]
     private(set) var ranges: [String: ComboRange] = [:]
 
     init(hand: ParsedHand, hero: String, precision: SolverPrecision, styles: [String: VillainStyle] = [:]) {
         self.hand = hand
         self.hero = hero
         self.precision = precision
+        self.styles = styles
         for seat in hand.seats where seat.isDealtIn {
-            ranges[seat.player] = VillainRange.preflop(seat.player, in: hand, style: styles[seat.player] ?? .standard).range
+            ranges[seat.player] = VillainRange.preflop(seat.player, in: hand, style: styles[seat.player] ?? .gto).range
         }
         // A mão que o Hero tem entra no range dele mesmo se a jogada pré-flop foi fora da referência.
         if hand.heroCards.count == 2 {
@@ -167,6 +173,10 @@ struct RangeTracker {
         guard let solver = PostflopSolver(spot) else { return nil }
         solver.solve(maxIterations: precision.maxIterations, target: board.count == 3 ? precision.target * 2 : precision.target)
 
+        let heroIndex = seats[0] == hero ? 0 : 1
+        let style = styles[seats[1 - heroIndex]] ?? .gto
+        if let bias = style.postflop { solver.deviate(1 - heroIndex, by: bias) }
+
         let mine = Set(hand.heroCards.map(HandEvaluator.code))
         func range(_ player: Int, _ reach: [Float]) -> ComboRange {
             let top = reach.max() ?? 0
@@ -175,7 +185,6 @@ struct RangeTracker {
                 Combo(HandEvaluator.card(combo.a), HandEvaluator.card(combo.b), weight: Double(weight / top))
             })
         }
-        let heroIndex = seats[0] == hero ? 0 : 1
         guard let combo = solver.combos[heroIndex].firstIndex(where: { [$0.a, $0.b].allSatisfy(mine.contains) }) else { return nil }
 
         var reads: [DecisionRead] = []
@@ -190,14 +199,15 @@ struct RangeTracker {
             if decision.player == heroIndex {
                 let facing = bets[1 - heroIndex] > bets[heroIndex]
                 let evs = decision.values.map { ($0[combo] ?? 0) / bb }
+                let best = evs.indices.max { evs[$0] < evs[$1] }
                 let options = decision.actions.enumerated().map { a, action in
                     GTORead.Option(choice: Self.choice(action, stack: stack, facing: facing),
-                                   frequency: Double(decision.strategy[a][combo]), ev: evs[a])
+                                   frequency: style == .gto ? Double(decision.strategy[a][combo]) : a == best ? 1 : 0, ev: evs[a])
                 }
                 let potNow = (Double(pot.value) + bets[0] + bets[1]) / bb
                 reads.append(DecisionRead(
                     opponents: [seats[1 - heroIndex]: range(1 - heroIndex, decision.reach[1 - heroIndex])],
-                    gto: GTORead(options: options, takenIndex: index, potBB: potNow, villainFrequency: villainFrequency)))
+                    gto: GTORead(options: options, takenIndex: index, potBB: potNow, villain: style, villainFrequency: villainFrequency)))
             } else {
                 // Só os combos que o vilão pode ter, dadas as cartas do Hero.
                 var played = 0.0, total = 0.0

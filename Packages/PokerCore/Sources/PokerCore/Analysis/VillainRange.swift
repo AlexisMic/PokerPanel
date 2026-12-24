@@ -10,6 +10,7 @@ public enum VillainRange {
 
     static let defaultThreeBet = PreflopRange(core: "TT+, AQs+, AKo", borderline: "A5s, A4s, KQs, AJs, AQo")
     static let fourBet = PreflopRange(core: "QQ+, AKs, AKo", borderline: "JJ, A5s, A4s")
+    static let fiveBet = PreflopRange(core: "KK+", borderline: "QQ, AKs, AKo")
     static let callFourBet = PreflopRange(core: "TT-KK, AQs, AKs, AKo", borderline: "99, AJs, KQs")
     /// Quem abriu de UTG/HJ e pagou o 3bet.
     static let callThreeBetEarly = PreflopRange(core: "88-QQ, AJs-AKs, KQs, AKo", borderline: "77, 66, ATs, KJs, QJs, JTs, T9s, AQo")
@@ -25,15 +26,15 @@ public enum VillainRange {
     static func continuing(raises: Int, position: Position?) -> (call: PreflopRange, raise: PreflopRange)? {
         switch raises {
         case 2: ([.co, .btn, .sb].contains(position) ? callThreeBetLate : callThreeBetEarly, fourBet)
-        case 3: (callFourBet, PreflopRange(core: "KK+", borderline: "QQ, AKs, AKo"))
+        case 3: (callFourBet, fiveBet)
         default: nil
         }
     }
 
     /// Linha pré-flop de `player` (considerando só as primeiras `limit` ações do pré-flop) e o range correspondente.
-    /// `style` alarga ou estreita o range; quem só viu o flop de graça no BB ou não agiu tem qualquer mão, com qualquer perfil.
+    /// `style` alarga ou estreita o range de cada ação; quem só viu o flop de graça no BB ou não agiu tem qualquer mão, com qualquer perfil.
     public static func preflop(_ player: String, in hand: ParsedHand, before limit: Int = .max,
-                               style: VillainStyle = .standard) -> (line: PreflopLine, range: ComboRange) {
+                               style: VillainStyle = .gto) -> (line: PreflopLine, range: ComboRange) {
         var raises = 0
         var openerPosition: Position?
         var line: PreflopLine = .unknown
@@ -78,15 +79,19 @@ public enum VillainRange {
         case .checkedBigBlind: ComboRange(bigBlindCheck)
         case .unknown: ComboRange(HandRange(HoleCardClass.all))
         }
-        guard line != .checkedBigBlind, line != .unknown else { return (line, range) }
-        // Quem pagou não tem o topo que teria aumentado, nem quando joga loose.
-        let raising: HandRange = switch line {
-        case .call: (vsOpen?.threeBet ?? defaultThreeBet).core
-        case .coldCallThreeBet: fourBet.core
-        case .callFourBet: try! HandRange("KK+")
-        default: HandRange()
+        guard style != .gto, line != .checkedBigBlind, line != .unknown else { return (line, range) }
+        let widths = style.preflop
+        let scaled: ComboRange = switch line {
+        case .open: range.scaled(by: widths.open)
+        case .limp: range.scaled(by: widths.limp)
+        case .threeBet, .fourBet: range.scaled(by: widths.reraise)
+        case .call:
+            range.scaled(by: widths.call, raising: (ComboRange(vsOpen?.threeBet ?? defaultThreeBet), widths.reraise))
+        case .coldCallThreeBet: range.scaled(by: widths.call, raising: (ComboRange(fourBet), widths.reraise))
+        case .callFourBet: range.scaled(by: widths.call, raising: (ComboRange(fiveBet), widths.reraise))
+        case .checkedBigBlind, .unknown: range
         }
-        return (line, range.adjusted(to: style, raising: raising))
+        return (line, scaled)
     }
 }
 

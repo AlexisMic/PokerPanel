@@ -430,7 +430,7 @@ actor HandImporter {
 
     // MARK: Perfil dos oponentes
 
-    /// Perfil marcado na mão, por jogador. Vazio = todos no padrão.
+    /// Perfil marcado na mão, por jogador. Vazio = todos GTO.
     func villainStyles(handID: String) throws -> [String: VillainStyle] {
         var descriptor = FetchDescriptor<VillainProfileRecord>(
             predicate: #Predicate { $0.handID == handID },
@@ -440,9 +440,9 @@ actor HandImporter {
         return (try? JSONDecoder().decode([String: VillainStyle].self, from: record.styles)) ?? [:]
     }
 
-    /// Guarda só quem não é `standard`; sem ninguém, apaga o registro.
+    /// Guarda só quem não é `gto`; sem ninguém, apaga o registro.
     func saveVillainStyles(_ styles: [String: VillainStyle], handID: String, now: Date = .now) throws {
-        let marked = styles.filter { $0.value != .standard }
+        let marked = styles.filter { $0.value != .gto }
         let existing = try modelContext.fetch(FetchDescriptor<VillainProfileRecord>(predicate: #Predicate { $0.handID == handID }))
         if marked.isEmpty {
             existing.forEach(modelContext.delete)

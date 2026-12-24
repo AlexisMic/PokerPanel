@@ -55,6 +55,35 @@ struct SolverTests {
         for value in facing.values[call] { #expect(abs(try #require(value)) < 2) }
     }
 
+    /// No mesmo jogo, contra a aposta do IP: quem blefa demais faz o call ganhar, quem blefa de menos faz perder.
+    @Test func melhorRespostaAQuemSaiDoEquilibrio() throws {
+        func facingBet(_ bias: StrategyBias?) throws -> (bluffShare: Double, call: Double) {
+            let spot = PostflopSpot(board: codes("Ks Kd 8c 5h 2s"), pot: 100, stack: 100,
+                                    ranges: [try range("QQ"), try range("AA, 43s, 76s")], line: [.check, .bet(to: 100)], betSizes: [1])
+            let solver = try #require(PostflopSolver(spot))
+            solver.solve(maxIterations: 2_000, target: 0.0005)
+            if let bias { solver.deviate(1, by: bias) }
+            let decision = solver.lineDecisions()[2]
+            var value = 0.0, bluffs = 0.0
+            for (combo, weight) in zip(solver.combos[1], decision.reach[1]) {
+                if combo.a >> 2 == 12 && combo.b >> 2 == 12 { value += Double(weight) } else { bluffs += Double(weight) }
+            }
+            let call = try #require(decision.actions.firstIndex(of: .call))
+            // AA continua apostando com qualquer tendência: o desvio não joga valor fora.
+            #expect(value > 5)
+            return (bluffs / (value + bluffs), try #require(decision.values[call][0]))
+        }
+        let balanced = try facingBet(nil), neutral = try facingBet(StrategyBias())
+        let maniac = try facingBet(StrategyBias(bet: .init(bluff: 0.3, value: 0.15))), nit = try facingBet(StrategyBias(bet: .init(bluff: -0.2)))
+        #expect(abs(balanced.bluffShare - 1.0 / 3) < 0.03 && abs(balanced.call) < 5)
+        // Sem tendência, quase o equilíbrio.
+        #expect(abs(neutral.bluffShare - balanced.bluffShare) < 0.08)
+        #expect(maniac.bluffShare > 0.5 && nit.bluffShare < 0.25)
+        // O call vale exatamente o que as contas do pote dizem para essa parte de blefes: ganha 200, perde 100.
+        for spot in [maniac, nit] { #expect(abs(spot.call - (spot.bluffShare * 300 - 100)) < 3) }
+        #expect(maniac.call > 50 && nit.call < -25)
+    }
+
     @Test func semApostasOValorEAEquity() throws {
         // Stack zero: o EV do range é a equity vezes o pote.
         let board = "9s 2h 7c"
